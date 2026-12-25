@@ -8,6 +8,7 @@ class NArray(T)
   # Fixed-width integer addition, subtraction, and multiplication wrap in the result type.
   {% for op, operation in {"+": "add", "-": "subtract", "*": "multiply", "/": "divide"} %}
     {% element_op = op == "/" ? "quotient".id : "element_#{operation.id}".id %}
+    {% zip_op = op == "/" ? "zip_arithmetic".id : "zip_promoted_arithmetic".id %}
 
     {% if op != "/" %}
       private def {{ element_op }}(left : Int::Primitive, right : Int::Primitive)
@@ -20,7 +21,7 @@ class NArray(T)
     {% end %}
 
     def {{ op.id }}(other : NArray(U)) forall U
-      zip_arithmetic(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
+      {{ zip_op }}(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
     end
 
     def {{ op.id }}(scalar : Number | Complex)
@@ -73,6 +74,37 @@ class NArray(T)
   def zip_map(other : NArray(U), & : T, U -> V) : NArray(V) forall U, V
     result_shape = zip_shape(other.dimensions, "combine")
     zip_values(other, result_shape, elements, other.elements) { |a, b| yield a, b }
+  end
+
+  private def zip_promoted_arithmetic(other : NArray(U), operation : String, &) forall U
+    {% if T <= Int::Primitive && U <= Int::Primitive %}
+      {% signed_types = [Int8, Int16, Int32, Int64, Int128] %}
+      {% unsigned_types = [UInt8, UInt16, UInt32, UInt64, UInt128] %}
+      {% operands = T.union_types + U.union_types %}
+      {% signed_rank = -1 %}
+      {% unsigned_rank = -1 %}
+      {% for type, rank in signed_types %}
+        {% signed_rank = rank if operands.includes?(type.resolve) %}
+      {% end %}
+      {% for type, rank in unsigned_types %}
+        {% unsigned_rank = rank if operands.includes?(type.resolve) %}
+      {% end %}
+
+      # A signed type needs an extra bit to cover an unsigned operand's range.
+      # Signed/UInt128 pairs use Int128 and compute modulo 2**128.
+      result_type = {% if signed_rank < 0 %}
+                      {{ unsigned_types[unsigned_rank] }}
+                    {% elsif signed_rank > unsigned_rank %}
+                      {{ signed_types[signed_rank] }}
+                    {% elsif unsigned_rank < signed_types.size - 1 %}
+                      {{ signed_types[unsigned_rank + 1] }}
+                    {% else %}
+                      Int128
+                    {% end %}
+      zip_arithmetic(other, operation) { |a, b| yield result_type.new!(a), result_type.new!(b) }
+    {% else %}
+      zip_arithmetic(other, operation) { |a, b| yield a, b }
+    {% end %}
   end
 
   private def zip_arithmetic(other : NArray(U), operation : String, & : T, U -> V) : NArray(V) forall U, V

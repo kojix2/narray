@@ -87,6 +87,84 @@ describe NArray do
     end
   end
 
+  describe "integer array promotion" do
+    it "uses the wider signed type in both operand orders and wraps after promotion" do
+      narrow = NArray(Int8)[1, -2]
+      wide = NArray(Int16)[Int16::MAX, 100]
+
+      left_sum = narrow + wide
+      right_sum = wide + narrow
+      left_sum.should be_a(NArray(Int16))
+      right_sum.should be_a(NArray(Int16))
+      left_sum.data.should eq([Int16::MIN, 98_i16])
+      right_sum.data.should eq(left_sum.data)
+
+      left_difference = narrow - wide
+      right_difference = wide - narrow
+      left_difference.should be_a(NArray(Int16))
+      right_difference.should be_a(NArray(Int16))
+      left_difference.data.should eq([-32766_i16, -102_i16])
+      right_difference.data.should eq([32766_i16, 102_i16])
+
+      left_product = narrow * wide
+      right_product = wide * narrow
+      left_product.should be_a(NArray(Int16))
+      right_product.should be_a(NArray(Int16))
+      left_product.data.should eq([Int16::MAX, -200_i16])
+      right_product.data.should eq(left_product.data)
+      (NArray(Int8)[Int8::MAX] + 1).data.should eq([Int8::MIN])
+    end
+
+    it "keeps the wider unsigned type and broadcasts mixed-sign operands" do
+      narrow = NArray(UInt8)[UInt8::MAX]
+      wide = NArray(UInt16)[2]
+      (narrow * wide).should be_a(NArray(UInt16))
+      (wide * narrow).should be_a(NArray(UInt16))
+      (narrow * wide).data.should eq([510_u16])
+      (wide * narrow).data.should eq([510_u16])
+
+      signed = NArray(Int8)[[-1], [1]]
+      unsigned = NArray(UInt8)[255, 128]
+      result = signed + unsigned
+      result.should be_a(NArray(Int16))
+      result.shape.should eq([2, 2])
+      result.data.should eq([254_i16, 127_i16, 256_i16, 129_i16])
+      (unsigned + signed).data.should eq(result.data)
+      (signed - unsigned).data.should eq([-256_i16, -129_i16, -254_i16, -127_i16])
+      (unsigned - signed).data.should eq([256_i16, 129_i16, 254_i16, 127_i16])
+    end
+
+    it "uses a signed type that covers both operands, up to the Int128 limit" do
+      narrow = NArray(UInt8)[255]
+      signed = NArray(Int32)[-1]
+      (narrow + signed).should be_a(NArray(Int32))
+      (signed + narrow).data.should eq([254_i32])
+
+      large = NArray(UInt64)[UInt64::MAX]
+      negative = NArray(Int64)[-1]
+      (negative * large).should be_a(NArray(Int128))
+      (large * negative).data.should eq([-18446744073709551615_i128])
+
+      largest = NArray(UInt128)[UInt128::MAX]
+      factor = NArray(Int8)[-2]
+      (largest * factor).should be_a(NArray(Int128))
+      (factor * largest).should be_a(NArray(Int128))
+      (largest * factor).data.should eq([2_i128])
+      (factor * largest).data.should eq([2_i128])
+    end
+
+    it "chooses the result type from the declared element types, including empty arrays" do
+      mixed = NArray(Int8 | UInt16).new([2], [-1_i8, UInt16::MAX] of Int8 | UInt16)
+      result = mixed + NArray(Int8)[1_i8]
+      result.should be_a(NArray(Int32))
+      result.data.should eq([0_i32, 65536_i32])
+
+      empty = NArray(Int8).zeros(0, 1) * NArray(UInt8).ones(1, 3)
+      empty.should be_a(NArray(Int16))
+      empty.shape.should eq([0, 3])
+    end
+  end
+
   describe "#%" do
     it "preserves Float32 remainders and the sign of zero" do
       result = NArray(Float32)[-3.5_f32, -4.0_f32] % 2.0_f32
