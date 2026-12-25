@@ -29,7 +29,8 @@ class NArray(T)
   #
   # See also: `NArray#reshape!`.
   def reshape(new_shape : ::Array(Int32)) : NArray(T)
-    NArray(T).from_storage(Layout.reshape(new_shape, size), elements.dup)
+    shape = Layout.reshape(new_shape, size)
+    NArray(T).from_storage(shape, @buffer.snapshot)
   end
 
   # Reshapes the array to the new shape in-place.
@@ -82,6 +83,10 @@ class NArray(T)
   #
   # See also: `NArray#transpose!`.
   def transpose : NArray(T)
+    if ndim == 2 && !empty?
+      rows, cols = @shape
+      return project([cols, rows], [1, cols])
+    end
     transpose((0...ndim).to_a.reverse!)
   end
 
@@ -95,89 +100,13 @@ class NArray(T)
       raise ArgumentError.new("Transpose axes must be a permutation of the dimensions")
     end
 
-    unless size == Layout.size(@shape)
-      raise ArgumentError.new("Array data does not match its shape")
-    end
-    return copy if axes.each_with_index.all? { |axis, index| axis == index }
+    return reshape(@shape) if axes.each_with_index.all? { |axis, index| axis == index }
 
     result_shape = axes.map { |axis| @shape[axis] }
     return NArray(T).from_storage(result_shape, [] of T) if empty?
 
-    source = elements
     strides = Layout.strides(@shape)
-    {% if T == Bool %}
-      steps = axes.map { |axis| strides[axis] }
-      bits = PackedBits.build_stream(size) do |writer|
-        Layout.each_offset(result_shape, steps) { |_, offset| writer.push(source.unsafe_fetch(offset)) }
-      end
-      return NArray(T).from_storage(result_shape, bits)
-    {% else %}
-      input = source.to_unsafe
-      result = ::Array(T).build(size) do |output|
-        if axes.last == ndim - 1
-          copy_transpose_runs(input, output, axes, result_shape, strides)
-        else
-          copy_transpose_planes(input, output, axes, result_shape, strides)
-        end
-        size
-      end
-      NArray(T).from_storage(result_shape, result)
-    {% end %}
-  end
-
-  private def copy_transpose_runs(input, output, axes, result_shape, input_strides)
-    width = 1
-    outer_rank = ndim
-    while outer_rank > 0 && axes[outer_rank - 1] == outer_rank - 1
-      outer_rank -= 1
-      width *= @shape[outer_rank]
-    end
-
-    outer_shape = result_shape.first(outer_rank)
-    strides = axes.first(outer_rank).map { |axis| input_strides[axis] }
-    Layout.each_offset(outer_shape, strides) do |run, offset|
-      (output + run * width).copy_from(input + offset, width)
-    end
-  end
-
-  private def copy_transpose_planes(input, output, axes, result_shape, input_strides)
-    input_inner = ndim - 1
-    output_inner = axes.last
-    input_inner_position = axes.index(input_inner) || raise ArgumentError.new("Transpose axes must include the last dimension")
-    output_strides = Layout.strides(result_shape)
-
-    # Use the fastest axis of each layout as the axes of the tiled copy.
-    # All remaining axes choose a plane in the input and the output.
-    positions = (0...ndim - 1).reject { |position| position == input_inner_position }
-    outer_shape = positions.map { |position| result_shape[position] }
-    source_steps = positions.map { |position| input_strides[axes[position]] }
-    output_steps = positions.map { |position| output_strides[position] }
-    width, height = @shape[input_inner], @shape[output_inner]
-    input_stride, output_stride = input_strides[output_inner], output_strides[input_inner_position]
-
-    Layout.each_offset(outer_shape, source_steps) do |plane, input_offset|
-      output_offset = 0
-      (outer_shape.size - 1).downto(0) do |axis|
-        plane, coordinate = plane.divmod(outer_shape[axis])
-        output_offset += coordinate * output_steps[axis]
-      end
-      transpose_plane(input + input_offset, output + output_offset, width, height, input_stride, output_stride)
-    end
-  end
-
-  private def transpose_plane(input, output, width, height, input_stride, output_stride)
-    (0...width).step(16) do |first_column|
-      (0...height).step(16) do |first_row|
-        columns = {16, width - first_column}.min
-        rows = {16, height - first_row}.min
-        columns.times do |offset|
-          column = first_column + offset
-          source = input + first_row.to_i64 * input_stride + column
-          target = output + column.to_i64 * output_stride + first_row
-          rows.times { |row| target[row] = source[row.to_i64 * input_stride] }
-        end
-      end
-    end
+    project(result_shape, axes.map { |axis| strides[axis] })
   end
 
   # Transposes the array in-place.
@@ -214,7 +143,7 @@ class NArray(T)
   def transpose!(axes : ::Array(Int32)) : self
     result = transpose(axes)
     @shape = result.dimensions
-    @data = result.elements
+    @buffer = result.buffer
     self
   end
 
@@ -309,7 +238,7 @@ class NArray(T)
       raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
     end
 
-    target = elements
+    target = mutable_elements
     mask.elements.each_true_run do |start, length|
       length.times { |index| target[start + index] = value }
     end
@@ -349,7 +278,7 @@ class NArray(T)
       raise ArgumentError.new("Values array size (#{values.size}) does not match the number of true values in the mask (#{true_count})")
     end
 
-    target = elements
+    target = mutable_elements
     source = values.elements
     value_index = 0
     bits.each_true_run do |start, length|

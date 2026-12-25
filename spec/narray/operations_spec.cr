@@ -1,7 +1,70 @@
 require "../spec_helper"
 
 describe NArray do
+  it "reads and writes slice and transpose snapshots independently of their source" do
+    source = NArray(Int32)[[0, 1, 2], [3, 4, 5]]
+    sliced = source.slice(true, 1..2)
+    transposed = source.transpose
+    row = transposed[1, true]
+    sliced_view = sliced.view
+
+    sliced[-1].should eq(5)
+    transposed.at(2, 0).should eq(2)
+    source.view[1] = 10
+    sliced.to_a.should eq([1, 2, 4, 5])
+    transposed.copy.to_a.should eq([0, 3, 1, 4, 2, 5])
+
+    sliced_view[1, true] = NArray(Int32)[20, 21]
+    sliced.to_a.should eq([1, 2, 20, 21])
+    transposed.at_set(1, 1, 30)
+    transposed.transpose.to_a.should eq([0, 1, 2, 3, 30, 5])
+    row.to_a.should eq([1, 4])
+    source.to_a.should eq([0, 10, 2, 3, 4, 5])
+  end
+
   describe "Array#reshape" do
+    it "isolates writes to either reshape while preserving explicit views" do
+      source = NArray(Int32)[[1, 2], [3, 4]]
+      source_view = source.view
+      reshaped = source.reshape(4)
+      reshaped_view = reshaped.view
+      snapshot = reshaped.reshape(1, 4)
+
+      source_view[1..2] = NArray(Int32)[9, 8]
+      source.to_a.should eq([1, 9, 8, 4])
+      reshaped.to_a.should eq([1, 2, 3, 4])
+
+      reshaped_view.add!(10)
+      reshaped.to_a.should eq([11, 12, 13, 14])
+      snapshot.to_a.should eq([1, 2, 3, 4])
+      source.to_a.should eq([1, 9, 8, 4])
+    end
+
+    it "keeps a snapshot stable when a map block updates its source" do
+      source = NArray(Int32)[1, 2, 3]
+      snapshot = source.reshape(1, 3)
+      mapped = source.map do |value|
+        source[1] = 7 if value == 1
+        value
+      end
+
+      mapped.to_a.should eq([1, 7, 3])
+      snapshot.to_a.should eq([1, 2, 3])
+    end
+
+    it "isolates binary stores and in-place math" do
+      source = NArray(Float64)[1.0, 4.0, 9.0, 16.0]
+      reshaped = source.reshape(2, 2)
+      NArray::Math.sqrt!(reshaped)
+      reshaped.to_a.should eq([1.0, 2.0, 3.0, 4.0])
+      source.to_a.should eq([1.0, 4.0, 9.0, 16.0])
+
+      saved = reshaped.reshape(4)
+      reshaped.store_binary(NArray(Float64).zeros(4).to_binary)
+      reshaped.to_a.should eq([0.0, 0.0, 0.0, 0.0])
+      saved.to_a.should eq([1.0, 2.0, 3.0, 4.0])
+    end
+
     it "reshapes a 1D array to 2D" do
       arr = NArray(Int32).arange(0, 6)
       reshaped = arr.reshape([2, 3])

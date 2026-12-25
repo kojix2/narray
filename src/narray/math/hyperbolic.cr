@@ -21,7 +21,7 @@ class NArray(T)
     # a.data # => [0.0, 0.5211, 1.1752, 3.6269] (approximately)
     # ```
     def self.sinh!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.sinh(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.sinh(value)) }
       arr
     end
 
@@ -45,7 +45,7 @@ class NArray(T)
     # a.data # => [1.0, 1.1276, 1.5431, 3.7622] (approximately)
     # ```
     def self.cosh!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.cosh(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.cosh(value)) }
       arr
     end
 
@@ -69,7 +69,7 @@ class NArray(T)
     # a.data # => [0.0, 0.4621, 0.7616, 0.9640] (approximately)
     # ```
     def self.tanh!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.tanh(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.tanh(value)) }
       arr
     end
   end

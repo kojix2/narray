@@ -1,5 +1,86 @@
 class NArray(T)
   private module Layout
+    struct Strided
+      getter size : Int32
+
+      def initialize(@shape : ::Array(Int32), @strides : ::Array(Int32), @start : Int32)
+        @size = Layout.size(@shape)
+      end
+
+      def offset(index : Int32) : Int32
+        result = @start
+        (@shape.size - 1).downto(0) do |axis|
+          index, coordinate = index.divmod(@shape.unsafe_fetch(axis))
+          result += coordinate * @strides.unsafe_fetch(axis)
+        end
+        result
+      end
+
+      def each_offset(&)
+        Layout.each_offset(@shape, @strides) { |index, offset| yield index, @start + offset }
+      end
+
+      def copy(input : Pointer(U), output : Pointer(U)) : Nil forall U
+        input += @start
+        if @strides.last? == 1
+          copy_runs(input, output)
+        elsif inner = @strides.index(1)
+          copy_planes(input, output, inner)
+        else
+          Layout.each_offset(@shape, @strides) { |index, offset| output[index] = input[offset] }
+        end
+      end
+
+      private def copy_runs(input, output) : Nil
+        width = 1
+        rank = @shape.size
+        while rank > 0 && @strides[rank - 1] == width
+          rank -= 1
+          width *= @shape[rank]
+        end
+        Layout.each_offset(@shape.first(rank), @strides.first(rank)) do |run, offset|
+          (output + run * width).copy_from(input + offset, width)
+        end
+      end
+
+      # Tile across the fastest input and output axes. The remaining axes
+      # select a plane, including when neither axis is adjacent in the result.
+      private def copy_planes(input, output, input_inner : Int32) : Nil
+        output_inner = @shape.size - 1
+        result_strides = Layout.strides(@shape)
+        positions = (0...output_inner).reject { |axis| axis == input_inner }
+        outer_shape = positions.map { |axis| @shape[axis] }
+        source_steps = positions.map { |axis| @strides[axis] }
+        output_steps = positions.map { |axis| result_strides[axis] }
+        width, height = @shape[input_inner], @shape[output_inner]
+        input_stride, output_stride = @strides[output_inner], result_strides[input_inner]
+
+        Layout.each_offset(outer_shape, source_steps) do |plane, input_offset|
+          output_offset = 0
+          (outer_shape.size - 1).downto(0) do |axis|
+            plane, coordinate = plane.divmod(outer_shape[axis])
+            output_offset += coordinate * output_steps[axis]
+          end
+          copy_plane(input + input_offset, output + output_offset, width, height, input_stride, output_stride)
+        end
+      end
+
+      private def copy_plane(input, output, width, height, input_stride, output_stride) : Nil
+        (0...width).step(16) do |first_column|
+          (0...height).step(16) do |first_row|
+            columns = {16, width - first_column}.min
+            rows = {16, height - first_row}.min
+            columns.times do |offset|
+              column = first_column + offset
+              source = input + first_row.to_i64 * input_stride + column
+              target = output + column.to_i64 * output_stride + first_row
+              rows.times { |row| target[row] = source[row.to_i64 * input_stride] }
+            end
+          end
+        end
+      end
+    end
+
     def self.size(shape : ::Array(Int32)) : Int32
       raise ArgumentError.new("Negative dimension in #{shape}") if shape.any?(&.<(0))
       return 0 if shape.includes?(0)

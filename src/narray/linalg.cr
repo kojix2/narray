@@ -371,7 +371,7 @@ class NArray(T)
   # the corresponding orthonormal eigenvectors as columns.
   private def self.symmetric_eigen(matrix : NArray(Float64))
     size = matrix.dimensions[0]
-    data = matrix.elements
+    data = matrix.mutable_elements
     raise ArgumentError.new("Matrix entries must be finite") unless data.all?(&.finite?)
     size.times do |row|
       (row + 1...size).each do |col|
@@ -390,7 +390,8 @@ class NArray(T)
 
     data.map! { |value| value / scale }
     tolerance = Float64::EPSILON * size
-    converged = (0...100).any? { !jacobi_sweep(data, vectors.elements, size, tolerance) }
+    vector_data = vectors.mutable_elements
+    converged = (0...100).any? { !jacobi_sweep(data, vector_data, size, tolerance) }
     raise ArgumentError.new("Symmetric eigensolver did not converge") unless converged
 
     order = (0...size).to_a.sort_by! { |i| data[i * size + i] }
@@ -398,7 +399,7 @@ class NArray(T)
     {NArray(Float64).from_storage([size], values), vectors.take(order, axis: 1)}
   end
 
-  private def self.jacobi_sweep(matrix : ::Array(Float64), vectors : ::Array(Float64), size : Int32, tolerance : Float64)
+  private def self.jacobi_sweep(matrix : Slice(Float64), vectors : Slice(Float64), size : Int32, tolerance : Float64)
     rotated = false
     size.times do |row|
       (row + 1...size).each do |col|
@@ -411,7 +412,7 @@ class NArray(T)
     rotated
   end
 
-  private def self.jacobi_rotate(matrix : ::Array(Float64), vectors : ::Array(Float64), size : Int32,
+  private def self.jacobi_rotate(matrix : Slice(Float64), vectors : Slice(Float64), size : Int32,
                                  row : Int32, col : Int32, coupling : Float64)
     diagonal_row = row * size + row
     diagonal_col = col * size + col
@@ -493,7 +494,7 @@ class NArray(T)
       return {NArray(Float64).eye(rows, length), NArray(Float64).zeros(length), NArray(Float64).eye(length, cols)}
     end
 
-    matrix.elements.map! { |value| value / scale }
+    matrix.mutable_elements.map! { |value| value / scale }
     if rows >= cols
       ut, s, vt = svd_column_jacobi(matrix.transpose, scale)
       {ut.transpose, s, vt}
@@ -530,7 +531,7 @@ class NArray(T)
 
   private def self.svd_rows(matrix : NArray(Float64)) : ::Array(Slice(Float64))
     count, width = matrix.dimensions
-    data = matrix.elements.to_unsafe.to_slice(matrix.size)
+    data = matrix.mutable_elements.to_unsafe.to_slice(matrix.size)
     ::Array(Slice(Float64)).new(count) { |i| data[i * width, width] }
   end
 

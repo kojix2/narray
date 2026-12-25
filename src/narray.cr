@@ -19,6 +19,107 @@ class NArray(T)
     Internal
   end
 
+  private class ContiguousData(U)
+    getter elements : Slice(U) | PackedBits
+
+    def initialize(@elements : Slice(U) | PackedBits)
+    end
+  end
+
+  # Logical indexing can read directly from a snapshot's original buffer.
+  # Operations that need contiguous storage can share its materialized copy.
+  private class Projection(U)
+    getter size : Int32
+    @contiguous : ContiguousData(U)?
+
+    def initialize(@source : Slice(U) | PackedBits, @layout : Layout::Strided)
+      @size = @layout.size
+      @contiguous = nil
+    end
+
+    def unsafe_fetch(index : Int32) : U
+      {% if U == Bool %}
+        @source.as(PackedBits).unsafe_fetch(@layout.offset(index))
+      {% else %}
+        @source.as(Slice(U)).unsafe_fetch(@layout.offset(index))
+      {% end %}
+    end
+
+    def materialize : Slice(U) | PackedBits
+      {% if U == Bool %}
+        source = @source.as(PackedBits)
+        PackedBits.build_stream(size) do |writer|
+          @layout.each_offset { |_, offset| writer.push(source.unsafe_fetch(offset)) }
+        end
+      {% else %}
+        source = @source.as(Slice(U)).to_unsafe
+        NArray(U).build_storage(size) { |output| @layout.copy(source, output) }
+      {% end %}
+    end
+
+    def contiguous : Slice(U) | PackedBits
+      (@contiguous ||= ContiguousData(U).new(materialize)).elements
+    end
+  end
+
+  # Explicit views share this owner. A shape or layout snapshot has its own
+  # owner so that writes can detach without affecting other snapshots.
+  private class Buffer(U)
+    def initialize(@data : Slice(U) | PackedBits | Projection(U), @shared = false)
+    end
+
+    def size : Int32
+      @data.size
+    end
+
+    def data : Slice(U) | PackedBits
+      source = @data
+      source.is_a?(Projection(U)) ? source.contiguous : source
+    end
+
+    def copy_data : Slice(U) | PackedBits
+      source = @data
+      if source.is_a?(Projection(U))
+        source.materialize
+      elsif source.is_a?(Slice(U))
+        NArray(U).build_storage(source.size) { |output| source.copy_to(output, source.size) }
+      else
+        source.dup
+      end
+    end
+
+    def snapshot : self
+      @shared = true
+      self.class.new(@data, true)
+    end
+
+    def project(layout : Layout::Strided) : self
+      source = data
+      @shared = true
+      self.class.new(Projection(U).new(source, layout), true)
+    end
+
+    def writable_data
+      if @shared
+        @data = copy_data
+        @shared = false
+      end
+      data
+    end
+
+    def unsafe_fetch(index : Int32) : U
+      source = @data
+      return source.unsafe_fetch(index) if source.is_a?(Projection(U))
+      {% if U == Bool %}
+        source.as(PackedBits).unsafe_fetch(index)
+      {% else %}
+        source.as(Slice(U)).unsafe_fetch(index)
+      {% end %}
+    end
+  end
+
+  protected getter buffer : Buffer(T)
+
   # Returns a copy of the dimensions, such as [2, 3] for a 2x3 array.
   def shape : ::Array(Int32)
     @shape.dup
@@ -27,11 +128,7 @@ class NArray(T)
   # Returns a flat, shallow copy of the elements in row-major order (C-style).
   # Use `[]=` or `at_set` to change elements of this array.
   def data : ::Array(T)
-    {% if T == Bool %}
-      elements.to_a
-    {% else %}
-      elements.dup
-    {% end %}
+    elements.to_a
   end
 
   protected def dimensions : ::Array(Int32)
@@ -41,9 +138,17 @@ class NArray(T)
   @[AlwaysInline]
   protected def elements
     {% if T == Bool %}
-      @data.as(PackedBits)
+      @buffer.data.as(PackedBits)
     {% else %}
-      @data.as(::Array(T))
+      @buffer.data.as(Slice(T))
+    {% end %}
+  end
+
+  protected def mutable_elements
+    {% if T == Bool %}
+      @buffer.writable_data.as(PackedBits)
+    {% else %}
+      @buffer.writable_data.as(Slice(T))
     {% end %}
   end
 
@@ -64,13 +169,22 @@ class NArray(T)
     storage = {% if T == Bool %}
                 PackedBits.build(data.size) { |index| data.unsafe_fetch(index) }
               {% else %}
-                data.dup
+                copy = data.dup
+                copy.to_unsafe.to_slice(copy.size)
               {% end %}
     initialize(shape.dup, storage, Storage::Internal)
   end
 
   # Takes an internal shape and element buffer. Views can share the element buffer.
   protected def self.from_storage(shape : ::Array(Int32), data : ::Array(T)) : NArray(T)
+    {% if T == Bool %}
+      build(shape, data.size) { |index| data.unsafe_fetch(index) }
+    {% else %}
+      from_storage(shape, data.to_unsafe.to_slice(data.size))
+    {% end %}
+  end
+
+  protected def self.from_storage(shape : ::Array(Int32), data : Slice(T)) : NArray(T)
     {% if T == Bool %}
       build(shape, data.size) { |index| data.unsafe_fetch(index) }
     {% else %}
@@ -86,18 +200,41 @@ class NArray(T)
     {% end %}
   end
 
+  protected def self.from_storage(shape : ::Array(Int32), buffer : Buffer(T)) : NArray(T)
+    new(shape, buffer, Storage::Internal)
+  end
+
   protected def self.build(shape : ::Array(Int32), count : Int32, & : Int32 -> T) : NArray(T)
     {% if T == Bool %}
       from_storage(shape, PackedBits.build(count) { |index| yield index })
     {% else %}
-      from_storage(shape, ::Array(T).new(count) { |index| yield index })
+      data = build_storage(count) do |output|
+        count.times { |index| output[index] = yield index }
+      end
+      from_storage(shape, data)
     {% end %}
   end
 
-  private def initialize(@shape : ::Array(Int32), @data : ::Array(T) | PackedBits, _storage : Storage)
+  protected def self.build_storage(count : Int32, & : Pointer(T) ->) : Slice(T)
+    return Slice(T).empty if count == 0
+
+    buffer = {% if (T <= Number::Primitive && !T.union?) || T == Complex %}
+               BufferPool.allocate(count.to_i64 * sizeof(T)).as(T*)
+             {% else %}
+               Pointer(T).malloc(count)
+             {% end %}
+    yield buffer
+    buffer.to_slice(count)
+  end
+
+  private def initialize(shape : ::Array(Int32), data : Slice(T) | PackedBits, storage : Storage)
+    initialize(shape, Buffer(T).new(data), storage)
+  end
+
+  private def initialize(@shape : ::Array(Int32), @buffer : Buffer(T), _storage : Storage)
     expected_size = Layout.size(@shape)
-    if @data.size != expected_size
-      raise ArgumentError.new("Data size (#{@data.size}) does not match shape #{@shape} (expected #{expected_size})")
+    if @buffer.size != expected_size
+      raise ArgumentError.new("Data size (#{@buffer.size}) does not match shape #{@shape} (expected #{expected_size})")
     end
   end
 
@@ -118,7 +255,7 @@ class NArray(T)
   # arr.size # => 6
   # ```
   def size : Int32
-    elements.size
+    @buffer.size
   end
 
   # Returns the element at the given indices.
@@ -133,7 +270,7 @@ class NArray(T)
   # Raises `IndexError` if the number of indices does not match the number of dimensions.
   # Raises `IndexError` if any index is out of bounds.
   def at(indices : ::Array(Int32)) : T
-    elements[coordinate_offset(indices)]
+    @buffer.unsafe_fetch(coordinate_offset(indices))
   end
 
   # Convenience method for accessing elements with variadic indices.
@@ -146,7 +283,7 @@ class NArray(T)
   # Raises `IndexError` if the number of indices does not match the number of dimensions.
   # Raises `IndexError` if any index is out of bounds.
   def at(*indices : Int32) : T
-    elements[coordinate_offset(indices)]
+    @buffer.unsafe_fetch(coordinate_offset(indices))
   end
 
   # Gathers broadcasted coordinate arrays, one for each axis.
@@ -178,7 +315,8 @@ class NArray(T)
   # Raises `IndexError` if the number of indices does not match the number of dimensions.
   # Raises `IndexError` if any index is out of bounds.
   def at_set(indices : ::Array(Int32), value : T) : self
-    elements[coordinate_offset(indices)] = value
+    offset = coordinate_offset(indices)
+    mutable_elements[offset] = value
     self
   end
 
@@ -199,7 +337,9 @@ class NArray(T)
     if args.size < 2
       raise ArgumentError.new("Wrong number of arguments (#{args.size} for at least 2)")
     else
-      elements[coordinate_offset(args[0...-1])] = self.class.convert(args.last)
+      offset = coordinate_offset(args[0...-1])
+      value = self.class.convert(args.last)
+      mutable_elements[offset] = value
       self
     end
   end
@@ -241,7 +381,7 @@ class NArray(T)
 
   # A single integer addresses the flat row-major data.
   def [](index : Int32) : T
-    elements[index]
+    @buffer.unsafe_fetch(normalize_index(index, size))
   end
 
   def [](*indices : Int32) : T
@@ -251,7 +391,7 @@ class NArray(T)
   # Bracket slicing drops integer-indexed dimensions.
   def [](*indices : SliceIndex) : NArray(T)
     if indices.size == 1
-      return NArray(T).from_storage([size], elements).select_slice(indices, false)
+      return NArray(T).from_storage([size], @buffer).select_slice(indices, false)
     end
     select_slice(indices, false)
   end
@@ -269,17 +409,21 @@ class NArray(T)
   end
 
   def []=(index : Int32, value : T | Number | Complex | Bool)
-    elements[index] = self.class.convert(value)
+    converted = self.class.convert(value)
+    mutable_elements[index] = converted
   end
 
   def []=(indices : NArray(Int32), value : T | NArray(T))
     offsets = indices.elements.map { |index| normalize_index(index, size) }
     if value.is_a?(NArray(T))
-      values = value.broadcast_to(indices.dimensions).elements
-      values = values.dup if values.same?(elements)
-      offsets.each_with_index { |offset, i| elements[offset] = values[i] }
+      input = value.broadcast_to(indices.dimensions)
+      target = mutable_elements
+      values = input.elements
+      values = values.dup if input.buffer.same?(@buffer)
+      offsets.each_with_index { |offset, i| target[offset] = values[i] }
     else
-      offsets.each { |offset| elements[offset] = value }
+      target = mutable_elements
+      offsets.each { |offset| target[offset] = value }
     end
   end
 
@@ -297,7 +441,8 @@ class NArray(T)
     last = args.last
     value = last.is_a?(NArray(T)) ? last : self.class.convert(last)
     if indices.all?(Int32) && value.is_a?(T)
-      elements[coordinate_offset(indices)] = value
+      offset = coordinate_offset(indices)
+      mutable_elements[offset] = value
     elsif indices.size == 1
       assign_flat_slice(indices, value)
     else
@@ -312,7 +457,7 @@ class NArray(T)
 
   def slice(*indices : SliceIndex) : NArray(T)
     if indices.size == 1 && ndim != 1
-      return NArray(T).from_storage([size], elements).select_slice(indices, true)
+      return NArray(T).from_storage([size], @buffer).select_slice(indices, true)
     end
     select_slice(indices, true)
   end
@@ -415,9 +560,17 @@ class NArray(T)
     count = Layout.size(result_shape)
     return NArray(T).from_storage(result_shape, [] of T) if count == 0
 
-    {% unless T == Bool %}
-      return NArray(T).from_storage(result_shape, copy_selected_ranges(axes, count)) if axes.all?(Range)
-    {% end %}
+    if axes.all?(Range)
+      input_steps = Layout.strides(@shape)
+      steps = ::Array(Int32).new(result_shape.size)
+      start = 0
+      indices.each_with_index do |index, dim|
+        step = input_steps[dim]
+        start += axes[dim].as(Range(Int32, Int32)).begin * step
+        steps << step if keep_dims || !index.is_a?(Int32)
+      end
+      return project(result_shape, steps, start)
+    end
 
     source = elements
     result = {% if T == Bool %}
@@ -432,30 +585,9 @@ class NArray(T)
     NArray(T).from_storage(result_shape, result)
   end
 
-  private def copy_selected_ranges(axes, count : Int32) : ::Array(T)
-    ranges = axes.map(&.as(Range(Int32, Int32)))
-    lengths = ranges.map(&.size)
-    strides = Layout.strides(@shape)
-    start = ranges.each_with_index.sum { |range, dim| range.begin * strides[dim] }
-
-    # Complete trailing axes join the first partial axis into one
-    # contiguous run. The remaining axes select the start of each run.
-    width = 1
-    outer_rank = ndim
-    while outer_rank > 0
-      outer_rank -= 1
-      length = lengths[outer_rank]
-      width *= length
-      break if length != @shape[outer_rank]
-    end
-
-    input = elements.to_unsafe.to_slice(size)
-    ::Array(T).build(count) do |output|
-      Layout.each_offset(lengths.first(outer_rank), strides.first(outer_rank)) do |row, offset|
-        input[start + offset, width].copy_to(output + row * width, width)
-      end
-      count
-    end
+  private def project(shape, strides, start = 0)
+    layout = Layout::Strided.new(shape, strides, start)
+    NArray(T).from_storage(shape, @buffer.project(layout))
   end
 
   protected def assign_slice(indices, value : NArray(T) | T, keep_dims : Bool) : self
@@ -464,7 +596,7 @@ class NArray(T)
   end
 
   private def assign_flat_slice(indices, value)
-    flat = NArray(T).from_storage([size], elements)
+    flat = NArray(T).from_storage([size], @buffer)
     flat.assign_slice(indices, value, false)
   end
 
@@ -473,11 +605,14 @@ class NArray(T)
       if exact && value.dimensions != result_shape
         raise ArgumentError.new("Value shape #{value.dimensions} does not match slice shape #{result_shape}")
       end
-      values = value.broadcast_to(result_shape).elements
-      values = values.dup if values.same?(elements)
-      each_selected_offset(axes) { |i, offset| elements[offset] = values[i] }
+      input = value.broadcast_to(result_shape)
+      target = mutable_elements
+      values = input.elements
+      values = values.dup if input.buffer.same?(@buffer)
+      each_selected_offset(axes) { |i, offset| target[offset] = values[i] }
     else
-      each_selected_offset(axes) { |_, offset| elements[offset] = value }
+      target = mutable_elements
+      each_selected_offset(axes) { |_, offset| target[offset] = value }
     end
     self
   end
@@ -492,11 +627,7 @@ class NArray(T)
     io << self.class.name << ".new("
     io << @shape.inspect
     io << ", "
-    {% if T == Bool %}
-      elements.to_a.inspect(io)
-    {% else %}
-      elements.inspect(io)
-    {% end %}
+    data.inspect(io)
     io << ")"
   end
 
@@ -532,14 +663,10 @@ class NArray(T)
 
     # For large arrays, only show a subset of the data
     if size <= 20
-      {% if T == Bool %}
-        elements.to_a.inspect(io)
-      {% else %}
-        elements.inspect(io)
-      {% end %}
+      data.inspect(io)
     else
       # Show first 10 and last 10 elements
-      source = elements
+      source = @buffer
       last_start = size - 10
       first_elements = ::Array(T).new(10) { |index| source.unsafe_fetch(index) }
       last_elements = ::Array(T).new(10) { |index| source.unsafe_fetch(last_start + index) }

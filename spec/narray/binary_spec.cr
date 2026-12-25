@@ -58,6 +58,33 @@ describe "NArray binary I/O" do
     original.data.should eq([3_u32, 4_u32])
   end
 
+  it "keeps medium binary outputs independent across chunk changes and collection" do
+    source = NArray(UInt8).full([512 * 1024], 0xaa_u8)
+    outputs = Array(Bytes).new(12) do |index|
+      bytes = source.to_binary
+      bytes[0] = index.to_u8
+      bytes
+    end
+    suffix = outputs[1][16_384..]
+
+    12.times { source.to_binary }
+    GC.collect
+
+    outputs.each_with_index do |bytes, index|
+      bytes[0].should eq(index.to_u8)
+      bytes[1].should eq(0xaa_u8)
+      bytes[-1].should eq(0xaa_u8)
+    end
+    suffix[0] = 0x55_u8
+    outputs[1][16_384].should eq(0x55_u8)
+    outputs[2][16_384].should eq(0xaa_u8)
+    source[16_384].should eq(0xaa_u8)
+
+    imported = NArray(UInt8).from_binary(outputs[2])
+    outputs[2][16_384] = 0x66_u8
+    imported[16_384].should eq(0xaa_u8)
+  end
+
   it "handles empty native buffers and 128-bit integers" do
     empty = NArray(Float32).from_binary(Bytes.empty, [2, 0])
     empty.shape.should eq([2, 0])

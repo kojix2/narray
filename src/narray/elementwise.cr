@@ -211,11 +211,11 @@ class NArray(T)
   end
 
   def real=(value : Number)
-    elements.map! { |element| Complex.new(value, element.imag) }
+    mutable_elements.map! { |element| Complex.new(value, element.imag) }
   end
 
   def imag=(value : Number)
-    elements.map! { |element| Complex.new(element.real, value) }
+    mutable_elements.map! { |element| Complex.new(element.real, value) }
   end
 
   def real=(value : NArray(Float64))

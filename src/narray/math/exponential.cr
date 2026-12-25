@@ -21,7 +21,7 @@ class NArray(T)
     # a.data # => [1.0, 2.7183, 7.3891, 20.0855] (approximately)
     # ```
     def self.exp!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.exp(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.exp(value)) }
       arr
     end
 
@@ -45,7 +45,7 @@ class NArray(T)
     # a.data # => [0.0, 0.6931, 1.6094, 2.3026] (approximately)
     # ```
     def self.log!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.log(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.log(value)) }
       arr
     end
 
@@ -69,7 +69,7 @@ class NArray(T)
     # a.data # => [0.0, 1.0, 2.0, 3.0]
     # ```
     def self.log10!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.log10(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.log10(value)) }
       arr
     end
 
@@ -93,7 +93,7 @@ class NArray(T)
     # a.data # => [1.0, 2.0, 3.0, 4.0]
     # ```
     def self.sqrt!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.sqrt(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.sqrt(value)) }
       arr
     end
 
@@ -117,7 +117,7 @@ class NArray(T)
     # a.data # => [1.0, 4.0, 9.0, 16.0]
     # ```
     def self.pow!(arr : NArray(T), power : Number) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.pow(value, power)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.pow(value, power)) }
       arr
     end
   end

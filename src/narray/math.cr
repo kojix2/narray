@@ -154,7 +154,7 @@ class NArray(T)
                  end
                end
              {% else %}
-               ::Array(V).build(count) do |buffer|
+               NArray(V).build_storage(count) do |buffer|
                  Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
                    output_row = buffer + start
                    left_row = Layout.row(left, a)
@@ -174,7 +174,6 @@ class NArray(T)
                      length.times { |i| output_row[i] = yield left_row[i], right_row[i] }
                    end
                  end
-                 count
                end
              {% end %}
     NArray(V).from_storage(result_shape, result)
@@ -182,9 +181,14 @@ class NArray(T)
 
   private def update_each(& : T -> T) : self
     {% if T <= Float || T == Complex %}
-      elements.map! { |value| yield value }
+      mutable_elements.map! { |value| yield value }
     {% else %}
-      elements.replace(elements.map { |value| yield value })
+      result = elements.map { |value| yield value }
+      {% if T == Bool %}
+        mutable_elements.replace(result)
+      {% else %}
+        mutable_elements.move_from(result)
+      {% end %}
     {% end %}
     self
   end
@@ -192,17 +196,23 @@ class NArray(T)
   private def zip_update(other : NArray(T), operation : String, & : T, T -> T) : self
     {% if T <= Float || T == Complex %}
       if @shape == other.dimensions
-        elements.each_with_index { |value, i| elements[i] = yield value, other.elements[i] }
+        target = mutable_elements
+        source = other.elements
+        target.each_with_index { |value, i| target[i] = yield value, source[i] }
         return self
       end
     {% end %}
 
     result = zip_arithmetic(other, operation) { |a, b| yield a, b }
     if @shape == result.dimensions
-      elements.replace(result.elements)
+      {% if T == Bool %}
+        mutable_elements.replace(result.elements)
+      {% else %}
+        mutable_elements.move_from(result.elements)
+      {% end %}
     else
       @shape = result.dimensions
-      @data = result.elements
+      @buffer = result.buffer
     end
     self
   end

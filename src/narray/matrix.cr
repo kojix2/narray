@@ -48,11 +48,12 @@ class NArray(T)
       rows, cols = matrix_dimensions
       zero = self.class.convert(0)
       unless empty?
+        target = mutable_elements
         span = rows * cols
         (size // span).times do |matrix|
           rows.times do |row|
             cols.times do |col|
-              elements[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
+              target[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
             end
           end
         end

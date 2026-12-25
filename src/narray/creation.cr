@@ -191,16 +191,21 @@ class NArray(T)
   end
 
   def empty?
-    elements.empty?
+    size == 0
   end
 
   def copy : NArray(T)
-    NArray(T).from_storage(@shape.dup, elements.dup)
+    copy = {% if T == Bool %}
+             @buffer.copy_data.as(PackedBits)
+           {% else %}
+             @buffer.copy_data.as(Slice(T))
+           {% end %}
+    NArray(T).from_storage(@shape.dup, copy)
   end
 
-  # Shares the contiguous storage with this array.
+  # Shares element updates with this array.
   def view : NArray(T)
-    NArray(T).from_storage(@shape.dup, elements)
+    NArray(T).from_storage(@shape.dup, @buffer)
   end
 
   def dup : NArray(T)
@@ -224,12 +229,20 @@ class NArray(T)
   end
 
   def fill(value : T | Number | Complex | Bool) : self
-    elements.fill(self.class.convert(value))
+    converted = self.class.convert(value)
+    mutable_elements.fill(converted)
     self
   end
 
   def store(other : NArray(T)) : self
-    elements.replace(other.broadcast_to(@shape).elements) unless same?(other)
+    unless same?(other)
+      source = other.broadcast_to(@shape).elements
+      {% if T == Bool %}
+        mutable_elements.replace(source)
+      {% else %}
+        mutable_elements.move_from(source)
+      {% end %}
+    end
     self
   end
 
@@ -238,7 +251,7 @@ class NArray(T)
   end
 
   def seq(start : Number = 0, step : Number = 1) : self
-    size.times { |i| elements[i] = self.class.convert(start + step * i) }
+    size.times { |i| self[i] = self.class.convert(start + step * i) }
     self
   end
 
@@ -247,7 +260,7 @@ class NArray(T)
   end
 
   def logseq(start : Number = 0, step : Number = 1, base : Number = 10) : self
-    size.times { |i| elements[i] = self.class.convert(base ** (start + step * i)) }
+    size.times { |i| self[i] = self.class.convert(base ** (start + step * i)) }
     self
   end
 
@@ -266,14 +279,14 @@ class NArray(T)
       raise ArgumentError.new("Invalid random range") if !low.finite? || !high.finite? || high < low
       width = high - low
       {% if T == Complex %}
-        size.times { |i| elements[i] = Complex.new(low + width * random.rand, low + width * random.rand) }
+        size.times { |i| self[i] = Complex.new(low + width * random.rand, low + width * random.rand) }
       {% else %}
-        size.times { |i| elements[i] = T.new(low + width * random.rand) }
+        size.times { |i| self[i] = T.new(low + width * random.rand) }
       {% end %}
     {% elsif T <= Int %}
-      size.times { |i| elements[i] = T.new(random.rand(range)) }
+      size.times { |i| self[i] = T.new(random.rand(range)) }
     {% else %}
-      size.times { |i| elements[i] = random.rand(2) == 1 }
+      size.times { |i| self[i] = random.rand(2) == 1 }
     {% end %}
     self
   end
@@ -295,13 +308,13 @@ class NArray(T)
       real = stddev * radius * ::Math.cos(angle)
       imag = stddev * radius * ::Math.sin(angle)
       {% if T == Complex %}
-        elements[i] = Complex.new(mean + real, imag)
+        self[i] = Complex.new(mean + real, imag)
         i += 1
       {% else %}
-        elements[i] = self.class.convert(mean + real)
+        self[i] = self.class.convert(mean + real)
         i += 1
         if i < size
-          elements[i] = self.class.convert(mean + imag)
+          self[i] = self.class.convert(mean + imag)
           i += 1
         end
       {% end %}
@@ -319,24 +332,26 @@ class NArray(T)
     width = {rows - row, cols - col}.min
     value = {% if T == Bool %} true {% else %} T.new(1) {% end %}
     stride = rows * cols
+    target = mutable_elements
     (size // stride).times do |matrix|
       offset = matrix * stride + row * cols + col
-      width.times { |i| elements[offset + i * (cols + 1)] = value }
+      width.times { |i| target[offset + i * (cols + 1)] = value }
     end
     self
   end
 
   def extract : T
     raise ArgumentError.new("Expected a scalar array") unless ndim == 0
-    elements.first
+    @buffer.unsafe_fetch(0)
   end
 
   def each(& : T ->) : Nil
-    elements.each { |value| yield value }
+    source = @buffer
+    source.size.times { |index| yield source.unsafe_fetch(index) }
   end
 
   def map(& : T -> U) : NArray(U) forall U
-    source = elements
+    source = @buffer
     count = source.size
     NArray(U).build(@shape.dup, count) { |index| yield source.unsafe_fetch(index) }
   end
@@ -355,7 +370,7 @@ class NArray(T)
   end
 
   def map_with_index(& : T, Int32 -> U) : NArray(U) forall U
-    source = elements
+    source = @buffer
     count = source.size
     NArray(U).build(@shape.dup, count) { |index| yield source.unsafe_fetch(index), index }
   end

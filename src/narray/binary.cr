@@ -12,9 +12,8 @@ class NArray(T)
       {% if T <= Number::Primitive && !T.union? %}
         if IO::ByteFormat::SystemEndian == format
           # A byte slice can start at an address that is unaligned for T.
-          data = ::Array(T).build(count) do |buffer|
+          data = build_storage(count) do |buffer|
             buffer.as(UInt8*).copy_from(bytes.to_unsafe, bytes.size) unless bytes.empty?
-            count
           end
           return from_storage(dimensions, data)
         end
@@ -64,7 +63,7 @@ class NArray(T)
         unless self.class.binary_element_count(source) == target.size
           raise ArgumentError.new("Binary size does not match the requested shape")
         end
-        target.to_unsafe.as(UInt8*).move_from(source.to_unsafe, source.size) unless source.empty?
+        mutable_elements.to_unsafe.as(UInt8*).move_from(source.to_unsafe, source.size) unless source.empty?
         return self
       end
     {% end %}
@@ -86,7 +85,7 @@ class NArray(T)
     return Bytes.empty if length == 0
 
     # The byte buffer holds no references. Fill every byte before exposing it.
-    output = GC.malloc_atomic(length).as(UInt8*)
+    output = BufferPool.allocate(length)
     {% if T == Bool %}
       length.times { |index| output[index] = source.unsafe_fetch(index) ? 1_u8 : 0_u8 }
     {% else %}

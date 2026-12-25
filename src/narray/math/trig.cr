@@ -21,7 +21,7 @@ class NArray(T)
     # a.data # => [0.0, 1.0, 0.0, -1.0] (approximately)
     # ```
     def self.sin!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.sin(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.sin(value)) }
       arr
     end
 
@@ -45,7 +45,7 @@ class NArray(T)
     # a.data # => [1.0, 0.0, -1.0, 0.0] (approximately)
     # ```
     def self.cos!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.cos(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.cos(value)) }
       arr
     end
 
@@ -69,7 +69,7 @@ class NArray(T)
     # a.data # => [0.0, 1.0, very large value, 0.0] (approximately)
     # ```
     def self.tan!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.tan(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.tan(value)) }
       arr
     end
 
@@ -93,7 +93,7 @@ class NArray(T)
     # a.data # => [0.0, 0.5236, 0.7854, 1.5708] (approximately)
     # ```
     def self.asin!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.asin(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.asin(value)) }
       arr
     end
 
@@ -117,7 +117,7 @@ class NArray(T)
     # a.data # => [0.0, 0.7854, 1.0472, 1.5708] (approximately)
     # ```
     def self.acos!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.acos(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.acos(value)) }
       arr
     end
 
@@ -141,7 +141,7 @@ class NArray(T)
     # a.data # => [0.0, 0.7854, 1.0472, 1.4711] (approximately)
     # ```
     def self.atan!(arr : NArray(T)) : NArray(T) forall T
-      arr.elements.map! { |value| T.new(ScalarMath.atan(value)) }
+      arr.mutable_elements.map! { |value| T.new(ScalarMath.atan(value)) }
       arr
     end
   end
