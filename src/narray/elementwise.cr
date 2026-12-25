@@ -309,35 +309,25 @@ class NArray(T)
   end
 
   module Math
-    {% for name in %w[exp log log2 log10 sqrt] %}
-      def self.{{ name.id }}(array : NArray(Complex))
-        array.map { |value| ::Math.{{ name.id }}(value) }
-      end
-    {% end %}
-
-    {% for name in %w[asinh acosh atanh expm1 exp2 log1p log2 cbrt erf erfc] %}
+    {% for name in %w[expm1 log1p erf erfc] %}
       def self.{{ name.id }}(array : NArray)
         array.map { |value| ::Math.{{ name.id }}(value) }
       end
     {% end %}
 
-    def self.exp10(array : NArray)
-      array.map { |value| 10.0 ** value }
-    end
-
-    def self.sinc(array : NArray)
-      array.map do |value|
-        value.zero? ? 1.0 : ::Math.sin(value) / value
+    {% for name in %w[asinh acosh atanh exp2 exp10 log2 cbrt sinc] %}
+      def self.{{ name.id }}(array : NArray)
+        array.map { |value| ScalarMath.{{ name.id }}(value) }
       end
-    end
+    {% end %}
 
     {% for name in %w[atan2 hypot ldexp] %}
       def self.{{ name.id }}(a : NArray, b : NArray)
-        a.zip_map(b) { |x, y| ::Math.{{ name.id }}(x, y) }
+        a.zip_map(b) { |x, y| ScalarMath.{{ name.id }}(x, y) }
       end
 
       def self.{{ name.id }}(a : NArray, b : Number)
-        a.map { |x| ::Math.{{ name.id }}(x, b) }
+        a.map { |x| ScalarMath.{{ name.id }}(x, b) }
       end
     {% end %}
 

@@ -9,16 +9,8 @@ class NArray(T)
     # b.shape # => [2, 2]
     # b.data  # => [1.0, 2.7183, 7.3891, 20.0855] (approximately)
     # ```
-    def self.exp(arr : NArray(T)) : NArray(Float64) forall T
-      # Create a new array with the same shape
-      new_data = ::Array(Float64).new(arr.size) { 0.0 }
-
-      # Apply exp to each element
-      arr.size.times do |i|
-        new_data[i] = ::Math.exp(arr.elements[i].to_f)
-      end
-
-      NArray(Float64).from_storage(arr.dimensions.dup, new_data)
+    def self.exp(arr : NArray(T)) forall T
+      arr.map { |value| ScalarMath.exp(value) }
     end
 
     # Computes the exponential of each element in the array in-place.
@@ -29,11 +21,7 @@ class NArray(T)
     # a.data # => [1.0, 2.7183, 7.3891, 20.0855] (approximately)
     # ```
     def self.exp!(arr : NArray(T)) : NArray(T) forall T
-      # Apply exp to each element in-place
-      arr.size.times do |i|
-        arr.elements[i] = T.new(::Math.exp(arr.elements[i].to_f))
-      end
-
+      arr.elements.map! { |value| T.new(ScalarMath.exp(value)) }
       arr
     end
 
@@ -45,16 +33,8 @@ class NArray(T)
     # b.shape # => [2, 2]
     # b.data  # => [0.0, 0.6931, 1.6094, 2.3026] (approximately)
     # ```
-    def self.log(arr : NArray(T)) : NArray(Float64) forall T
-      # Create a new array with the same shape
-      new_data = ::Array(Float64).new(arr.size) { 0.0 }
-
-      # Apply log to each element
-      arr.size.times do |i|
-        new_data[i] = ::Math.log(arr.elements[i].to_f)
-      end
-
-      NArray(Float64).from_storage(arr.dimensions.dup, new_data)
+    def self.log(arr : NArray(T)) forall T
+      arr.map { |value| ScalarMath.log(value) }
     end
 
     # Computes the natural logarithm of each element in the array in-place.
@@ -65,11 +45,7 @@ class NArray(T)
     # a.data # => [0.0, 0.6931, 1.6094, 2.3026] (approximately)
     # ```
     def self.log!(arr : NArray(T)) : NArray(T) forall T
-      # Apply log to each element in-place
-      arr.size.times do |i|
-        arr.elements[i] = T.new(::Math.log(arr.elements[i].to_f))
-      end
-
+      arr.elements.map! { |value| T.new(ScalarMath.log(value)) }
       arr
     end
 
@@ -81,16 +57,8 @@ class NArray(T)
     # b.shape # => [2, 2]
     # b.data  # => [0.0, 1.0, 2.0, 3.0]
     # ```
-    def self.log10(arr : NArray(T)) : NArray(Float64) forall T
-      # Create a new array with the same shape
-      new_data = ::Array(Float64).new(arr.size) { 0.0 }
-
-      # Apply log10 to each element
-      arr.size.times do |i|
-        new_data[i] = ::Math.log10(arr.elements[i].to_f)
-      end
-
-      NArray(Float64).from_storage(arr.dimensions.dup, new_data)
+    def self.log10(arr : NArray(T)) forall T
+      arr.map { |value| ScalarMath.log10(value) }
     end
 
     # Computes the base-10 logarithm of each element in the array in-place.
@@ -101,11 +69,7 @@ class NArray(T)
     # a.data # => [0.0, 1.0, 2.0, 3.0]
     # ```
     def self.log10!(arr : NArray(T)) : NArray(T) forall T
-      # Apply log10 to each element in-place
-      arr.size.times do |i|
-        arr.elements[i] = T.new(::Math.log10(arr.elements[i].to_f))
-      end
-
+      arr.elements.map! { |value| T.new(ScalarMath.log10(value)) }
       arr
     end
 
@@ -117,16 +81,8 @@ class NArray(T)
     # b.shape # => [2, 2]
     # b.data  # => [1.0, 2.0, 3.0, 4.0]
     # ```
-    def self.sqrt(arr : NArray(T)) : NArray(Float64) forall T
-      # Create a new array with the same shape
-      new_data = ::Array(Float64).new(arr.size) { 0.0 }
-
-      # Apply sqrt to each element
-      arr.size.times do |i|
-        new_data[i] = ::Math.sqrt(arr.elements[i].to_f)
-      end
-
-      NArray(Float64).from_storage(arr.dimensions.dup, new_data)
+    def self.sqrt(arr : NArray(T)) forall T
+      arr.map { |value| ScalarMath.sqrt(value) }
     end
 
     # Computes the square root of each element in the array in-place.
@@ -137,11 +93,7 @@ class NArray(T)
     # a.data # => [1.0, 2.0, 3.0, 4.0]
     # ```
     def self.sqrt!(arr : NArray(T)) : NArray(T) forall T
-      # Apply sqrt to each element in-place
-      arr.size.times do |i|
-        arr.elements[i] = T.new(::Math.sqrt(arr.elements[i].to_f))
-      end
-
+      arr.elements.map! { |value| T.new(ScalarMath.sqrt(value)) }
       arr
     end
 
@@ -153,16 +105,8 @@ class NArray(T)
     # b.shape # => [2, 2]
     # b.data  # => [1.0, 4.0, 9.0, 16.0]
     # ```
-    def self.pow(arr : NArray(T), power : Number) : NArray(Float64) forall T
-      # Create a new array with the same shape
-      new_data = ::Array(Float64).new(arr.size) { 0.0 }
-
-      # Apply power to each element
-      arr.size.times do |i|
-        new_data[i] = arr.elements[i].to_f ** power
-      end
-
-      NArray(Float64).from_storage(arr.dimensions.dup, new_data)
+    def self.pow(arr : NArray(T), power : Number) forall T
+      arr.map { |value| ScalarMath.pow(value, power) }
     end
 
     # Raises each element of the array to the specified power in-place.
@@ -173,11 +117,7 @@ class NArray(T)
     # a.data # => [1.0, 4.0, 9.0, 16.0]
     # ```
     def self.pow!(arr : NArray(T), power : Number) : NArray(T) forall T
-      # Apply power to each element in-place
-      arr.size.times do |i|
-        arr.elements[i] = T.new(arr.elements[i].to_f ** power)
-      end
-
+      arr.elements.map! { |value| T.new(ScalarMath.pow(value, power)) }
       arr
     end
   end
