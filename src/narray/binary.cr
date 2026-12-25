@@ -10,16 +10,29 @@ class NArray(T)
       raise ArgumentError.new("Binary size does not match the requested shape")
     end
 
-    input = IO::Memory.new(bytes)
-    build(dimensions, count) do
-      {% if T == Bool %}
-        input.read_byte.not_nil! != 0
-      {% elsif T == Complex %}
-        Complex.new(input.read_bytes(Float64, format), input.read_bytes(Float64, format))
-      {% else %}
-        input.read_bytes(T, format)
+    {% if T == Bool %}
+      build(dimensions, count) { |index| bytes.unsafe_fetch(index) != 0 }
+    {% else %}
+      {% if T <= Number::Primitive && !T.union? %}
+        if IO::ByteFormat::SystemEndian == format
+          # A byte slice can start at an address that is unaligned for T.
+          data = ::Array(T).build(count) do |buffer|
+            buffer.as(UInt8*).copy_from(bytes.to_unsafe, bytes.size) unless bytes.empty?
+            count
+          end
+          return from_storage(dimensions, data)
+        end
       {% end %}
-    end
+
+      input = IO::Memory.new(bytes)
+      build(dimensions, count) do
+        {% if T == Complex %}
+          Complex.new(input.read_bytes(Float64, format), input.read_bytes(Float64, format))
+        {% else %}
+          input.read_bytes(T, format)
+        {% end %}
+      end
+    {% end %}
   end
 
   def self.from_binary(bytes : String, shape : ::Array(Int32)? = nil, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian)
@@ -27,18 +40,27 @@ class NArray(T)
   end
 
   def to_binary(*, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : Bytes
-    output = IO::Memory.new
-    elements.each do |value|
-      {% if T == Bool %}
-        output.write_byte(value ? 1_u8 : 0_u8)
-      {% elsif T == Complex %}
-        output.write_bytes(value.real, format)
-        output.write_bytes(value.imag, format)
-      {% else %}
-        output.write_bytes(value, format)
+    source = elements
+    {% if T == Bool %}
+      Bytes.new(source.size) { |index| source.unsafe_fetch(index) ? 1_u8 : 0_u8 }
+    {% else %}
+      {% if T <= Number::Primitive && !T.union? %}
+        if IO::ByteFormat::SystemEndian == format
+          return source.to_unsafe.as(UInt8*).to_slice(size_bytes.to_i32).dup
+        end
       {% end %}
-    end
-    output.to_slice
+
+      output = IO::Memory.new
+      source.each do |value|
+        {% if T == Complex %}
+          output.write_bytes(value.real, format)
+          output.write_bytes(value.imag, format)
+        {% else %}
+          output.write_bytes(value, format)
+        {% end %}
+      end
+      output.to_slice
+    {% end %}
   end
 
   def store_binary(bytes : Bytes | String, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : self

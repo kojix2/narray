@@ -200,6 +200,32 @@ describe NArray do
       c.data.should eq([1, 2, 5, 6, 7, 3, 4, 8, 9, 10])
     end
 
+    it "copies reference elements and skips empty runs on an inner axis" do
+      a = NArray(String)[["a", "b"], ["c", "d"]]
+      empty = NArray(String).new([2, 0], [] of String)
+      b = NArray(String).new([2, 1], ["e", "f"])
+
+      result = NArray.concatenate([empty, a, empty, b], axis: -1)
+      result.shape.should eq([2, 3])
+      result.data.should eq(["a", "b", "e", "c", "d", "f"])
+      result[0] = "changed"
+      a[0].should eq("a")
+      NArray.concatenate([empty, empty], axis: 1).shape.should eq([2, 0])
+    end
+
+    it "concatenates boolean runs across word boundaries" do
+      a = NArray(Bool).ones(2, 33)
+      b = NArray(Bool).zeros(2, 2)
+      empty = NArray(Bool).zeros(2, 0)
+      result = NArray.concatenate([a, empty, b], axis: 1)
+
+      result.shape.should eq([2, 35])
+      result.data.should eq((Array(Bool).new(33, true) + [false, false]) * 2)
+      result.count_true.should eq(66)
+      result[32] = false
+      a[32].should be_true
+    end
+
     it "raises an error if arrays have different shapes except for the concatenation axis" do
       a = NArray.new([2, 2], [1, 2, 3, 4])
       b = NArray.new([3, 3], [5, 6, 7, 8, 9, 10, 11, 12, 13])

@@ -429,20 +429,37 @@ class NArray(T)
     result_shape = first_shape.dup
     result_shape[axis] = arrays.sum(&.dimensions[axis])
     count = Layout.size(result_shape)
-    result = ::Array(T).new(count)
-    if count > 0
-      inner = first_shape[(axis + 1)..].product
-      outer = first_shape[...axis].product
-      widths = arrays.map { |array| array.dimensions[axis] * inner }
-      outer.times do |block|
-        arrays.each_with_index do |array, i|
-          width = widths[i]
-          offset = block * width
-          width.times { |j| result << array.elements[offset + j] }
-        end
+    return NArray(T).from_storage(result_shape, [] of T) if count == 0
+
+    # Each input contributes one contiguous run per block of axes before `axis`.
+    inner = first_shape[(axis + 1)..].product
+    outer = first_shape[...axis].product
+    runs = arrays.map { |array| {array.elements, array.dimensions[axis] * inner} }
+    result = {% if T == Bool %}
+               PackedBits.build_stream(count) do |writer|
+                 each_concatenation_run(runs, outer) do |source, offset, width|
+                   width.times { |index| writer.push(source.unsafe_fetch(offset + index)) }
+                 end
+               end
+             {% else %}
+               ::Array(T).build(count) do |buffer|
+                 output = buffer
+                 each_concatenation_run(runs, outer) do |source, offset, width|
+                   output.copy_from(source.to_unsafe + offset, width)
+                   output += width
+                 end
+                 count
+               end
+             {% end %}
+    NArray(T).from_storage(result_shape, result)
+  end
+
+  private def self.each_concatenation_run(runs, outer : Int32, &)
+    outer.times do |block|
+      runs.each do |source, width|
+        yield source, block * width, width if width > 0
       end
     end
-    NArray(T).from_storage(result_shape, result)
   end
 
   # Stacks arrays vertically (along the first axis).
