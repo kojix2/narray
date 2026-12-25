@@ -1,13 +1,13 @@
 require "../spec_helper"
 
-describe Narray do
+describe NArray do
   describe "scalar arithmetic promotion" do
     it "uses floating-point scalars as typed operands for integer arrays" do
-      a = Narray::Array(Int32)[-3, 1, 2].reshape(1, 3)
-      scalar = Narray::DFloat.cast(0.5)
+      a = NArray(Int32)[-3, 1, 2].reshape(1, 3)
+      scalar = NArray(Float64).cast(0.5)
 
       sum = a + 0.5
-      sum.should be_a(Narray::DFloat)
+      sum.should be_a(NArray(Float64))
       sum.shape.should eq([1, 3])
       sum.data.should eq([-2.5, 1.5, 2.5])
       sum.data.should eq((a + scalar).data)
@@ -18,8 +18,8 @@ describe Narray do
     end
 
     it "applies the same promotion to remainder and divmod" do
-      a = Narray::Array(Int32)[1, 2]
-      scalar = Narray::DFloat.cast(0.75)
+      a = NArray(Int32)[1, 2]
+      scalar = NArray(Float64).cast(0.75)
       quotient, remainder = a.divmod(0.75)
 
       (a % 0.75).data.should eq([0.25, 0.5])
@@ -29,18 +29,18 @@ describe Narray do
     end
 
     it "supports complex scalars and preserves the shape of an empty result" do
-      a = Narray::Array(Int32)[1, 2]
+      a = NArray(Int32)[1, 2]
       result = a + Complex.new(0.5, 2)
       result.data.should eq([Complex.new(1.5, 2), Complex.new(2.5, 2)])
 
-      empty = Narray::Array(Int32).zeros(0, 2) + 0.5_f32
-      empty.should be_a(Narray::SFloat)
+      empty = NArray(Int32).zeros(0, 2) + 0.5_f32
+      empty.should be_a(NArray(Float32))
       empty.shape.should eq([0, 2])
       empty.data.should be_empty
     end
 
     it "rejects fractional scalars for in-place integer arithmetic before mutating" do
-      a = Narray::Array(Int32)[1, 2]
+      a = NArray(Int32)[1, 2]
       expect_raises(ArgumentError, /integer/) { a.add!(0.5) }
       expect_raises(ArgumentError, /integer/) { a.multiply!(0.5) }
       a.data.should eq([1, 2])
@@ -52,8 +52,8 @@ describe Narray do
 
   describe "Array#+" do
     it "adds two arrays element-wise" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([2, 2], [5, 6, 7, 8])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([2, 2], [5, 6, 7, 8])
       c = a + b
 
       c.shape.should eq([2, 2])
@@ -61,7 +61,7 @@ describe Narray do
     end
 
     it "adds a scalar to an array" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       b = a + 5
 
       b.shape.should eq([2, 2])
@@ -69,8 +69,8 @@ describe Narray do
     end
 
     it "raises an error when adding arrays with different shapes" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([3, 2], [5, 6, 7, 8, 9, 10])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([3, 2], [5, 6, 7, 8, 9, 10])
 
       expect_raises(ArgumentError, /Cannot add arrays with incompatible shapes/) do
         a + b
@@ -80,8 +80,8 @@ describe Narray do
 
   describe "Array#add!" do
     it "adds two arrays element-wise in-place" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([2, 2], [5, 6, 7, 8])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([2, 2], [5, 6, 7, 8])
       result = a.add!(b)
 
       # Check that the result is the same object
@@ -93,7 +93,7 @@ describe Narray do
     end
 
     it "adds a scalar to an array in-place" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       result = a.add!(5)
 
       # Check that the result is the same object
@@ -105,8 +105,8 @@ describe Narray do
     end
 
     it "raises an error when adding arrays with different shapes" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([3, 2], [5, 6, 7, 8, 9, 10])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([3, 2], [5, 6, 7, 8, 9, 10])
 
       expect_raises(ArgumentError, /Cannot add arrays with incompatible shapes/) do
         a.add!(b)
@@ -116,8 +116,8 @@ describe Narray do
 
   describe "Array#-" do
     it "subtracts two arrays element-wise" do
-      a = Narray.array([2, 2], [5, 6, 7, 8])
-      b = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [5, 6, 7, 8])
+      b = NArray.new([2, 2], [1, 2, 3, 4])
       c = a - b
 
       c.shape.should eq([2, 2])
@@ -125,7 +125,7 @@ describe Narray do
     end
 
     it "subtracts a scalar from an array" do
-      a = Narray.array([2, 2], [5, 6, 7, 8])
+      a = NArray.new([2, 2], [5, 6, 7, 8])
       b = a - 3
 
       b.shape.should eq([2, 2])
@@ -135,8 +135,8 @@ describe Narray do
 
   describe "Array#subtract!" do
     it "subtracts two arrays element-wise in-place" do
-      a = Narray.array([2, 2], [5, 6, 7, 8])
-      b = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [5, 6, 7, 8])
+      b = NArray.new([2, 2], [1, 2, 3, 4])
       result = a.subtract!(b)
 
       # Check that the result is the same object
@@ -148,7 +148,7 @@ describe Narray do
     end
 
     it "subtracts a scalar from an array in-place" do
-      a = Narray.array([2, 2], [5, 6, 7, 8])
+      a = NArray.new([2, 2], [5, 6, 7, 8])
       result = a.subtract!(3)
 
       # Check that the result is the same object
@@ -160,8 +160,8 @@ describe Narray do
     end
 
     it "raises an error when subtracting arrays with different shapes" do
-      a = Narray.array([2, 2], [5, 6, 7, 8])
-      b = Narray.array([3, 2], [1, 2, 3, 4, 5, 6])
+      a = NArray.new([2, 2], [5, 6, 7, 8])
+      b = NArray.new([3, 2], [1, 2, 3, 4, 5, 6])
 
       expect_raises(ArgumentError, /Cannot subtract arrays with incompatible shapes/) do
         a.subtract!(b)
@@ -171,8 +171,8 @@ describe Narray do
 
   describe "Array#*" do
     it "multiplies two arrays element-wise" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([2, 2], [5, 6, 7, 8])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([2, 2], [5, 6, 7, 8])
       c = a * b
 
       c.shape.should eq([2, 2])
@@ -180,7 +180,7 @@ describe Narray do
     end
 
     it "multiplies an array by a scalar" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       b = a * 2
 
       b.shape.should eq([2, 2])
@@ -190,8 +190,8 @@ describe Narray do
 
   describe "Array#multiply!" do
     it "multiplies two arrays element-wise in-place" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([2, 2], [5, 6, 7, 8])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([2, 2], [5, 6, 7, 8])
       result = a.multiply!(b)
 
       # Check that the result is the same object
@@ -203,7 +203,7 @@ describe Narray do
     end
 
     it "multiplies an array by a scalar in-place" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       result = a.multiply!(2)
 
       # Check that the result is the same object
@@ -215,8 +215,8 @@ describe Narray do
     end
 
     it "raises an error when multiplying arrays with different shapes" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([3, 2], [5, 6, 7, 8, 9, 10])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([3, 2], [5, 6, 7, 8, 9, 10])
 
       expect_raises(ArgumentError, /Cannot multiply arrays with incompatible shapes/) do
         a.multiply!(b)
@@ -226,8 +226,8 @@ describe Narray do
 
   describe "Array#/" do
     it "divides two arrays element-wise" do
-      a = Narray.array([2, 2], [10, 12, 14, 16])
-      b = Narray.array([2, 2], [2, 3, 2, 4])
+      a = NArray.new([2, 2], [10, 12, 14, 16])
+      b = NArray.new([2, 2], [2, 3, 2, 4])
       c = a / b
 
       c.shape.should eq([2, 2])
@@ -235,7 +235,7 @@ describe Narray do
     end
 
     it "divides an array by a scalar" do
-      a = Narray.array([2, 2], [2, 4, 6, 8])
+      a = NArray.new([2, 2], [2, 4, 6, 8])
       b = a / 2
 
       b.shape.should eq([2, 2])
@@ -245,8 +245,8 @@ describe Narray do
 
   describe "Array#divide!" do
     it "divides two arrays element-wise in-place" do
-      a = Narray.array([2, 2], [10, 12, 14, 16])
-      b = Narray.array([2, 2], [2, 3, 2, 4])
+      a = NArray.new([2, 2], [10, 12, 14, 16])
+      b = NArray.new([2, 2], [2, 3, 2, 4])
       result = a.divide!(b)
 
       # Check that the result is the same object
@@ -258,7 +258,7 @@ describe Narray do
     end
 
     it "divides an array by a scalar in-place" do
-      a = Narray.array([2, 2], [2, 4, 6, 8])
+      a = NArray.new([2, 2], [2, 4, 6, 8])
       result = a.divide!(2)
 
       # Check that the result is the same object
@@ -270,8 +270,8 @@ describe Narray do
     end
 
     it "raises an error when dividing arrays with different shapes" do
-      a = Narray.array([2, 2], [10, 12, 14, 16])
-      b = Narray.array([3, 2], [2, 3, 2, 4, 5, 6])
+      a = NArray.new([2, 2], [10, 12, 14, 16])
+      b = NArray.new([3, 2], [2, 3, 2, 4, 5, 6])
 
       expect_raises(ArgumentError, /Cannot divide arrays with incompatible shapes/) do
         a.divide!(b)
@@ -281,7 +281,7 @@ describe Narray do
 
   describe "Array#-@" do
     it "negates an array" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       b = -a
 
       b.shape.should eq([2, 2])
@@ -291,64 +291,64 @@ describe Narray do
 
   describe "Array#sum" do
     it "returns the sum of all elements" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       a.sum.should eq(10)
     end
   end
 
   describe "Array#mean" do
     it "returns the mean of all elements" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       a.mean.should eq(2.5)
     end
   end
 
   describe "Array#min" do
     it "returns the minimum value" do
-      a = Narray.array([2, 2], [3, 1, 4, 2])
+      a = NArray.new([2, 2], [3, 1, 4, 2])
       a.min.should eq(1)
     end
   end
 
   describe "Array#max" do
     it "returns the maximum value" do
-      a = Narray.array([2, 2], [3, 1, 4, 2])
+      a = NArray.new([2, 2], [3, 1, 4, 2])
       a.max.should eq(4)
     end
   end
 
   describe "Array#std" do
     it "returns the standard deviation" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
       a.std.should be_close(1.118, 0.001)
     end
   end
 
   describe ".dot" do
     it "computes the dot product of two matrices" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
-      b = Narray.array([3, 2], [7, 8, 9, 10, 11, 12])
-      c = Narray.dot(a, b)
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
+      b = NArray.new([3, 2], [7, 8, 9, 10, 11, 12])
+      c = NArray.dot(a, b)
 
       c.shape.should eq([2, 2])
       c.data.should eq([58, 64, 139, 154])
     end
 
     it "raises an error when dimensions don't match" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
-      b = Narray.array([2, 2], [7, 8, 9, 10])
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
+      b = NArray.new([2, 2], [7, 8, 9, 10])
 
       expect_raises(ArgumentError, /Inner dimensions must match/) do
-        Narray.dot(a, b)
+        NArray.dot(a, b)
       end
     end
   end
 
   describe ".matmul" do
     it "computes the matrix multiplication" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
-      b = Narray.array([3, 2], [7, 8, 9, 10, 11, 12])
-      c = Narray.matmul(a, b)
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
+      b = NArray.new([3, 2], [7, 8, 9, 10, 11, 12])
+      c = NArray.matmul(a, b)
 
       c.shape.should eq([2, 2])
       c.data.should eq([58, 64, 139, 154])

@@ -5,7 +5,7 @@
 # - Matrix inversion
 # - Eigenvalue decomposition
 # - Singular Value Decomposition (SVD)
-module Narray
+class NArray(T)
   # Computes the determinant of a square matrix.
   #
   # The determinant is a scalar value that can be computed from the elements of a square matrix
@@ -20,31 +20,31 @@ module Narray
   #
   # ```
   # # 1x1 matrix
-  # a = Narray.array([1, 1], [5])
-  # Narray.det(a) # => 5.0
+  # a = NArray.new([1, 1], [5])
+  # NArray.det(a) # => 5.0
   #
   # # 2x2 matrix
-  # a = Narray.array([2, 2], [1, 2, 3, 4])
-  # Narray.det(a) # => -2.0  # 1*4 - 2*3 = -2
+  # a = NArray.new([2, 2], [1, 2, 3, 4])
+  # NArray.det(a) # => -2.0  # 1*4 - 2*3 = -2
   #
   # # 3x3 matrix
-  # a = Narray.array([3, 3], [1, 2, 3, 4, 5, 6, 7, 8, 9])
-  # Narray.det(a) # => 0.0  # Singular matrix
+  # a = NArray.new([3, 3], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+  # NArray.det(a) # => 0.0  # Singular matrix
   #
   # # 4x4 diagonal matrix
-  # a = Narray.array([4, 4], [
+  # a = NArray.new([4, 4], [
   #   1, 0, 0, 0,
   #   0, 2, 0, 0,
   #   0, 0, 3, 0,
   #   0, 0, 0, 4,
   # ])
-  # Narray.det(a) # => 24.0  # Product of diagonal elements
+  # NArray.det(a) # => 24.0  # Product of diagonal elements
   # ```
   #
   # Raises `ArgumentError` if the matrix is not 2-dimensional or not square.
   #
-  # See also: `Narray.determinant`, `Narray.inv`.
-  def self.det(a : Array(T)) : Float64 forall T
+  # See also: `NArray.determinant`, `NArray.inv`.
+  def self.det(a : NArray(T)) : Float64 forall T
     # Check if the matrix is square
     if a.ndim != 2
       raise ArgumentError.new("Matrix must be 2-dimensional for determinant calculation")
@@ -130,12 +130,12 @@ module Narray
   # Alias for determinant.
   #
   # ```
-  # a = Narray.array([2, 2], [1, 2, 3, 4])
-  # Narray.determinant(a) # => -2.0
+  # a = NArray.new([2, 2], [1, 2, 3, 4])
+  # NArray.determinant(a) # => -2.0
   # ```
   #
-  # See also: `Narray.det`.
-  def self.determinant(a : Array(T)) : Float64 forall T
+  # See also: `NArray.det`.
+  def self.determinant(a : NArray(T)) : Float64 forall T
     det(a)
   end
 
@@ -152,20 +152,20 @@ module Narray
   #
   # ```
   # # 1x1 matrix
-  # a = Narray.array([1, 1], [2])
-  # inv_a = Narray.inv(a)
+  # a = NArray.new([1, 1], [2])
+  # inv_a = NArray.inv(a)
   # inv_a[[0, 0]] # => 0.5
   #
   # # 2x2 matrix
-  # a = Narray.array([2, 2], [4, 7, 2, 6])
-  # inv_a = Narray.inv(a)
+  # a = NArray.new([2, 2], [4, 7, 2, 6])
+  # inv_a = NArray.inv(a)
   # # Expected inverse of [[4, 7], [2, 6]] is [[0.6, -0.7], [-0.2, 0.4]]
   # ```
   #
   # Raises `ArgumentError` if the matrix is not 2-dimensional, not square, or singular.
   #
-  # See also: `Narray.inverse`, `Narray.det`.
-  def self.inv(a : Array(T)) : Array(Float64) forall T
+  # See also: `NArray.inverse`, `NArray.det`.
+  def self.inv(a : NArray(T)) : NArray(Float64) forall T
     # Check if the matrix is square
     if a.ndim != 2
       raise ArgumentError.new("Matrix must be 2-dimensional for inverse calculation")
@@ -182,7 +182,7 @@ module Narray
       if val.abs < 1e-10
         raise ArgumentError.new("Matrix is singular, cannot compute inverse")
       end
-      return DFloat.from_storage([1, 1], [1.0 / val])
+      return NArray(Float64).from_storage([1, 1], [1.0 / val])
     end
 
     # For 2x2 matrix, use the formula directly
@@ -200,7 +200,7 @@ module Narray
 
       inv_det = 1.0 / det
 
-      return DFloat.from_storage([2, 2], [
+      return NArray(Float64).from_storage([2, 2], [
         a11 * inv_det, -a01 * inv_det,
         -a10 * inv_det, a00 * inv_det,
       ])
@@ -270,18 +270,18 @@ module Narray
       end
     end
 
-    DFloat.from_storage([n, n], result_data)
+    NArray(Float64).from_storage([n, n], result_data)
   end
 
   # Alias for inverse.
   #
   # ```
-  # a = Narray.array([2, 2], [1, 2, 3, 4])
-  # Narray.inverse(a) # Same as Narray.inv(a)
+  # a = NArray.new([2, 2], [1, 2, 3, 4])
+  # NArray.inverse(a) # Same as NArray.inv(a)
   # ```
   #
-  # See also: `Narray.inv`.
-  def self.inverse(a : Array(T)) : Array(Float64) forall T
+  # See also: `NArray.inv`.
+  def self.inverse(a : NArray(T)) : NArray(Float64) forall T
     inv(a)
   end
 
@@ -303,14 +303,14 @@ module Narray
   #
   # ```
   # # 1x1 matrix
-  # a = Narray.array([1, 1], [5])
-  # eigenvalues, eigenvectors = Narray.eig(a)
+  # a = NArray.new([1, 1], [5])
+  # eigenvalues, eigenvectors = NArray.eig(a)
   # eigenvalues[[0]]     # => 5.0
   # eigenvectors[[0, 0]] # => 1.0
   #
   # # 2x2 symmetric matrix
-  # a = Narray.array([2, 2], [2, 1, 1, 2])
-  # eigenvalues, eigenvectors = Narray.eig(a)
+  # a = NArray.new([2, 2], [2, 1, 1, 2])
+  # eigenvalues, eigenvectors = NArray.eig(a)
   # # Eigenvalues should be 1.0 and 3.0
   # # Eigenvectors are orthogonal and normalized
   # ```
@@ -318,8 +318,8 @@ module Narray
   # Matrices larger than 2×2 must be real symmetric. Eigenvectors are returned as columns.
   # Raises `ArgumentError` for invalid shapes or unsupported eigenvalues.
   #
-  # See also: `Narray.eigen`.
-  def self.eig(a : Array(T)) : Tuple(Array(Float64), Array(Float64)) forall T
+  # See also: `NArray.eigen`.
+  def self.eig(a : NArray(T)) : Tuple(NArray(Float64), NArray(Float64)) forall T
     if a.ndim != 2
       raise ArgumentError.new("Matrix must be 2-dimensional for eigenvalue calculation")
     end
@@ -330,20 +330,20 @@ module Narray
     end
 
     case rows
-    when 0 then {DFloat.zeros(0), DFloat.zeros(0, 0)}
-    when 1 then {DFloat[a[0, 0].to_f64], DFloat.eye(1)}
+    when 0 then {NArray(Float64).zeros(0), NArray(Float64).zeros(0, 0)}
+    when 1 then {NArray(Float64)[a[0, 0].to_f64], NArray(Float64).eye(1)}
     when 2 then eigen_2x2(a)
     else        symmetric_eigen(a.to_f)
     end
   end
 
-  private def self.eigen_2x2(a : Array(T)) forall T
+  private def self.eigen_2x2(a : NArray(T)) forall T
     a00, a01, a10, a11 = a.elements.map(&.to_f64)
     if a01.zero? && a10.zero?
       if a00 >= a11
-        return {DFloat[a00, a11], DFloat.eye(2)}
+        return {NArray(Float64)[a00, a11], NArray(Float64).eye(2)}
       end
-      return {DFloat[a11, a00], DFloat[[0, 1], [1, 0]]}
+      return {NArray(Float64)[a11, a00], NArray(Float64)[[0, 1], [1, 0]]}
     end
 
     trace = a00 + a11
@@ -358,7 +358,7 @@ module Narray
     low = (trace - root) / 2
     x1, y1 = eigenvector_2x2(a00, a01, a10, a11, high)
     x2, y2 = eigenvector_2x2(a00, a01, a10, a11, low)
-    {DFloat[high, low], DFloat[[x1, x2], [y1, y2]]}
+    {NArray(Float64)[high, low], NArray(Float64)[[x1, x2], [y1, y2]]}
   end
 
   private def self.eigenvector_2x2(a00, a01, a10, a11, value)
@@ -369,7 +369,7 @@ module Narray
 
   # Jacobi rotations diagonalize a real symmetric matrix and accumulate
   # the corresponding orthonormal eigenvectors as columns.
-  private def self.symmetric_eigen(matrix : DFloat)
+  private def self.symmetric_eigen(matrix : NArray(Float64))
     size = matrix.dimensions[0]
     data = matrix.elements
     raise ArgumentError.new("Matrix entries must be finite") unless data.all?(&.finite?)
@@ -384,9 +384,9 @@ module Narray
       end
     end
 
-    vectors = DFloat.eye(size)
+    vectors = NArray(Float64).eye(size)
     scale = data.max_of(&.abs)
-    return {DFloat.zeros(size), vectors} if scale.zero?
+    return {NArray(Float64).zeros(size), vectors} if scale.zero?
 
     data.map! { |value| value / scale }
     tolerance = Float64::EPSILON * size
@@ -395,7 +395,7 @@ module Narray
 
     order = (0...size).to_a.sort_by! { |i| data[i * size + i] }
     values = order.map { |i| data[i * size + i] * scale }
-    {DFloat.from_storage([size], values), vectors.take(order, axis: 1)}
+    {NArray(Float64).from_storage([size], values), vectors.take(order, axis: 1)}
   end
 
   private def self.jacobi_sweep(matrix : ::Array(Float64), vectors : ::Array(Float64), size : Int32, tolerance : Float64)
@@ -444,13 +444,13 @@ module Narray
   # Alias for eigenvalues and eigenvectors.
   #
   # ```
-  # a = Narray.array([2, 2], [2, 1, 1, 2])
-  # eigenvalues, eigenvectors = Narray.eigen(a)
-  # # Same as Narray.eig(a)
+  # a = NArray.new([2, 2], [2, 1, 1, 2])
+  # eigenvalues, eigenvectors = NArray.eigen(a)
+  # # Same as NArray.eig(a)
   # ```
   #
-  # See also: `Narray.eig`.
-  def self.eigen(a : Array(T)) : Tuple(Array(Float64), Array(Float64)) forall T
+  # See also: `NArray.eig`.
+  def self.eigen(a : NArray(T)) : Tuple(NArray(Float64), NArray(Float64)) forall T
     eig(a)
   end
 
@@ -462,14 +462,14 @@ module Narray
   # values are nonnegative and sorted in descending order.
   #
   # ```
-  # a = Narray.array([2, 2], [1, 2, 3, 4])
-  # u, s, vt = Narray.svd(a)
+  # a = NArray.new([2, 2], [1, 2, 3, 4])
+  # u, s, vt = NArray.svd(a)
   # reconstructed = u.dot(s.diag).dot(vt)
   # ```
   #
   # Raises `ArgumentError` if the matrix is not two-dimensional, contains
   # nonfinite values, or the Jacobi iteration does not converge.
-  def self.svd(a : Array(T)) : Tuple(DFloat, DFloat, DFloat) forall T
+  def self.svd(a : NArray(T)) : Tuple(NArray(Float64), NArray(Float64), NArray(Float64)) forall T
     if a.ndim != 2
       raise ArgumentError.new("Matrix must be 2-dimensional for SVD calculation")
     end
@@ -477,7 +477,7 @@ module Narray
     rows, cols = a.dimensions
     length = {rows, cols}.min
     if length == 0
-      return {DFloat.zeros(rows, 0), DFloat.zeros(0), DFloat.zeros(0, cols)}
+      return {NArray(Float64).zeros(rows, 0), NArray(Float64).zeros(0), NArray(Float64).zeros(0, cols)}
     end
 
     matrix = a.to_f
@@ -485,12 +485,12 @@ module Narray
 
     if rows == 1 && cols == 1
       value = matrix.elements.first
-      return {DFloat.eye(1), DFloat[value.abs], DFloat.full([1, 1], value < 0 ? -1.0 : 1.0)}
+      return {NArray(Float64).eye(1), NArray(Float64)[value.abs], NArray(Float64).full([1, 1], value < 0 ? -1.0 : 1.0)}
     end
 
     scale = matrix.elements.max_of(&.abs)
     if scale.zero?
-      return {DFloat.eye(rows, length), DFloat.zeros(length), DFloat.eye(length, cols)}
+      return {NArray(Float64).eye(rows, length), NArray(Float64).zeros(length), NArray(Float64).eye(length, cols)}
     end
 
     matrix.elements.map! { |value| value / scale }
@@ -507,9 +507,9 @@ module Narray
   # The working matrix stores columns as contiguous rows. Apply one-sided
   # Jacobi rotations directly to those columns, preserving the accuracy of
   # small singular values without forming a normal matrix.
-  private def self.svd_column_jacobi(transposed : DFloat, scale : Float64)
+  private def self.svd_column_jacobi(transposed : NArray(Float64), scale : Float64)
     count, height = transposed.dimensions
-    right_transposed = DFloat.eye(count)
+    right_transposed = NArray(Float64).eye(count)
     columns = svd_rows(transposed)
     right_columns = svd_rows(right_transposed)
     norms = columns.map { |column| svd_norm(column) }
@@ -525,10 +525,10 @@ module Narray
 
     order = (0...count).to_a.sort_by! { |i| -norms[i] }
     values = order.map { |i| norms[i] * scale }
-    {transposed.take(order, axis: 0), DFloat.from_storage([count], values), right_transposed.take(order, axis: 0)}
+    {transposed.take(order, axis: 0), NArray(Float64).from_storage([count], values), right_transposed.take(order, axis: 0)}
   end
 
-  private def self.svd_rows(matrix : DFloat) : ::Array(Slice(Float64))
+  private def self.svd_rows(matrix : NArray(Float64)) : ::Array(Slice(Float64))
     count, width = matrix.dimensions
     data = matrix.elements.to_unsafe.to_slice(matrix.size)
     ::Array(Slice(Float64)).new(count) { |i| data[i * width, width] }

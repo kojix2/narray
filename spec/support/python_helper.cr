@@ -28,8 +28,8 @@ module PythonHelper
     end
   end
 
-  # Compare Narray results with NumPy results
-  def self.compare_with_numpy(crystal_array : Narray::Array, numpy_code : String) : Array(Float64)
+  # Compare NArray results with NumPy results
+  def self.compare_with_numpy(crystal_array : NArray, numpy_code : String) : Array(Float64)
     # Run the NumPy code and parse the results
     numpy_result = run_python_code(numpy_code).strip
     numpy_values = numpy_result.split.map(&.to_f)

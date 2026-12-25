@@ -1,14 +1,14 @@
 require "../spec_helper"
 
-private def verify_thin_svd(matrix : Narray::DFloat, u : Narray::DFloat, s : Narray::DFloat,
-                            vt : Narray::DFloat, *, reconstruction_tolerance : Float64)
+private def verify_thin_svd(matrix : NArray(Float64), u : NArray(Float64), s : NArray(Float64),
+                            vt : NArray(Float64), *, reconstruction_tolerance : Float64)
   rows, cols = matrix.shape
   length = {rows, cols}.min
   u.shape.should eq([rows, length])
   s.shape.should eq([length])
   vt.shape.should eq([length, cols])
 
-  identity = Narray::DFloat.eye(length)
+  identity = NArray(Float64).eye(length)
   (u.transpose.dot(u) - identity).abs.max.should be_close(0.0, 1e-12)
   (vt.dot(vt.transpose) - identity).abs.max.should be_close(0.0, 1e-12)
   reconstructed = u.dot(s.diag).dot(vt)
@@ -18,21 +18,21 @@ end
 require "file_utils"
 require "process"
 
-describe Narray do
+describe NArray do
   describe ".det" do
     it "computes the determinant of a 1x1 matrix" do
-      a = Narray.array([1, 1], [5])
-      Narray.det(a).should eq(5.0)
+      a = NArray.new([1, 1], [5])
+      NArray.det(a).should eq(5.0)
     end
 
     it "computes the determinant of a 2x2 matrix" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      Narray.det(a).should eq(-2.0) # 1*4 - 2*3 = -2
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      NArray.det(a).should eq(-2.0) # 1*4 - 2*3 = -2
     end
 
     it "computes the determinant of a 3x3 matrix and matches NumPy results" do
-      a = Narray.array([3, 3], [1, 2, 3, 4, 5, 6, 7, 8, 9])
-      b = Narray.array([3, 3], [2, -1, 0, -1, 2, -1, 0, -1, 2])
+      a = NArray.new([3, 3], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+      b = NArray.new([3, 3], [2, -1, 0, -1, 2, -1, 0, -1, 2])
 
       # Run NumPy code to get the expected determinants
       numpy_code = <<-PYTHON
@@ -65,76 +65,76 @@ describe Narray do
 
       # For singular matrix, NumPy returns a very small value close to 0
       # Our implementation returns exactly 0
-      Narray.det(a).should be_close(0.0, 1e-10)
+      NArray.det(a).should be_close(0.0, 1e-10)
 
       # For the tridiagonal matrix, compare with NumPy result
-      Narray.det(b).should be_close(numpy_dets[1], 1e-10)
+      NArray.det(b).should be_close(numpy_dets[1], 1e-10)
     end
 
     it "computes the determinant of a 4x4 matrix" do
-      a = Narray.array([4, 4], [
+      a = NArray.new([4, 4], [
         1, 0, 0, 0,
         0, 2, 0, 0,
         0, 0, 3, 0,
         0, 0, 0, 4,
       ])
-      Narray.det(a).should eq(24.0) # Diagonal matrix, determinant is product of diagonal elements
+      NArray.det(a).should eq(24.0) # Diagonal matrix, determinant is product of diagonal elements
     end
 
     it "returns 0 for a singular matrix" do
       # Matrix with a row of zeros
-      a = Narray.array([3, 3], [
+      a = NArray.new([3, 3], [
         1, 2, 3,
         0, 0, 0,
         7, 8, 9,
       ])
-      Narray.det(a).should eq(0.0)
+      NArray.det(a).should eq(0.0)
 
       # Matrix with linearly dependent rows
-      b = Narray.array([3, 3], [
+      b = NArray.new([3, 3], [
         1, 2, 3,
         2, 4, 6, # This is 2 * first row
         7, 8, 9,
       ])
-      Narray.det(b).should eq(0.0)
+      NArray.det(b).should eq(0.0)
     end
 
     it "raises an error for non-square matrices" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
       expect_raises(ArgumentError, /Matrix must be square/) do
-        Narray.det(a)
+        NArray.det(a)
       end
     end
 
     it "raises an error for non-2D matrices" do
-      a = Narray.array([3], [1, 2, 3])
+      a = NArray.new([3], [1, 2, 3])
 
       expect_raises(ArgumentError, /Matrix must be 2-dimensional/) do
-        Narray.det(a)
+        NArray.det(a)
       end
     end
   end
 
   describe ".determinant" do
     it "is an alias for .det" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      Narray.determinant(a).should eq(Narray.det(a))
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      NArray.determinant(a).should eq(NArray.det(a))
     end
   end
 
   describe ".inv" do
     it "computes the inverse of a 1x1 matrix" do
-      a = Narray.array([1, 1], [2])
-      inv_a = Narray.inv(a)
+      a = NArray.new([1, 1], [2])
+      inv_a = NArray.inv(a)
 
       inv_a.shape.should eq([1, 1])
       inv_a[[0, 0]].should eq(0.5)
     end
 
     it "computes the inverse of a 2x2 matrix" do
-      a = Narray.array([2, 2], [4, 7, 2, 6])
-      inv_a = Narray.inv(a)
+      a = NArray.new([2, 2], [4, 7, 2, 6])
+      inv_a = NArray.inv(a)
 
       inv_a.shape.should eq([2, 2])
 
@@ -146,13 +146,13 @@ describe Narray do
     end
 
     it "computes the inverse of a 3x3 matrix" do
-      a = Narray.array([3, 3], [1, 2, 3, 0, 1, 4, 5, 6, 0])
-      inv_a = Narray.inv(a)
+      a = NArray.new([3, 3], [1, 2, 3, 0, 1, 4, 5, 6, 0])
+      inv_a = NArray.inv(a)
 
       inv_a.shape.should eq([3, 3])
 
       # Verify by multiplying with original matrix to get identity
-      identity = Narray.dot(a, inv_a)
+      identity = NArray.dot(a, inv_a)
 
       identity.shape.should eq([3, 3])
       3.times do |i|
@@ -168,43 +168,43 @@ describe Narray do
 
     it "raises an error for a singular matrix" do
       # Singular matrix (determinant = 0)
-      a = Narray.array([2, 2], [1, 2, 2, 4])
+      a = NArray.new([2, 2], [1, 2, 2, 4])
 
       expect_raises(ArgumentError, /Matrix is singular/) do
-        Narray.inv(a)
+        NArray.inv(a)
       end
     end
 
     it "raises an error for non-square matrices" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
       expect_raises(ArgumentError, /Matrix must be square/) do
-        Narray.inv(a)
+        NArray.inv(a)
       end
     end
 
     it "raises an error for non-2D matrices" do
-      a = Narray.array([3], [1, 2, 3])
+      a = NArray.new([3], [1, 2, 3])
 
       expect_raises(ArgumentError, /Matrix must be 2-dimensional/) do
-        Narray.inv(a)
+        NArray.inv(a)
       end
     end
   end
 
   describe ".inverse" do
     it "is an alias for .inv" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
 
       # Check that both methods return the same result
-      Narray.inverse(a).data.should eq(Narray.inv(a).data)
+      NArray.inverse(a).data.should eq(NArray.inv(a).data)
     end
   end
 
   describe ".eig" do
     it "computes the eigenvalues and eigenvectors of a 1x1 matrix" do
-      a = Narray.array([1, 1], [5])
-      eigenvalues, eigenvectors = Narray.eig(a)
+      a = NArray.new([1, 1], [5])
+      eigenvalues, eigenvectors = NArray.eig(a)
 
       eigenvalues.shape.should eq([1])
       eigenvalues[[0]].should eq(5.0)
@@ -215,8 +215,8 @@ describe Narray do
 
     it "computes the eigenvalues and eigenvectors of a 2x2 matrix" do
       # Symmetric matrix with known eigenvalues and eigenvectors
-      a = Narray.array([2, 2], [2, 1, 1, 2])
-      eigenvalues, eigenvectors = Narray.eig(a)
+      a = NArray.new([2, 2], [2, 1, 1, 2])
+      eigenvalues, eigenvectors = NArray.eig(a)
 
       eigenvalues.shape.should eq([2])
       # Eigenvalues should be 3 and 1
@@ -227,10 +227,10 @@ describe Narray do
       # Verify that Av = λv for each eigenpair
       2.times do |i|
         lambda = eigenvalues[[i]]
-        v = Narray.array([2, 1], [eigenvectors[[0, i]], eigenvectors[[1, i]]])
+        v = NArray.new([2, 1], [eigenvectors[[0, i]], eigenvectors[[1, i]]])
 
         # Calculate Av
-        av = Narray.dot(a, v)
+        av = NArray.dot(a, v)
 
         # Calculate λv
         lv = v * lambda
@@ -244,12 +244,12 @@ describe Narray do
 
     it "computes the eigenvalues and eigenvectors of a 3x3 symmetric matrix and matches NumPy results" do
       # Symmetric matrix
-      a = Narray.array([3, 3], [
+      a = NArray.new([3, 3], [
         2, 1, 0,
         1, 2, 1,
         0, 1, 2,
       ])
-      eigenvalues, eigenvectors = Narray.eig(a)
+      eigenvalues, eigenvectors = NArray.eig(a)
 
       eigenvalues.shape.should eq([3])
       eigenvectors.shape.should eq([3, 3])
@@ -290,7 +290,7 @@ describe Narray do
       # Verify that eigenvectors are orthogonal (dot product close to 0)
       # and normalized (length close to 1)
       3.times do |i|
-        v_i = Narray.array([3, 1], [
+        v_i = NArray.new([3, 1], [
           eigenvectors[[0, i]],
           eigenvectors[[1, i]],
           eigenvectors[[2, i]],
@@ -302,7 +302,7 @@ describe Narray do
 
         # Check orthogonality with other eigenvectors
         (i + 1...3).each do |j|
-          v_j = Narray.array([3, 1], [
+          v_j = NArray.new([3, 1], [
             eigenvectors[[0, j]],
             eigenvectors[[1, j]],
             eigenvectors[[2, j]],
@@ -318,14 +318,14 @@ describe Narray do
       # This is a more flexible test that allows for sign differences
       3.times do |i|
         lambda = eigenvalues[[i]]
-        v = Narray.array([3, 1], [
+        v = NArray.new([3, 1], [
           eigenvectors[[0, i]],
           eigenvectors[[1, i]],
           eigenvectors[[2, i]],
         ])
 
         # Calculate A * v
-        av = Narray.dot(a, v)
+        av = NArray.dot(a, v)
 
         # Calculate λ * v
         lv = v * lambda
@@ -341,8 +341,8 @@ describe Narray do
     end
 
     it "keeps diagonal eigenvalues paired with their eigenvectors" do
-      a = Narray::DFloat[[1, 0], [0, 5]]
-      values, vectors = Narray.eig(a)
+      a = NArray(Float64)[[1, 0], [0, 5]]
+      values, vectors = NArray.eig(a)
 
       values.data.should eq([5.0, 1.0])
       a.dot(vectors).data.should eq((vectors * values).data)
@@ -350,55 +350,55 @@ describe Narray do
 
     it "computes eigenpairs from the input for symmetric matrices with repeated eigenvalues" do
       matrices = [
-        {Narray::DFloat[[4, 1, 1], [1, 4, 1], [1, 1, 4]], [3.0, 3.0, 6.0]},
-        {Narray::DFloat[[4, 1, 0, 0], [1, 4, 0, 0], [0, 0, 2, -1], [0, 0, -1, 2]], [1.0, 3.0, 3.0, 5.0]},
+        {NArray(Float64)[[4, 1, 1], [1, 4, 1], [1, 1, 4]], [3.0, 3.0, 6.0]},
+        {NArray(Float64)[[4, 1, 0, 0], [1, 4, 0, 0], [0, 0, 2, -1], [0, 0, -1, 2]], [1.0, 3.0, 3.0, 5.0]},
       ]
 
       matrices.each do |(matrix, expected)|
-        values, vectors = Narray.eig(matrix)
+        values, vectors = NArray.eig(matrix)
         values.data.each_with_index do |value, i|
           value.should be_close(expected[i], 1e-10)
         end
         (matrix.dot(vectors) - vectors * values).abs.max.should be_close(0.0, 1e-10)
-        (vectors.transpose.dot(vectors) - Narray::DFloat.eye(expected.size)).abs.max.should be_close(0.0, 1e-10)
+        (vectors.transpose.dot(vectors) - NArray(Float64).eye(expected.size)).abs.max.should be_close(0.0, 1e-10)
       end
     end
 
     it "raises an error for non-symmetric matrices" do
-      a = Narray.array([3, 3], [
+      a = NArray.new([3, 3], [
         1, 2, 3,
         4, 5, 6,
         7, 8, 9,
       ])
 
       expect_raises(ArgumentError, /Only symmetric matrices/) do
-        Narray.eig(a)
+        NArray.eig(a)
       end
     end
 
     it "raises an error for non-square matrices" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
       expect_raises(ArgumentError, /Matrix must be square/) do
-        Narray.eig(a)
+        NArray.eig(a)
       end
     end
 
     it "raises an error for non-2D matrices" do
-      a = Narray.array([3], [1, 2, 3])
+      a = NArray.new([3], [1, 2, 3])
 
       expect_raises(ArgumentError, /Matrix must be 2-dimensional/) do
-        Narray.eig(a)
+        NArray.eig(a)
       end
     end
   end
 
   describe ".eigen" do
     it "is an alias for .eig" do
-      a = Narray.array([2, 2], [2, 1, 1, 2])
+      a = NArray.new([2, 2], [2, 1, 1, 2])
 
-      eigenvalues1, eigenvectors1 = Narray.eig(a)
-      eigenvalues2, eigenvectors2 = Narray.eigen(a)
+      eigenvalues1, eigenvectors1 = NArray.eig(a)
+      eigenvalues2, eigenvectors2 = NArray.eigen(a)
 
       eigenvalues1.data.should eq(eigenvalues2.data)
       eigenvectors1.data.should eq(eigenvectors2.data)
@@ -407,8 +407,8 @@ describe Narray do
 
   describe ".svd" do
     it "computes the SVD of a 1x1 matrix" do
-      a = Narray.array([1, 1], [5])
-      u, s, vt = Narray.svd(a)
+      a = NArray.new([1, 1], [5])
+      u, s, vt = NArray.svd(a)
 
       u.shape.should eq([1, 1])
       s.shape.should eq([1])
@@ -420,8 +420,8 @@ describe Narray do
     end
 
     it "computes the SVD of a 2x2 matrix" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      u, s, vt = Narray.svd(a)
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      u, s, vt = NArray.svd(a)
 
       u.shape.should eq([2, 2])
       s.shape.should eq([2])
@@ -429,7 +429,7 @@ describe Narray do
 
       # Verify that U and V^T are orthogonal matrices
       # U * U^T should be close to identity
-      u_ut = Narray.dot(u, u.transpose)
+      u_ut = NArray.dot(u, u.transpose)
       2.times do |i|
         2.times do |j|
           if i == j
@@ -441,7 +441,7 @@ describe Narray do
       end
 
       # V^T * V should be close to identity
-      vt_v = Narray.dot(vt.transpose, vt)
+      vt_v = NArray.dot(vt.transpose, vt)
       2.times do |i|
         2.times do |j|
           if i == j
@@ -454,16 +454,16 @@ describe Narray do
 
       # Verify that A ≈ U * S * V^T
       # Create diagonal matrix from singular values
-      s_diag = Narray.zeros([2, 2])
+      s_diag = NArray(Float64).zeros([2, 2])
       2.times do |i|
         s_diag[[i, i]] = s[[i]]
       end
 
       # Compute U * S
-      u_s = Narray.dot(u, s_diag)
+      u_s = NArray.dot(u, s_diag)
 
       # Compute U * S * V^T
-      reconstructed = Narray.dot(u_s, vt)
+      reconstructed = NArray.dot(u_s, vt)
 
       # Check that reconstructed matrix is close to original
       2.times do |i|
@@ -474,8 +474,8 @@ describe Narray do
     end
 
     it "computes the SVD of a non-square matrix and matches NumPy results" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
-      u, s, vt = Narray.svd(a)
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
+      u, s, vt = NArray.svd(a)
 
       # For a 2x3 matrix, U should be 2x2, S should be 2, and V^T should be 2x3
       u.shape.should eq([2, 2])
@@ -521,7 +521,7 @@ describe Narray do
       s[[1]].should be_close(numpy_s_values[1], 0.01)
 
       # Verify that U is orthogonal
-      u_ut = Narray.dot(u, u.transpose)
+      u_ut = NArray.dot(u, u.transpose)
       2.times do |i|
         2.times do |j|
           if i == j
@@ -534,16 +534,16 @@ describe Narray do
 
       # Verify that the reconstructed matrix is close to the original
       # Create diagonal matrix from singular values
-      s_diag = Narray.zeros([2, 2])
+      s_diag = NArray(Float64).zeros([2, 2])
       2.times do |i|
         s_diag[[i, i]] = s[[i]]
       end
 
       # Compute U * S
-      u_s = Narray.dot(u, s_diag)
+      u_s = NArray.dot(u, s_diag)
 
       # Compute U * S * V^T
-      reconstructed = Narray.dot(u_s, vt)
+      reconstructed = NArray.dot(u_s, vt)
 
       # Calculate reconstruction error
       error = 0.0
@@ -560,12 +560,12 @@ describe Narray do
     end
 
     it "completes the orthonormal factors for rank-deficient tall and wide matrices" do
-      rank_one = Narray::DFloat[[1, 1, 0], [2, 2, 0], [-3, -3, 0], [0, 0, 0]]
-      rank_two = Narray::DFloat[[1, 2, 3], [0, 1, 1], [2, 0, 2], [3, 2, 5]]
+      rank_one = NArray(Float64)[[1, 1, 0], [2, 2, 0], [-3, -3, 0], [0, 0, 0]]
+      rank_two = NArray(Float64)[[1, 2, 3], [0, 1, 1], [2, 0, 2], [3, 2, 5]]
 
       [{rank_one, 1}, {rank_two, 2}].each do |matrix, rank|
         [matrix, matrix.transpose].each do |input|
-          u, s, vt = Narray.svd(input)
+          u, s, vt = NArray.svd(input)
           s[rank - 1].should be > 1.0
           s.data[rank..].each(&.should(be_close(0.0, 1e-12)))
           verify_thin_svd(input, u, s, vt, reconstruction_tolerance: 1e-12)
@@ -574,8 +574,8 @@ describe Narray do
     end
 
     it "retains small singular values when the whole matrix is small" do
-      input = Narray::DFloat[[2e-12, 0.0], [0.0, 1e-12]]
-      u, s, vt = Narray.svd(input)
+      input = NArray(Float64)[[2e-12, 0.0], [0.0, 1e-12]]
+      u, s, vt = NArray.svd(input)
 
       s[0].should be_close(2e-12, 1e-26)
       s[1].should be_close(1e-12, 1e-26)
@@ -583,8 +583,8 @@ describe Narray do
     end
 
     it "retains a small singular value beside a much larger one" do
-      input = Narray::DFloat[[1.0, 1.0], [0.0, 1e-12]]
-      u, s, vt = Narray.svd(input)
+      input = NArray(Float64)[[1.0, 1.0], [0.0, 1e-12]]
+      u, s, vt = NArray.svd(input)
 
       s[0].should be_close(Math.sqrt(2.0), 1e-14)
       s[1].should be_close(1e-12 / Math.sqrt(2.0), 1e-25)
@@ -592,8 +592,8 @@ describe Narray do
     end
 
     it "returns orthonormal thin factors for zero matrices" do
-      [Narray::DFloat.zeros(4, 2), Narray::DFloat.zeros(2, 4)].each do |input|
-        u, s, vt = Narray.svd(input)
+      [NArray(Float64).zeros(4, 2), NArray(Float64).zeros(2, 4)].each do |input|
+        u, s, vt = NArray.svd(input)
 
         s.data.should eq([0.0, 0.0])
         verify_thin_svd(input, u, s, vt, reconstruction_tolerance: 0.0)
@@ -601,18 +601,18 @@ describe Narray do
     end
 
     it "converts integer data to floating point before decomposition" do
-      input = Narray::Array(Int32)[[50_000, 0], [0, 100_000], [0, 0]]
-      u, s, vt = Narray.svd(input)
+      input = NArray(Int32)[[50_000, 0], [0, 100_000], [0, 0]]
+      u, s, vt = NArray.svd(input)
 
       s.data.should eq([100_000.0, 50_000.0])
       verify_thin_svd(input.to_f, u, s, vt, reconstruction_tolerance: 1e-10)
     end
 
     it "raises an error for non-2D matrices" do
-      a = Narray.array([3], [1, 2, 3])
+      a = NArray.new([3], [1, 2, 3])
 
       expect_raises(ArgumentError, /Matrix must be 2-dimensional/) do
-        Narray.svd(a)
+        NArray.svd(a)
       end
     end
   end

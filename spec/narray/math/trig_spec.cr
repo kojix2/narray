@@ -1,10 +1,10 @@
 require "../../spec_helper"
 
-describe Narray::Math do
+describe NArray::Math do
   describe ".sin" do
     it "computes the sine of each element in the array" do
-      a = Narray.array([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
-      b = Narray::Math.sin(a)
+      a = NArray.new([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
+      b = NArray::Math.sin(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -35,8 +35,8 @@ describe Narray::Math do
 
   describe ".sin!" do
     it "computes the sine of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
-      Narray::Math.sin!(a)
+      a = NArray.new([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
+      NArray::Math.sin!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -67,8 +67,8 @@ describe Narray::Math do
 
   describe ".cos" do
     it "computes the cosine of each element in the array" do
-      a = Narray.array([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
-      b = Narray::Math.cos(a)
+      a = NArray.new([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
+      b = NArray::Math.cos(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -99,8 +99,8 @@ describe Narray::Math do
 
   describe ".cos!" do
     it "computes the cosine of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
-      Narray::Math.cos!(a)
+      a = NArray.new([2, 2], [0.0, Math::PI / 2, Math::PI, 3 * Math::PI / 2])
+      NArray::Math.cos!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -131,8 +131,8 @@ describe Narray::Math do
 
   describe ".tan" do
     it "computes the tangent of each element in the array" do
-      a = Narray.array([2, 2], [0.0, Math::PI / 4, Math::PI / 2, Math::PI])
-      b = Narray::Math.tan(a)
+      a = NArray.new([2, 2], [0.0, Math::PI / 4, Math::PI / 2, Math::PI])
+      b = NArray::Math.tan(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -163,8 +163,8 @@ describe Narray::Math do
 
   describe ".tan!" do
     it "computes the tangent of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, Math::PI / 4, Math::PI / 2, Math::PI])
-      Narray::Math.tan!(a)
+      a = NArray.new([2, 2], [0.0, Math::PI / 4, Math::PI / 2, Math::PI])
+      NArray::Math.tan!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -195,8 +195,8 @@ describe Narray::Math do
 
   describe ".asin" do
     it "computes the arcsine of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 0.5, 1.0, -0.5])
-      b = Narray::Math.asin(a)
+      a = NArray.new([2, 2], [0.0, 0.5, 1.0, -0.5])
+      b = NArray::Math.asin(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -227,8 +227,8 @@ describe Narray::Math do
 
   describe ".asin!" do
     it "computes the arcsine of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 0.5, 1.0, -0.5])
-      Narray::Math.asin!(a)
+      a = NArray.new([2, 2], [0.0, 0.5, 1.0, -0.5])
+      NArray::Math.asin!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -259,8 +259,8 @@ describe Narray::Math do
 
   describe ".acos" do
     it "computes the arccosine of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 0.5, 1.0, -0.5])
-      b = Narray::Math.acos(a)
+      a = NArray.new([2, 2], [0.0, 0.5, 1.0, -0.5])
+      b = NArray::Math.acos(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -291,8 +291,8 @@ describe Narray::Math do
 
   describe ".acos!" do
     it "computes the arccosine of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 0.5, 1.0, -0.5])
-      Narray::Math.acos!(a)
+      a = NArray.new([2, 2], [0.0, 0.5, 1.0, -0.5])
+      NArray::Math.acos!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -323,8 +323,8 @@ describe Narray::Math do
 
   describe ".atan" do
     it "computes the arctangent of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 1.0, -1.0, 0.5])
-      b = Narray::Math.atan(a)
+      a = NArray.new([2, 2], [0.0, 1.0, -1.0, 0.5])
+      b = NArray::Math.atan(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -355,8 +355,8 @@ describe Narray::Math do
 
   describe ".atan!" do
     it "computes the arctangent of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 1.0, -1.0, 0.5])
-      Narray::Math.atan!(a)
+      a = NArray.new([2, 2], [0.0, 1.0, -1.0, 0.5])
+      NArray::Math.atan!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON

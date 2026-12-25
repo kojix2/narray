@@ -1,9 +1,9 @@
 require "../spec_helper"
 
-describe Narray do
+describe NArray do
   describe "Array#reshape" do
     it "reshapes a 1D array to 2D" do
-      arr = Narray.arange(0, 6)
+      arr = NArray(Int32).arange(0, 6)
       reshaped = arr.reshape([2, 3])
 
       reshaped.shape.should eq([2, 3])
@@ -13,7 +13,7 @@ describe Narray do
     end
 
     it "reshapes a 2D array to 1D" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       reshaped = arr.reshape([6])
 
       reshaped.shape.should eq([6])
@@ -23,7 +23,7 @@ describe Narray do
     end
 
     it "raises an error if the new shape has a different number of elements" do
-      arr = Narray.arange(0, 6)
+      arr = NArray(Int32).arange(0, 6)
 
       expect_raises(ArgumentError, /Cannot reshape/) do
         arr.reshape([2, 4])
@@ -33,7 +33,7 @@ describe Narray do
 
   describe "Array#reshape!" do
     it "reshapes a 1D array to 2D in-place" do
-      arr = Narray.arange(0, 6)
+      arr = NArray(Int32).arange(0, 6)
       original_data = arr.data.dup
       result = arr.reshape!([2, 3])
 
@@ -50,7 +50,7 @@ describe Narray do
     end
 
     it "reshapes a 2D array to 1D in-place" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       original_data = arr.data.dup
       result = arr.reshape!([6])
 
@@ -67,7 +67,7 @@ describe Narray do
     end
 
     it "raises an error if the new shape has a different number of elements" do
-      arr = Narray.arange(0, 6)
+      arr = NArray(Int32).arange(0, 6)
 
       expect_raises(ArgumentError, /Cannot reshape/) do
         arr.reshape!([2, 4])
@@ -77,7 +77,7 @@ describe Narray do
 
   describe "Array#transpose" do
     it "transposes a 1D array" do
-      arr = Narray.arange(0, 3)
+      arr = NArray(Int32).arange(0, 3)
       transposed = arr.transpose
 
       transposed.shape.should eq([3])
@@ -85,7 +85,7 @@ describe Narray do
     end
 
     it "transposes a 2D array" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       transposed = arr.transpose
 
       transposed.shape.should eq([3, 2])
@@ -93,7 +93,7 @@ describe Narray do
     end
 
     it "transposes a 3D array" do
-      arr = Narray.array([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
+      arr = NArray.new([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
       transposed = arr.transpose
 
       transposed.shape.should eq([2, 2, 2])
@@ -101,7 +101,7 @@ describe Narray do
     end
 
     it "transposes planes beyond the edges of a full tile" do
-      source = Narray::Array(Int32).new(19, 2, 21).seq
+      source = NArray(Int32).new(19, 2, 21).seq
       transposed = source.transpose
 
       transposed.shape.should eq([21, 2, 19])
@@ -112,7 +112,7 @@ describe Narray do
     end
 
     it "copies contiguous tails and preserves element order under arbitrary permutations" do
-      source = Narray::Array(Int32).new(2, 3, 4, 5).seq
+      source = NArray(Int32).new(2, 3, 4, 5).seq
       runs = source.transpose(1, 0, 2, 3)
       axes = source.transpose(2, 0, 3, 1)
 
@@ -130,7 +130,7 @@ describe Narray do
 
   describe "Array#transpose!" do
     it "does nothing for a 1D array" do
-      arr = Narray.arange(0, 3)
+      arr = NArray(Int32).arange(0, 3)
       original_data = arr.data.dup
       original_shape = arr.shape.dup
       result = arr.transpose!
@@ -144,7 +144,7 @@ describe Narray do
     end
 
     it "transposes a 2D array in-place" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       result = arr.transpose!
 
       # Check that the result is the same object
@@ -158,7 +158,7 @@ describe Narray do
     end
 
     it "transposes a 3D array in-place" do
-      arr = Narray.array([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
+      arr = NArray.new([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
       result = arr.transpose!
 
       # Check that the result is the same object
@@ -174,56 +174,56 @@ describe Narray do
 
   describe ".concatenate" do
     it "concatenates 1D arrays along axis 0" do
-      a = Narray.array([3], [1, 2, 3])
-      b = Narray.array([3], [4, 5, 6])
-      c = Narray.concatenate([a, b])
+      a = NArray.new([3], [1, 2, 3])
+      b = NArray.new([3], [4, 5, 6])
+      c = NArray.concatenate([a, b])
 
       c.shape.should eq([6])
       c.data.should eq([1, 2, 3, 4, 5, 6])
     end
 
     it "concatenates 2D arrays along axis 0" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
-      b = Narray.array([1, 3], [7, 8, 9])
-      c = Narray.concatenate([a, b])
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
+      b = NArray.new([1, 3], [7, 8, 9])
+      c = NArray.concatenate([a, b])
 
       c.shape.should eq([3, 3])
       c.data.should eq([1, 2, 3, 4, 5, 6, 7, 8, 9])
     end
 
     it "concatenates 2D arrays along axis 1" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([2, 3], [5, 6, 7, 8, 9, 10])
-      c = Narray.concatenate([a, b], 1)
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([2, 3], [5, 6, 7, 8, 9, 10])
+      c = NArray.concatenate([a, b], 1)
 
       c.shape.should eq([2, 5])
       c.data.should eq([1, 2, 5, 6, 7, 3, 4, 8, 9, 10])
     end
 
     it "raises an error if arrays have different shapes except for the concatenation axis" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([3, 3], [5, 6, 7, 8, 9, 10, 11, 12, 13])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([3, 3], [5, 6, 7, 8, 9, 10, 11, 12, 13])
 
       expect_raises(ArgumentError, /All arrays must have the same shape/) do
-        Narray.concatenate([a, b])
+        NArray.concatenate([a, b])
       end
     end
   end
 
   describe ".vstack" do
     it "stacks 1D arrays vertically" do
-      a = Narray.array([3], [1, 2, 3])
-      b = Narray.array([3], [4, 5, 6])
-      c = Narray.vstack([a, b])
+      a = NArray.new([3], [1, 2, 3])
+      b = NArray.new([3], [4, 5, 6])
+      c = NArray.vstack([a, b])
 
       c.shape.should eq([2, 3])
       c.data.should eq([1, 2, 3, 4, 5, 6])
     end
 
     it "stacks 2D arrays vertically" do
-      a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
-      b = Narray.array([1, 3], [7, 8, 9])
-      c = Narray.vstack([a, b])
+      a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
+      b = NArray.new([1, 3], [7, 8, 9])
+      c = NArray.vstack([a, b])
 
       c.shape.should eq([3, 3])
       c.data.should eq([1, 2, 3, 4, 5, 6, 7, 8, 9])
@@ -232,18 +232,18 @@ describe Narray do
 
   describe ".hstack" do
     it "stacks 1D arrays horizontally" do
-      a = Narray.array([3], [1, 2, 3])
-      b = Narray.array([3], [4, 5, 6])
-      c = Narray.hstack([a, b])
+      a = NArray.new([3], [1, 2, 3])
+      b = NArray.new([3], [4, 5, 6])
+      c = NArray.hstack([a, b])
 
       c.shape.should eq([6])
       c.data.should eq([1, 2, 3, 4, 5, 6])
     end
 
     it "stacks 2D arrays horizontally" do
-      a = Narray.array([2, 2], [1, 2, 3, 4])
-      b = Narray.array([2, 3], [5, 6, 7, 8, 9, 10])
-      c = Narray.hstack([a, b])
+      a = NArray.new([2, 2], [1, 2, 3, 4])
+      b = NArray.new([2, 3], [5, 6, 7, 8, 9, 10])
+      c = NArray.hstack([a, b])
 
       c.shape.should eq([2, 5])
       c.data.should eq([1, 2, 5, 6, 7, 3, 4, 8, 9, 10])
@@ -253,8 +253,8 @@ describe Narray do
   describe "Mask operations" do
     describe "Array#mask" do
       it "returns elements where mask is true" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
-        mask = Narray.array([5], [true, false, true, false, true])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
+        mask = NArray.new([5], [true, false, true, false, true])
         result = arr.mask(mask)
 
         result.shape.should eq([3])
@@ -262,8 +262,8 @@ describe Narray do
       end
 
       it "raises an error if mask shape does not match array shape" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
-        mask = Narray.array([3], [true, false, true])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
+        mask = NArray.new([3], [true, false, true])
 
         expect_raises(ArgumentError, /Mask shape/) do
           arr.mask(mask)
@@ -271,7 +271,7 @@ describe Narray do
       end
 
       it "works with a block condition" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
         result = arr.mask { |x| x > 2 }
 
         result.shape.should eq([3])
@@ -281,25 +281,25 @@ describe Narray do
 
     describe "Array#mask_set" do
       it "sets elements where mask is true to a value" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
-        mask = Narray.array([5], [true, false, true, false, true])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
+        mask = NArray.new([5], [true, false, true, false, true])
         arr.mask_set(mask, 0)
 
         arr.data.should eq([0, 2, 0, 4, 0])
       end
 
       it "sets elements where mask is true to values from another array" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
-        mask = Narray.array([5], [true, false, true, false, true])
-        values = Narray.array([3], [10, 20, 30])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
+        mask = NArray.new([5], [true, false, true, false, true])
+        values = NArray.new([3], [10, 20, 30])
         arr.mask_set(mask, values)
 
         arr.data.should eq([10, 2, 20, 4, 30])
       end
 
       it "raises an error if mask shape does not match array shape" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
-        mask = Narray.array([3], [true, false, true])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
+        mask = NArray.new([3], [true, false, true])
 
         expect_raises(ArgumentError, /Mask shape/) do
           arr.mask_set(mask, 0)
@@ -307,9 +307,9 @@ describe Narray do
       end
 
       it "raises an error if values array size does not match true count in mask" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
-        mask = Narray.array([5], [true, false, true, false, true])
-        values = Narray.array([2], [10, 20])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
+        mask = NArray.new([5], [true, false, true, false, true])
+        values = NArray.new([2], [10, 20])
 
         expect_raises(ArgumentError, /Values array size/) do
           arr.mask_set(mask, values)
@@ -317,7 +317,7 @@ describe Narray do
       end
 
       it "works with a block condition" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
         arr.mask_set(0) { |x| x > 2 }
 
         arr.data.should eq([1, 2, 0, 0, 0])
@@ -328,7 +328,7 @@ describe Narray do
   describe "Comparison operations" do
     describe "Array#eq" do
       it "returns a boolean mask for equality with a value" do
-        arr = Narray.array([5], [1, 2, 3, 2, 1])
+        arr = NArray.new([5], [1, 2, 3, 2, 1])
         mask = arr.eq(2)
 
         mask.shape.should eq([5])
@@ -338,7 +338,7 @@ describe Narray do
 
     describe "Array#ne" do
       it "returns a boolean mask for inequality with a value" do
-        arr = Narray.array([5], [1, 2, 3, 2, 1])
+        arr = NArray.new([5], [1, 2, 3, 2, 1])
         mask = arr.ne(2)
 
         mask.shape.should eq([5])
@@ -348,7 +348,7 @@ describe Narray do
 
     describe "Array#gt" do
       it "returns a boolean mask for greater than a value" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
         mask = arr.gt(3)
 
         mask.shape.should eq([5])
@@ -358,7 +358,7 @@ describe Narray do
 
     describe "Array#ge" do
       it "returns a boolean mask for greater than or equal to a value" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
         mask = arr.ge(3)
 
         mask.shape.should eq([5])
@@ -368,7 +368,7 @@ describe Narray do
 
     describe "Array#lt" do
       it "returns a boolean mask for less than a value" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
         mask = arr.lt(3)
 
         mask.shape.should eq([5])
@@ -378,7 +378,7 @@ describe Narray do
 
     describe "Array#le" do
       it "returns a boolean mask for less than or equal to a value" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
         mask = arr.le(3)
 
         mask.shape.should eq([5])
@@ -388,8 +388,8 @@ describe Narray do
 
     describe "Array comparison operations between arrays" do
       it "compares arrays with eq" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [1, 3, 3])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [1, 3, 3])
         mask = a.eq(b)
 
         mask.shape.should eq([3])
@@ -397,8 +397,8 @@ describe Narray do
       end
 
       it "compares arrays with ne" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [1, 3, 3])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [1, 3, 3])
         mask = a.ne(b)
 
         mask.shape.should eq([3])
@@ -406,8 +406,8 @@ describe Narray do
       end
 
       it "compares arrays with gt" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a.gt(b)
 
         mask.shape.should eq([3])
@@ -415,8 +415,8 @@ describe Narray do
       end
 
       it "compares arrays with broadcasting" do
-        a = Narray.array([2, 1], [1, 2])
-        b = Narray.array([1, 3], [0, 1, 2])
+        a = NArray.new([2, 1], [1, 2])
+        b = NArray.new([1, 3], [0, 1, 2])
         mask = a.gt(b)
 
         mask.shape.should eq([2, 3])
@@ -424,8 +424,8 @@ describe Narray do
       end
 
       it "compares arrays with ge" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a.ge(b)
 
         mask.shape.should eq([3])
@@ -433,8 +433,8 @@ describe Narray do
       end
 
       it "compares arrays with lt" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a.lt(b)
 
         mask.shape.should eq([3])
@@ -442,8 +442,8 @@ describe Narray do
       end
 
       it "compares arrays with le" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a.le(b)
 
         mask.shape.should eq([3])
@@ -453,8 +453,8 @@ describe Narray do
 
     describe "Array comparison operations with operators" do
       it "compares arrays with == operator" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [1, 3, 3])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [1, 3, 3])
         mask = a == b
 
         mask.shape.should eq([3])
@@ -462,8 +462,8 @@ describe Narray do
       end
 
       it "compares arrays with != operator" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [1, 3, 3])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [1, 3, 3])
         mask = a != b
 
         mask.shape.should eq([3])
@@ -471,8 +471,8 @@ describe Narray do
       end
 
       it "compares arrays with > operator" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a > b
 
         mask.shape.should eq([3])
@@ -480,8 +480,8 @@ describe Narray do
       end
 
       it "compares arrays with >= operator" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a >= b
 
         mask.shape.should eq([3])
@@ -489,8 +489,8 @@ describe Narray do
       end
 
       it "compares arrays with < operator" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a < b
 
         mask.shape.should eq([3])
@@ -498,8 +498,8 @@ describe Narray do
       end
 
       it "compares arrays with <= operator" do
-        a = Narray.array([3], [1, 2, 3])
-        b = Narray.array([3], [0, 2, 4])
+        a = NArray.new([3], [1, 2, 3])
+        b = NArray.new([3], [0, 2, 4])
         mask = a <= b
 
         mask.shape.should eq([3])
@@ -507,7 +507,7 @@ describe Narray do
       end
 
       it "compares arrays with scalars using operators" do
-        arr = Narray.array([5], [1, 2, 3, 4, 5])
+        arr = NArray.new([5], [1, 2, 3, 4, 5])
 
         (arr == 3).data.should eq([false, false, true, false, false])
         (arr != 3).data.should eq([true, true, false, true, true])
@@ -518,8 +518,8 @@ describe Narray do
       end
 
       it "compares arrays with broadcasting using operators" do
-        a = Narray.array([2, 1], [1, 2])
-        b = Narray.array([1, 3], [0, 1, 2])
+        a = NArray.new([2, 1], [1, 2])
+        b = NArray.new([1, 3], [0, 1, 2])
 
         mask = a > b
         mask.shape.should eq([2, 3])

@@ -1,9 +1,9 @@
 require "./spec_helper"
 
-describe Narray do
+describe NArray do
   describe ".zeros" do
     it "creates an array filled with zeros" do
-      arr = Narray.zeros([2, 3])
+      arr = NArray(Float64).zeros([2, 3])
       arr.shape.should eq([2, 3])
       arr.ndim.should eq(2)
       arr.size.should eq(6)
@@ -11,7 +11,7 @@ describe Narray do
     end
 
     it "creates an array with the specified data type" do
-      arr = Narray.zeros([2, 2], Int32)
+      arr = NArray(Int32).zeros([2, 2])
       arr.data.all? { |x| x == 0 }.should be_true
       arr.data[0].should be_a(Int32)
     end
@@ -19,7 +19,7 @@ describe Narray do
 
   describe ".ones" do
     it "creates an array filled with ones" do
-      arr = Narray.ones([2, 3])
+      arr = NArray(Float64).ones([2, 3])
       arr.shape.should eq([2, 3])
       arr.ndim.should eq(2)
       arr.size.should eq(6)
@@ -27,7 +27,7 @@ describe Narray do
     end
 
     it "creates an array with the specified data type" do
-      arr = Narray.ones([2, 2], Int32)
+      arr = NArray(Int32).ones([2, 2])
       arr.data.all? { |x| x == 1 }.should be_true
       arr.data[0].should be_a(Int32)
     end
@@ -35,7 +35,7 @@ describe Narray do
 
   describe ".arange" do
     it "creates an array with evenly spaced values" do
-      arr = Narray.arange(0, 10, 2)
+      arr = NArray(Int32).arange(0, 10, 2)
       arr.shape.should eq([5])
       arr.ndim.should eq(1)
       arr.size.should eq(5)
@@ -43,7 +43,7 @@ describe Narray do
     end
 
     it "creates an array with the specified data type" do
-      arr = Narray.arange(0, 5, 1_f64, Float64)
+      arr = NArray(Float64).arange(0, 5, 1_f64)
       arr.data.should eq([0.0, 1.0, 2.0, 3.0, 4.0])
       arr.data[0].should be_a(Float64)
     end
@@ -51,7 +51,7 @@ describe Narray do
 
   describe ".linspace" do
     it "creates an array with evenly spaced values over an interval" do
-      arr = Narray.linspace(0, 1, 5)
+      arr = NArray(Float64).linspace(0, 1, 5)
       arr.shape.should eq([5])
       arr.ndim.should eq(1)
       arr.size.should eq(5)
@@ -64,14 +64,14 @@ describe Narray do
     end
 
     it "creates an array with the specified data type" do
-      arr = Narray.linspace(0, 1, 3, Float32)
+      arr = NArray(Float32).linspace(0, 1, 3)
       arr.data[0].should be_a(Float32)
     end
   end
 
-  describe ".array" do
+  describe ".new" do
     it "creates an array with the given shape and data" do
-      arr = Narray.array([2, 2], [1, 2, 3, 4])
+      arr : NArray(Int32) = NArray.new([2, 2], [1, 2, 3, 4])
       arr.shape.should eq([2, 2])
       arr.ndim.should eq(2)
       arr.size.should eq(4)
@@ -80,14 +80,14 @@ describe Narray do
 
     it "raises an error if data size doesn't match shape" do
       expect_raises(ArgumentError) do
-        Narray.array([2, 2], [1, 2, 3])
+        NArray.new([2, 2], [1, 2, 3])
       end
     end
 
     it "keeps its shape and data when the input arrays are resized" do
       shape = [2, 2]
       data = [1, 2, 3, 4]
-      arr = Narray.array(shape, data)
+      arr = NArray.new(shape, data)
 
       shape << 3
       data.pop
@@ -100,7 +100,7 @@ describe Narray do
   end
 
   it "returns shape and data snapshots that can be resized independently" do
-    arr = Narray.array([2, 2], [1, 2, 3, 4])
+    arr = NArray.new([2, 2], [1, 2, 3, 4])
     shape = arr.shape
     data = arr.data
 
@@ -117,7 +117,7 @@ describe Narray do
 
   it "keeps a broadcast result independent of the requested shape array" do
     shape = [2, 2]
-    arr = Narray.broadcast(Narray[1, 2], shape)
+    arr = NArray.broadcast(NArray(Int32)[1, 2], shape)
 
     shape.pop
 
@@ -127,7 +127,7 @@ describe Narray do
   end
 
   it "shares element updates through a view while protecting both arrays from external resizing" do
-    arr = Narray.array([2, 2], [1, 2, 3, 4])
+    arr = NArray.new([2, 2], [1, 2, 3, 4])
     view = arr.view
 
     view.shape.pop
@@ -140,14 +140,14 @@ describe Narray do
     view.size.should eq(4)
 
     arr.reshape!(4)
-    arr.store(Narray[5, 6, 7, 8])
+    arr.store(NArray(Int32)[5, 6, 7, 8])
     view.shape.should eq([2, 2])
     view.data.should eq([5, 6, 7, 8])
   end
 
   describe "#[]" do
     it "returns the element at the given indices" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       arr[[0, 0]].should eq(1)
       arr[[0, 1]].should eq(2)
       arr[[0, 2]].should eq(3)
@@ -157,7 +157,7 @@ describe Narray do
     end
 
     it "raises an error for invalid indices" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
       expect_raises(IndexError, /Wrong number of indices/) do
         arr[[0]]
@@ -175,7 +175,7 @@ describe Narray do
 
   describe "#[]=" do
     it "sets the element at the given indices" do
-      arr = Narray.zeros([2, 3], Int32)
+      arr = NArray(Int32).zeros([2, 3])
       arr[[0, 0]] = 1
       arr[[0, 1]] = 2
       arr[[1, 2]] = 3
@@ -184,7 +184,7 @@ describe Narray do
     end
 
     it "raises an error for invalid indices" do
-      arr = Narray.zeros([2, 3], Int32)
+      arr = NArray(Int32).zeros([2, 3])
 
       expect_raises(IndexError, /Wrong number of indices/) do
         arr[[0]] = 1
@@ -202,18 +202,18 @@ describe Narray do
 
   describe "#to_s" do
     it "returns a string representation of the array" do
-      arr = Narray.array([2, 2], [1, 2, 3, 4])
-      arr.to_s.should eq("Narray.array([2, 2], [1, 2, 3, 4])")
+      arr = NArray.new([2, 2], [1, 2, 3, 4])
+      arr.to_s.should eq("NArray(Int32).new([2, 2], [1, 2, 3, 4])")
     end
   end
 
   describe "#inspect" do
     it "returns a detailed string representation of a small array" do
-      arr = Narray.array([2, 2], [1, 2, 3, 4])
+      arr = NArray.new([2, 2], [1, 2, 3, 4])
       inspect_str = arr.inspect
 
       # Check that the inspect string contains all the required information
-      inspect_str.should contain("Narray::Array(Int32)")
+      inspect_str.should contain("NArray(Int32)")
       inspect_str.should contain("shape=[2, 2]")
       inspect_str.should contain("ndim=2")
       inspect_str.should contain("size=4")
@@ -223,7 +223,7 @@ describe Narray do
     it "truncates the data for large arrays" do
       # Create a large array
       data = (1..30).to_a
-      arr = Narray.array([30], data)
+      arr = NArray.new([30], data)
       inspect_str = arr.inspect
 
       # Check that the inspect string contains truncated data

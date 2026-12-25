@@ -1,10 +1,10 @@
 require "../../spec_helper"
 
-describe Narray::Math do
+describe NArray::Math do
   describe ".sinh" do
     it "computes the hyperbolic sine of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      b = Narray::Math.sinh(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      b = NArray::Math.sinh(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -35,8 +35,8 @@ describe Narray::Math do
 
   describe ".sinh!" do
     it "computes the hyperbolic sine of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      Narray::Math.sinh!(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      NArray::Math.sinh!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -67,8 +67,8 @@ describe Narray::Math do
 
   describe ".cosh" do
     it "computes the hyperbolic cosine of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      b = Narray::Math.cosh(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      b = NArray::Math.cosh(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -99,8 +99,8 @@ describe Narray::Math do
 
   describe ".cosh!" do
     it "computes the hyperbolic cosine of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      Narray::Math.cosh!(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      NArray::Math.cosh!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -131,8 +131,8 @@ describe Narray::Math do
 
   describe ".tanh" do
     it "computes the hyperbolic tangent of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      b = Narray::Math.tanh(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      b = NArray::Math.tanh(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -163,8 +163,8 @@ describe Narray::Math do
 
   describe ".tanh!" do
     it "computes the hyperbolic tangent of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      Narray::Math.tanh!(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      NArray::Math.tanh!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON

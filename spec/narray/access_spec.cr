@@ -1,10 +1,10 @@
 require "../spec_helper"
 
-describe Narray do
+describe NArray do
   describe "Array#at" do
     describe "with array indices" do
       it "returns the element at the given indices" do
-        arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+        arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
         arr.at([0, 0]).should eq(1)
         arr.at([0, 1]).should eq(2)
         arr.at([0, 2]).should eq(3)
@@ -14,7 +14,7 @@ describe Narray do
       end
 
       it "works with 3D arrays" do
-        arr = Narray.array([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
+        arr = NArray.new([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
         arr.at([0, 0, 0]).should eq(1)
         arr.at([0, 0, 1]).should eq(2)
         arr.at([0, 1, 0]).should eq(3)
@@ -26,7 +26,7 @@ describe Narray do
       end
 
       it "raises an error for invalid indices" do
-        arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+        arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
         expect_raises(IndexError, /Wrong number of indices/) do
           arr.at([0])
@@ -44,7 +44,7 @@ describe Narray do
 
     describe "with variadic indices" do
       it "returns the element at the given indices" do
-        arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+        arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
         arr.at(0, 0).should eq(1)
         arr.at(0, 1).should eq(2)
         arr.at(0, 2).should eq(3)
@@ -54,7 +54,7 @@ describe Narray do
       end
 
       it "works with 3D arrays" do
-        arr = Narray.array([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
+        arr = NArray.new([2, 2, 2], [1, 2, 3, 4, 5, 6, 7, 8])
         arr.at(0, 0, 0).should eq(1)
         arr.at(0, 0, 1).should eq(2)
         arr.at(0, 1, 0).should eq(3)
@@ -66,7 +66,7 @@ describe Narray do
       end
 
       it "raises an error for invalid indices" do
-        arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+        arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
         expect_raises(IndexError, /Wrong number of indices/) do
           arr.at(0)
@@ -86,7 +86,7 @@ describe Narray do
   describe "Array#at_set" do
     describe "with array indices" do
       it "sets the element at the given indices" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
         arr.at_set([0, 0], 1)
         arr.at_set([0, 1], 2)
         arr.at_set([1, 2], 3)
@@ -95,21 +95,21 @@ describe Narray do
       end
 
       it "returns self for method chaining" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
         result = arr.at_set([0, 0], 1)
 
         result.should be(arr)
       end
 
       it "supports method chaining" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
         arr.at_set([0, 0], 1).at_set([0, 1], 2).at_set([1, 2], 3)
 
         arr.data.should eq([1, 2, 0, 0, 0, 3])
       end
 
       it "works with 3D arrays" do
-        arr = Narray.zeros([2, 2, 2], Int32)
+        arr = NArray(Int32).zeros([2, 2, 2])
         arr.at_set([0, 0, 0], 1)
         arr.at_set([1, 1, 1], 8)
 
@@ -118,7 +118,7 @@ describe Narray do
       end
 
       it "raises an error for invalid indices" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
 
         expect_raises(IndexError, /Wrong number of indices/) do
           arr.at_set([0], 1)
@@ -136,7 +136,7 @@ describe Narray do
 
     describe "with variadic indices" do
       it "sets the element at the given indices" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
         arr.at_set(0, 0, 1)
         arr.at_set(0, 1, 2)
         arr.at_set(1, 2, 3)
@@ -145,21 +145,21 @@ describe Narray do
       end
 
       it "returns self for method chaining" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
         result = arr.at_set(0, 0, 1)
 
         result.should be(arr)
       end
 
       it "supports method chaining" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
         arr.at_set(0, 0, 1).at_set(0, 1, 2).at_set(1, 2, 3)
 
         arr.data.should eq([1, 2, 0, 0, 0, 3])
       end
 
       it "works with 3D arrays" do
-        arr = Narray.zeros([2, 2, 2], Int32)
+        arr = NArray(Int32).zeros([2, 2, 2])
         arr.at_set(0, 0, 0, 1)
         arr.at_set(1, 1, 1, 8)
 
@@ -168,7 +168,7 @@ describe Narray do
       end
 
       it "raises an error for invalid arguments" do
-        arr = Narray.zeros([2, 3], Int32)
+        arr = NArray(Int32).zeros([2, 3])
 
         expect_raises(ArgumentError, /Wrong number of arguments/) do
           arr.at_set(0)
@@ -191,7 +191,7 @@ describe Narray do
 
   describe "Array#[]" do
     it "returns the element at the given indices" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       arr[[0, 0]].should eq(1)
       arr[[0, 1]].should eq(2)
       arr[[0, 2]].should eq(3)
@@ -201,7 +201,7 @@ describe Narray do
     end
 
     it "raises an error for invalid indices" do
-      arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+      arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 
       expect_raises(IndexError, /Wrong number of indices/) do
         arr[[0]]
@@ -219,7 +219,7 @@ describe Narray do
 
   describe "Array#[]=" do
     it "sets the element at the given indices" do
-      arr = Narray.zeros([2, 3], Int32)
+      arr = NArray(Int32).zeros([2, 3])
       arr[[0, 0]] = 1
       arr[[0, 1]] = 2
       arr[[1, 2]] = 3
@@ -228,7 +228,7 @@ describe Narray do
     end
 
     it "raises an error for invalid indices" do
-      arr = Narray.zeros([2, 3], Int32)
+      arr = NArray(Int32).zeros([2, 3])
 
       expect_raises(IndexError, /Wrong number of indices/) do
         arr[[0]] = 1
@@ -246,7 +246,7 @@ describe Narray do
 
   describe "Array#slice" do
     it "slices with integer indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Select a single element (returns a 1x1 array)
       result = arr.slice([1, 2])
@@ -260,7 +260,7 @@ describe Narray do
     end
 
     it "slices with range indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Select a submatrix
       result = arr.slice([0..1, 1..2])
@@ -279,7 +279,7 @@ describe Narray do
     end
 
     it "slices with boolean (true) for entire dimension" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Select all rows for a specific column
       result = arr.slice([true, 2])
@@ -293,7 +293,7 @@ describe Narray do
     end
 
     it "slices with mixed index types" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Integer and range
       result = arr.slice([1, 0..2])
@@ -313,7 +313,7 @@ describe Narray do
 
     it "works with 3D arrays" do
       # Create a 2x2x2 array with values 1-8
-      arr = Narray.array([2, 2, 2], (1..8).to_a)
+      arr = NArray.new([2, 2, 2], (1..8).to_a)
 
       # Select a 2D slice
       result = arr.slice([0, true, true])
@@ -327,7 +327,7 @@ describe Narray do
     end
 
     it "copies contiguous runs of multiple trailing axes into independent storage" do
-      source = Narray::Array(Int32).new(2, 3, 2, 4).seq.map(&.to_s)
+      source = NArray(Int32).new(2, 3, 2, 4).seq.map(&.to_s)
       result = source.slice(true, 1..2, true, true)
 
       result.shape.should eq([2, 2, 2, 4])
@@ -337,7 +337,7 @@ describe Narray do
     end
 
     it "supports negative indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Negative integer indices
       result = arr.slice([-1, 0])
@@ -364,7 +364,7 @@ describe Narray do
     end
 
     it "raises an error for invalid indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       expect_raises(IndexError, /Wrong number of indices/) do
         arr.slice([0])
@@ -398,7 +398,7 @@ describe Narray do
 
   describe "Array#[] with slice indices" do
     it "supports slicing with slice method" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Integer indices
       result = arr.slice([1, 2])
@@ -424,8 +424,8 @@ describe Narray do
 
   describe "Array#slice_set" do
     it "sets a slice of the array to the given value" do
-      arr = Narray.array([3, 4], (1..12).to_a)
-      sub_arr = Narray.array([2, 2], [100, 200, 300, 400])
+      arr = NArray.new([3, 4], (1..12).to_a)
+      sub_arr = NArray.new([2, 2], [100, 200, 300, 400])
 
       # Replace a submatrix
       arr.slice_set([0..1, 0..1], sub_arr)
@@ -443,9 +443,9 @@ describe Narray do
     end
 
     it "supports method chaining" do
-      arr = Narray.array([3, 4], (1..12).to_a)
-      sub_arr1 = Narray.array([1, 1], [100])
-      sub_arr2 = Narray.array([1, 1], [200])
+      arr = NArray.new([3, 4], (1..12).to_a)
+      sub_arr1 = NArray.new([1, 1], [100])
+      sub_arr2 = NArray.new([1, 1], [200])
 
       result = arr.slice_set([0, 0], sub_arr1)
       result.should be(arr)
@@ -456,8 +456,8 @@ describe Narray do
     end
 
     it "supports negative indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
-      sub_arr = Narray.array([2, 2], [100, 200, 300, 400])
+      arr = NArray.new([3, 4], (1..12).to_a)
+      sub_arr = NArray.new([2, 2], [100, 200, 300, 400])
 
       # Replace using negative range indices
       arr.slice_set([-2..-1, 0..1], sub_arr)
@@ -474,10 +474,10 @@ describe Narray do
       arr.at([2, 3]).should eq(12)
 
       # Reset the array
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Replace using single negative indices
-      single_row = Narray.array([1, 4], [100, 200, 300, 400])
+      single_row = NArray.new([1, 4], [100, 200, 300, 400])
       arr.slice_set([-1, true], single_row)
       arr.slice([-1, true]).data.should eq([100, 200, 300, 400])
 
@@ -492,24 +492,24 @@ describe Narray do
       arr.at([1, 3]).should eq(8)
 
       # Reset the array
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Replace using mixed negative indices
-      single_element = Narray.array([1, 1], [999])
+      single_element = NArray.new([1, 1], [999])
       arr.slice_set([-2, -3], single_element)
       arr.at([1, 1]).should eq(999) # -2 row, -3 column should be [1, 1]
     end
 
     it "supports boolean (true) indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Replace an entire row
-      row_data = Narray.array([1, 4], [100, 200, 300, 400])
+      row_data = NArray.new([1, 4], [100, 200, 300, 400])
       arr.slice_set([0, true], row_data)
       arr.slice([0, true]).data.should eq([100, 200, 300, 400])
 
       # Replace an entire column
-      col_data = Narray.array([3, 1], [500, 600, 700])
+      col_data = NArray.new([3, 1], [500, 600, 700])
       arr.slice_set([true, 1], col_data)
       arr.slice([true, 1]).data.should eq([500, 600, 700])
 
@@ -526,27 +526,27 @@ describe Narray do
     end
 
     it "supports integer indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
 
       # Replace a single element
-      single_element = Narray.array([1, 1], [100])
+      single_element = NArray.new([1, 1], [100])
       arr.slice_set([0, 0], single_element)
       arr.at([0, 0]).should eq(100)
 
       # Replace a row with a single integer index
-      row_data = Narray.array([1, 4], [200, 300, 400, 500])
+      row_data = NArray.new([1, 4], [200, 300, 400, 500])
       arr.slice_set([1, true], row_data)
       arr.slice([1, true]).data.should eq([200, 300, 400, 500])
 
       # Replace a column with a single integer index
-      col_data = Narray.array([3, 1], [600, 700, 800])
+      col_data = NArray.new([3, 1], [600, 700, 800])
       arr.slice_set([true, 2], col_data)
       arr.slice([true, 2]).data.should eq([600, 700, 800])
     end
 
     it "raises an error if the value shape does not match the slice shape" do
-      arr = Narray.array([3, 4], (1..12).to_a)
-      sub_arr = Narray.array([3, 2], (1..6).to_a)
+      arr = NArray.new([3, 4], (1..12).to_a)
+      sub_arr = NArray.new([3, 2], (1..6).to_a)
 
       expect_raises(ArgumentError, /Value shape \[3, 2\] does not match slice shape \[2, 2\]/) do
         arr.slice_set([0..1, 0..1], sub_arr)
@@ -554,8 +554,8 @@ describe Narray do
     end
 
     it "raises an error for invalid indices" do
-      arr = Narray.array([3, 4], (1..12).to_a)
-      sub_arr = Narray.array([1, 1], [100])
+      arr = NArray.new([3, 4], (1..12).to_a)
+      sub_arr = NArray.new([1, 1], [100])
 
       expect_raises(IndexError, /Wrong number of indices/) do
         arr.slice_set([0], sub_arr)
@@ -577,8 +577,8 @@ describe Narray do
 
   describe "Array#[]= with slice indices" do
     it "sets a slice of the array using bracket notation" do
-      arr = Narray.array([3, 4], (1..12).to_a)
-      sub_arr = Narray.array([2, 2], [100, 200, 300, 400])
+      arr = NArray.new([3, 4], (1..12).to_a)
+      sub_arr = NArray.new([2, 2], [100, 200, 300, 400])
 
       arr[[0..1, 0..1]] = sub_arr
       arr.slice([0..1, 0..1]).data.should eq([100, 200, 300, 400])

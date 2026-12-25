@@ -5,7 +5,7 @@
 # 1. Arrays with fewer dimensions are padded with ones on the left.
 # 2. Arrays with dimension size 1 are stretched to match the other array's size.
 # 3. Arrays with incompatible shapes cannot be broadcast.
-module Narray
+class NArray(T)
   # Checks if two shapes are broadcast compatible and returns the resulting shape.
   #
   # Broadcasting rules:
@@ -15,22 +15,22 @@ module Narray
   #
   # ```
   # # Same shapes
-  # Narray.broadcast_shapes([2, 3], [2, 3]) # => [2, 3]
+  # NArray.broadcast_shapes([2, 3], [2, 3]) # => [2, 3]
   #
   # # Broadcasting scalar to array
-  # Narray.broadcast_shapes([2, 3], [] of Int32) # => [2, 3]
+  # NArray.broadcast_shapes([2, 3], [] of Int32) # => [2, 3]
   #
   # # Broadcasting 1D array to 2D array
-  # Narray.broadcast_shapes([2, 3], [3]) # => [2, 3]
+  # NArray.broadcast_shapes([2, 3], [3]) # => [2, 3]
   #
   # # Broadcasting when one dimension is 1
-  # Narray.broadcast_shapes([2, 1], [1, 3]) # => [2, 3]
+  # NArray.broadcast_shapes([2, 1], [1, 3]) # => [2, 3]
   #
   # # Incompatible shapes
-  # Narray.broadcast_shapes([2, 3], [4, 5]) # => nil
+  # NArray.broadcast_shapes([2, 3], [4, 5]) # => nil
   # ```
   #
-  # See also: `Narray.broadcast`, `Narray.can_broadcast?`.
+  # See also: `NArray.broadcast`, `NArray.can_broadcast?`.
   def self.broadcast_shapes(shape1 : ::Array(Int32), shape2 : ::Array(Int32)) : ::Array(Int32)?
     # Get the number of dimensions for each shape
     ndim1 = shape1.size
@@ -71,24 +71,24 @@ module Narray
   #
   # ```
   # # Original array with shape [3]
-  # arr = Narray.array([3], [1, 2, 3])
+  # arr = NArray.new([3], [1, 2, 3])
   #
   # # Broadcast to shape [2, 3]
-  # result = Narray.broadcast(arr, [2, 3])
+  # result = NArray.broadcast(arr, [2, 3])
   # result.shape # => [2, 3]
   # result.data  # => [1, 2, 3, 1, 2, 3]
   #
   # # Broadcasting with dimension size 1
-  # arr2 = Narray.array([2, 1], [1, 2])
-  # result2 = Narray.broadcast(arr2, [2, 3])
+  # arr2 = NArray.new([2, 1], [1, 2])
+  # result2 = NArray.broadcast(arr2, [2, 3])
   # result2.shape # => [2, 3]
   # result2.data  # => [1, 1, 1, 2, 2, 2]
   # ```
   #
   # Raises `ArgumentError` if the shapes are incompatible for broadcasting.
   #
-  # See also: `Narray.broadcast_shapes`, `Array#broadcast_to`.
-  def self.broadcast(array : Array(T), new_shape : ::Array(Int32)) : Array(T) forall T
+  # See also: `NArray.broadcast_shapes`, `NArray#broadcast_to`.
+  def self.broadcast(array : NArray(T), new_shape : ::Array(Int32)) : NArray(T) forall T
     # If shapes are already the same, return the original array
     if array.dimensions == new_shape
       return array
@@ -131,7 +131,7 @@ module Narray
       end
     end
 
-    Array(T).from_storage(new_shape, new_data)
+    NArray(T).from_storage(new_shape, new_data)
   end
 
   # Checks if a shape can be broadcast to another shape.
@@ -140,12 +140,12 @@ module Narray
   # of broadcasting would match the target shape.
   #
   # ```
-  # Narray.can_broadcast?([2, 1], [2, 3]) # => true
-  # Narray.can_broadcast?([3], [2, 3])    # => true
-  # Narray.can_broadcast?([2, 3], [4, 5]) # => false
+  # NArray.can_broadcast?([2, 1], [2, 3]) # => true
+  # NArray.can_broadcast?([3], [2, 3])    # => true
+  # NArray.can_broadcast?([2, 3], [4, 5]) # => false
   # ```
   #
-  # See also: `Narray.broadcast_shapes`, `Narray.broadcast`.
+  # See also: `NArray.broadcast_shapes`, `NArray.broadcast`.
   def self.can_broadcast?(from_shape : ::Array(Int32), to_shape : ::Array(Int32)) : Bool
     # If the result of broadcast_shapes matches to_shape, then broadcasting is possible
     if result_shape = broadcast_shapes(from_shape, to_shape)
@@ -155,21 +155,19 @@ module Narray
     false
   end
 
-  class Array(T)
-    # Broadcasts this array to a new shape.
-    #
-    # ```
-    # arr = Narray.array([3], [1, 2, 3])
-    # result = arr.broadcast_to([2, 3])
-    # result.shape # => [2, 3]
-    # result.data  # => [1, 2, 3, 1, 2, 3]
-    # ```
-    #
-    # Raises `ArgumentError` if the shapes are incompatible for broadcasting.
-    #
-    # See also: `Narray.broadcast`.
-    def broadcast_to(new_shape : ::Array(Int32)) : Array(T)
-      Narray.broadcast(self, new_shape)
-    end
+  # Broadcasts this array to a new shape.
+  #
+  # ```
+  # arr = NArray.new([3], [1, 2, 3])
+  # result = arr.broadcast_to([2, 3])
+  # result.shape # => [2, 3]
+  # result.data  # => [1, 2, 3, 1, 2, 3]
+  # ```
+  #
+  # Raises `ArgumentError` if the shapes are incompatible for broadcasting.
+  #
+  # See also: `NArray.broadcast`.
+  def broadcast_to(new_shape : ::Array(Int32)) : NArray(T)
+    NArray.broadcast(self, new_shape)
   end
 end

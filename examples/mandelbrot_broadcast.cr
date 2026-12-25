@@ -16,11 +16,11 @@ Y_MAX =  1.5
 # Calculate Mandelbrot set using NArray's broadcasting features
 def compute_mandelbrot
   # Array to store results
-  result = Narray.zeros([HEIGHT, WIDTH])
+  result = NArray(Float64).zeros([HEIGHT, WIDTH])
 
   # Generate x and y coordinate grids
-  x = Narray.linspace(X_MIN, X_MAX, WIDTH)
-  y = Narray.linspace(Y_MIN, Y_MAX, HEIGHT)
+  x = NArray(Float64).linspace(X_MIN, X_MAX, WIDTH)
+  y = NArray(Float64).linspace(Y_MIN, Y_MAX, HEIGHT)
 
   # Generate grids on the complex plane
   # Real part grid (WIDTH x 1 matrix)

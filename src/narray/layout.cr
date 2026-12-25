@@ -1,6 +1,5 @@
-module Narray
-  # :nodoc:
-  module Layout
+class NArray(T)
+  private module Layout
     def self.size(shape : ::Array(Int32)) : Int32
       raise ArgumentError.new("Negative dimension in #{shape}") if shape.any?(&.<(0))
       return 0 if shape.includes?(0)

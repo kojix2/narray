@@ -16,11 +16,11 @@ Y_MAX =  1.5
 # Calculate Mandelbrot set using NArray
 def compute_mandelbrot
   # Array to store results
-  result = Narray.zeros([HEIGHT, WIDTH])
+  result = NArray(Float64).zeros([HEIGHT, WIDTH])
 
   # Generate x and y coordinate grids
-  x_range = Narray.linspace(X_MIN, X_MAX, WIDTH)
-  y_range = Narray.linspace(Y_MIN, Y_MAX, HEIGHT)
+  x_range = NArray(Float64).linspace(X_MIN, X_MAX, WIDTH)
+  y_range = NArray(Float64).linspace(Y_MIN, Y_MAX, HEIGHT)
 
   # Calculate for each pixel
   HEIGHT.times do |y|

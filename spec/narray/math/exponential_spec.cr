@@ -1,10 +1,10 @@
 require "../../spec_helper"
 
-describe Narray::Math do
+describe NArray::Math do
   describe ".exp" do
     it "computes the exponential of each element in the array" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      b = Narray::Math.exp(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      b = NArray::Math.exp(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -35,8 +35,8 @@ describe Narray::Math do
 
   describe ".exp!" do
     it "computes the exponential of each element in the array in-place" do
-      a = Narray.array([2, 2], [0.0, 1.0, 2.0, 3.0])
-      Narray::Math.exp!(a)
+      a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
+      NArray::Math.exp!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -67,8 +67,8 @@ describe Narray::Math do
 
   describe ".log" do
     it "computes the natural logarithm of each element in the array" do
-      a = Narray.array([2, 2], [1.0, Math::E, Math::E**2, Math::E**3])
-      b = Narray::Math.log(a)
+      a = NArray.new([2, 2], [1.0, Math::E, Math::E**2, Math::E**3])
+      b = NArray::Math.log(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -99,8 +99,8 @@ describe Narray::Math do
 
   describe ".log!" do
     it "computes the natural logarithm of each element in the array in-place" do
-      a = Narray.array([2, 2], [1.0, Math::E, Math::E**2, Math::E**3])
-      Narray::Math.log!(a)
+      a = NArray.new([2, 2], [1.0, Math::E, Math::E**2, Math::E**3])
+      NArray::Math.log!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -131,8 +131,8 @@ describe Narray::Math do
 
   describe ".log10" do
     it "computes the base-10 logarithm of each element in the array" do
-      a = Narray.array([2, 2], [1.0, 10.0, 100.0, 1000.0])
-      b = Narray::Math.log10(a)
+      a = NArray.new([2, 2], [1.0, 10.0, 100.0, 1000.0])
+      b = NArray::Math.log10(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -163,8 +163,8 @@ describe Narray::Math do
 
   describe ".log10!" do
     it "computes the base-10 logarithm of each element in the array in-place" do
-      a = Narray.array([2, 2], [1.0, 10.0, 100.0, 1000.0])
-      Narray::Math.log10!(a)
+      a = NArray.new([2, 2], [1.0, 10.0, 100.0, 1000.0])
+      NArray::Math.log10!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -195,8 +195,8 @@ describe Narray::Math do
 
   describe ".sqrt" do
     it "computes the square root of each element in the array" do
-      a = Narray.array([2, 2], [1.0, 4.0, 9.0, 16.0])
-      b = Narray::Math.sqrt(a)
+      a = NArray.new([2, 2], [1.0, 4.0, 9.0, 16.0])
+      b = NArray::Math.sqrt(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -227,8 +227,8 @@ describe Narray::Math do
 
   describe ".sqrt!" do
     it "computes the square root of each element in the array in-place" do
-      a = Narray.array([2, 2], [1.0, 4.0, 9.0, 16.0])
-      Narray::Math.sqrt!(a)
+      a = NArray.new([2, 2], [1.0, 4.0, 9.0, 16.0])
+      NArray::Math.sqrt!(a)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -259,8 +259,8 @@ describe Narray::Math do
 
   describe ".pow" do
     it "raises each element in the array to the given power" do
-      a = Narray.array([2, 2], [1.0, 2.0, 3.0, 4.0])
-      b = Narray::Math.pow(a, 2)
+      a = NArray.new([2, 2], [1.0, 2.0, 3.0, 4.0])
+      b = NArray::Math.pow(a, 2)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
@@ -291,8 +291,8 @@ describe Narray::Math do
 
   describe ".pow!" do
     it "raises each element in the array to the given power in-place" do
-      a = Narray.array([2, 2], [1.0, 2.0, 3.0, 4.0])
-      Narray::Math.pow!(a, 2)
+      a = NArray.new([2, 2], [1.0, 2.0, 3.0, 4.0])
+      NArray::Math.pow!(a, 2)
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON

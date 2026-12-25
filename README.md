@@ -29,15 +29,15 @@ A multi-dimensional numerical array library for Crystal language. Inspired by Nu
 
 ## Usage
 
-### Numo-style API
+### Typed arrays
 
-Use `Narray::Array(T)` with a Crystal element type. The aliases `SFloat`, `DFloat`, `DComplex`, and `Bit` use `Float32`, `Float64`, `Complex`, and `Bool`, respectively.
+Use `NArray(T)` with a Crystal element type such as `Int32`, `Float64`, `Complex`, or `Bool`. Supply the element type for constructors such as `NArray(Float64).zeros(2, 3)`. When you pass a Crystal array of data to `NArray.new(shape, data)`, Crystal infers the element type from the data.
 
 ```crystal
 require "narray"
 
-a = Narray::DFloat[[1, 2, 3], [4, 5, 6]]
-b = Narray::Array(Int32).new(2, 3).seq
+a : NArray(Float64) = NArray(Float64)[[1, 2, 3], [4, 5, 6]]
+b = NArray(Int32).new(2, 3).seq
 a[1, true].to_a                        # => [4.0, 5.0, 6.0]
 a.slice(1, true).shape                 # => [1, 3]
 a.sum(axis: -1).to_a                   # => [6.0, 15.0]
@@ -46,16 +46,16 @@ a.dot(a.transpose).to_a                # => [14.0, 32.0, 32.0, 77.0]
 a[a.gt(3.0)].to_a                      # => [4.0, 5.0, 6.0]
 ```
 
-The API includes typed creation and casts, indexed and mask assignment, shape manipulation (`repeat`, `tile`, `split`, `diff`), axis reductions and sorting, triangular and diagonal operations, covariance, and element-wise functions in `Narray::NMath`. Reductions without an axis return a scalar. Passing an axis returns an NArray, including a rank-zero array when all dimensions are reduced. Use `extract` to read a rank-zero array, such as the result of a vector dot product. `std` uses population standard deviation, while `stddev` and `var` default to sample statistics.
+The API includes typed creation and casts, indexed and mask assignment, shape manipulation (`repeat`, `tile`, `split`, `diff`), axis reductions and sorting, triangular and diagonal operations, covariance, and element-wise functions in `NArray::Math`. Reductions without an axis return a scalar. Passing an axis returns an NArray, including a rank-zero array when all dimensions are reduced. Use `extract` to read a rank-zero array, such as the result of a vector dot product. `std` uses population standard deviation, while `stddev` and `var` default to sample statistics.
 
 Crystal conventions and storage choices affect a few APIs.
 
 - `to_a` returns a flat Crystal array. Pass the desired nested type, such as `Array(Array(Float64))`, to reconstruct nested arrays.
-- `Narray.array(shape, data)` copies its input arrays. The `shape` and `data` accessors return snapshots, so resizing or assigning into those Crystal arrays leaves the NArray unchanged.
+- `NArray.new(shape, data)` copies its input arrays. The `shape` and `data` accessors return snapshots, so resizing or assigning into those Crystal arrays leaves the NArray unchanged.
 - `a[[row, col]]` keeps the coordinate form. Use `a[row, col]` for the same lookup or `a.take(indices, axis: ...)` to gather indices along an axis.
 - `view` shares contiguous storage. Slicing, reshape, diagonal extraction, and transpose return contiguous copies. Use bracket assignment, `fill`, or explicit mutation methods such as `add!` and `reshape!` to update an array.
 - `==` produces an element-wise mask. Use `same_values?` to compare shape and data as a single boolean.
-- Binary I/O uses `Bytes` and an explicit `IO::ByteFormat`. A `Bit` stores one Crystal `Bool` per element. Complex arrays use Crystal's double-precision `Complex`.
+- Binary I/O uses `Bytes` and an explicit `IO::ByteFormat`. `NArray(Bool)` stores one Crystal `Bool` per element. Complex arrays use Crystal's double-precision `Complex`.
 - Pass a seeded Crystal `Random` to `rand` or `rand_norm` for repeatable sampling.
 
 The API follows the corresponding numerical operations in [numo-narray-alt](https://github.com/yoshoku/numo-narray-alt). Crystal's generic types, contiguous storage, explicit mutation, and byte formats serve the roles of Ruby-specific type dispatch, strided views, in-place flags, and binary state.
@@ -66,21 +66,21 @@ The API follows the corresponding numerical operations in [numo-narray-alt](http
 require "narray"
 
 # Create arrays with different methods
-zeros = Narray.zeros([2, 3])           # 2x3 array filled with zeros
-ones = Narray.ones([2, 3])             # 2x3 array filled with ones
-range = Narray.arange(0, 10, 2)        # [0, 2, 4, 6, 8]
-linear = Narray.linspace(0, 1, 5)      # [0.0, 0.25, 0.5, 0.75, 1.0]
+zeros = NArray(Float64).zeros([2, 3])      # 2x3 array filled with zeros
+ones = NArray(Float64).ones([2, 3])        # 2x3 array filled with ones
+range = NArray(Int32).arange(0, 10, 2)     # [0, 2, 4, 6, 8]
+linear = NArray(Float64).linspace(0, 1, 5) # [0.0, 0.25, 0.5, 0.75, 1.0]
 
 # Create array from existing data
 data = [1, 2, 3, 4, 5, 6]
-arr = Narray.array([2, 3], data)       # 2x3 array with the given data
+arr = NArray.new([2, 3], data)            # 2x3 array with the given data
 ```
 
 ### Array Operations
 
 ```crystal
 # Basic array information
-arr = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
+arr = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
 puts arr.shape                          # [2, 3]
 puts arr.ndim                           # 2
 puts arr.size                           # 6
@@ -99,15 +99,15 @@ last_row = arr.slice([-1, true])        # Select last row (negative indices coun
 sub_matrix = arr.slice([-2..-1, 0..1])  # Select last two rows and first two columns
 
 # Setting slices
-new_data = Narray.array([2, 2], [100, 200, 300, 400])
+new_data = NArray.new([2, 2], [100, 200, 300, 400])
 arr.slice_set([0..1, 0..1], new_data)   # Replace top-left 2x2 submatrix
 arr[[0..1, 0..1]] = new_data            # Same operation using bracket notation
-row_data = Narray.array([1, 3], [100, 200, 300])
+row_data = NArray.new([1, 3], [100, 200, 300])
 arr.slice_set([0, true], row_data)      # Replace entire first row
-col_data = Narray.array([2, 1], [500, 600])
+col_data = NArray.new([2, 1], [500, 600])
 arr.slice_set([true, 1], col_data)      # Replace entire second column
 arr.slice_set([-1, true], row_data)     # Replace last row (negative index)
-single_element = Narray.array([1, 1], [999])
+single_element = NArray.new([1, 1], [999])
 arr.slice_set([-2, -3], single_element) # Replace element at second-to-last row, third-to-last column
 
 # Reshaping arrays
@@ -115,18 +115,18 @@ reshaped = arr.reshape([3, 2])          # 3x2 array with the same data
 transposed = arr.transpose              # 3x2 array, transposed
 
 # Combining arrays
-a = Narray.array([2, 2], [1, 2, 3, 4])
-b = Narray.array([2, 2], [5, 6, 7, 8])
-vertical = Narray.vstack([a, b])        # Stack arrays vertically
-horizontal = Narray.hstack([a, b])      # Stack arrays horizontally
-combined = Narray.concatenate([a, b], 0) # Concatenate along first axis
+a = NArray.new([2, 2], [1, 2, 3, 4])
+b = NArray.new([2, 2], [5, 6, 7, 8])
+vertical = NArray.vstack([a, b])        # Stack arrays vertically
+horizontal = NArray.hstack([a, b])      # Stack arrays horizontally
+combined = NArray.concatenate([a, b], 0) # Concatenate along first axis
 ```
 
 ### Mathematical Operations
 
 ```crystal
-a = Narray.array([2, 2], [1, 2, 3, 4])
-b = Narray.array([2, 2], [5, 6, 7, 8])
+a = NArray.new([2, 2], [1, 2, 3, 4])
+b = NArray.new([2, 2], [5, 6, 7, 8])
 
 # Element-wise operations
 sum = a + b                             # Element-wise addition
@@ -153,7 +153,7 @@ a.multiply!(2)                          # Multiply each element by 2 (in-place)
 
 ```crystal
 # Create a sample array
-arr = Narray.array([5], [1, 2, 3, 4, 5])
+arr = NArray.new([5], [1, 2, 3, 4, 5])
 
 # Create a mask using comparison operators
 mask = arr.gt(3)                        # [false, false, false, true, true]
@@ -172,35 +172,35 @@ arr.mask_set(mask, 0)                   # arr becomes [1, 2, 3, 0, 0]
 arr.mask_set(100) { |x| x < 3 }         # arr becomes [100, 100, 3, 0, 0]
 
 # Compare arrays
-a = Narray.array([3], [1, 2, 3])
-b = Narray.array([3], [3, 2, 1])
+a = NArray.new([3], [1, 2, 3])
+b = NArray.new([3], [3, 2, 1])
 eq_mask = a.eq(b)                 # [false, true, false]
 common = a.mask(eq_mask)                # [2]
 
 # Broadcasting with comparison operators
-c = Narray.array([2, 1], [1, 2])
-d = Narray.array([1, 3], [0, 1, 2])
+c = NArray.new([2, 1], [1, 2])
+d = NArray.new([1, 3], [0, 1, 2])
 broadcast_mask = c.gt(d)          # 2D boolean array with broadcasting
 ```
 
 ### Broadcasting Operations
 
 ```crystal
-row = Narray.array([1, 3], [1, 2, 3])   # Row with shape [1, 3]
-column = Narray.array([3, 1], [1, 2, 3]) # 2D array with shape [3, 1]
+row = NArray.new([1, 3], [1, 2, 3])   # Row with shape [1, 3]
+column = NArray.new([3, 1], [1, 2, 3]) # 2D array with shape [3, 1]
 result = row + column                   # Broadcasting: result has shape [3, 3]
 
 # You can also broadcast in-place operations
-a = Narray.array([2, 2], [1, 2, 3, 4])
-b = Narray.array([1, 2], [10, 20])      # Row with shape [1, 2]
+a = NArray.new([2, 2], [1, 2, 3, 4])
+b = NArray.new([1, 2], [10, 20])      # Row with shape [1, 2]
 a.add!(b)                               # Broadcasting: a becomes [[11, 22], [13, 24]]
 
 # Matrix operations
-dot_product = Narray.dot(a, b)          # Matrix multiplication
-det = Narray.det(a)                     # Matrix determinant
-inv = Narray.inv(a)                     # Matrix inverse
-eigenvalues, eigenvectors = Narray.eig(a) # Eigenvalues and eigenvectors
-u, s, vt = Narray.svd(a)                # Singular Value Decomposition
+dot_product = NArray.dot(a, b.transpose)  # Matrix multiplication
+det = NArray.det(a)                     # Matrix determinant
+inv = NArray.inv(a)                     # Matrix inverse
+eigenvalues, eigenvectors = NArray.eig(a) # Eigenvalues and eigenvectors
+u, s, vt = NArray.svd(a)                # Singular Value Decomposition
 
 # Statistical operations
 puts a.sum                              # Sum of all elements

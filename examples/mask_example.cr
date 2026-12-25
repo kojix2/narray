@@ -1,7 +1,7 @@
 require "../src/narray"
 
 # Create a sample array
-arr = Narray.array([10], (1..10).to_a)
+arr = NArray.new([10], (1..10).to_a)
 puts "Original array:"
 puts arr.inspect
 
@@ -38,8 +38,8 @@ puts "\nArray with elements < 3 set to 100:"
 puts arr3.inspect
 
 # Create two arrays
-a = Narray.array([5], [1, 2, 3, 4, 5])
-b = Narray.array([5], [5, 4, 3, 2, 1])
+a = NArray.new([5], [1, 2, 3, 4, 5])
+b = NArray.new([5], [5, 4, 3, 2, 1])
 
 # Compare arrays
 eq_mask = a.eq(b)
@@ -57,8 +57,8 @@ puts "\nCommon elements between a and b:"
 puts common_elements.inspect
 
 # Demonstrate broadcasting with comparison
-c = Narray.array([2, 1], [1, 2])
-d = Narray.array([1, 3], [0, 1, 2])
+c = NArray.new([2, 1], [1, 2])
+d = NArray.new([1, 3], [0, 1, 2])
 broadcast_mask = c.gt(d)
 puts "\nBroadcasting comparison (c > d):"
 puts broadcast_mask.inspect

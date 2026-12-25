@@ -1,6 +1,5 @@
-module Narray
-  # :nodoc:
-  struct ReductionGroup(T)
+class NArray(T)
+  private struct ReductionGroup(T)
     include Indexable(T)
 
     getter size : Int32
@@ -20,381 +19,379 @@ module Narray
     end
   end
 
-  class Array(T)
-    def sum(*, nan : Bool = false)
-      sum_values(@data, nan)
-    end
+  def sum(*, nan : Bool = false)
+    sum_values(@data, nan)
+  end
 
-    def prod(*, nan : Bool = false) : T
-      prod_values(@data, nan)
-    end
+  def prod(*, nan : Bool = false) : T
+    prod_values(@data, nan)
+  end
 
-    def mean(*, nan : Bool = false)
-      mean_values(@data, nan)
-    end
+  def mean(*, nan : Bool = false)
+    mean_values(@data, nan)
+  end
 
-    def kahan_sum(*, nan : Bool = false)
-      kahan_sum_values(@data, nan)
-    end
+  def kahan_sum(*, nan : Bool = false)
+    kahan_sum_values(@data, nan)
+  end
 
-    def var(*, ddof : Int32 = 1, nan : Bool = false) : Float64
-      variance(@data, ddof, nan)
-    end
+  def var(*, ddof : Int32 = 1, nan : Bool = false) : Float64
+    variance(@data, ddof, nan)
+  end
 
-    def stddev(*, ddof : Int32 = 1, nan : Bool = false) : Float64
-      ::Math.sqrt(var(ddof: ddof, nan: nan))
-    end
+  def stddev(*, ddof : Int32 = 1, nan : Bool = false) : Float64
+    ::Math.sqrt(var(ddof: ddof, nan: nan))
+  end
 
-    # Population standard deviation.
-    def std(*, nan : Bool = false) : Float64
-      stddev(ddof: 0, nan: nan)
-    end
+  # Population standard deviation.
+  def std(*, nan : Bool = false) : Float64
+    stddev(ddof: 0, nan: nan)
+  end
 
-    def rms(*, nan : Bool = false) : Float64
-      rms_values(@data, nan)
-    end
+  def rms(*, nan : Bool = false) : Float64
+    rms_values(@data, nan)
+  end
 
-    def min(*, nan : Bool = false) : T
-      @data[extremum_index(@data, false, nan)]
-    end
+  def min(*, nan : Bool = false) : T
+    @data[extremum_index(@data, false, nan)]
+  end
 
-    def max(*, nan : Bool = false) : T
-      @data[extremum_index(@data, true, nan)]
-    end
+  def max(*, nan : Bool = false) : T
+    @data[extremum_index(@data, true, nan)]
+  end
 
-    def minmax(*, nan : Bool = false) : Tuple(T, T)
-      {min(nan: nan), max(nan: nan)}
-    end
+  def minmax(*, nan : Bool = false) : Tuple(T, T)
+    {min(nan: nan), max(nan: nan)}
+  end
 
-    def ptp(*, nan : Bool = false) : T
-      low, high = minmax(nan: nan)
-      high - low
-    end
+  def ptp(*, nan : Bool = false) : T
+    low, high = minmax(nan: nan)
+    high - low
+  end
 
-    def argmin(*, nan : Bool = false) : Int32
-      extremum_index(@data, false, nan)
-    end
+  def argmin(*, nan : Bool = false) : Int32
+    extremum_index(@data, false, nan)
+  end
 
-    def argmax(*, nan : Bool = false) : Int32
-      extremum_index(@data, true, nan)
-    end
+  def argmax(*, nan : Bool = false) : Int32
+    extremum_index(@data, true, nan)
+  end
 
-    def min_index(*, nan : Bool = false) : Int32
-      argmin(nan: nan)
-    end
+  def min_index(*, nan : Bool = false) : Int32
+    argmin(nan: nan)
+  end
 
-    def max_index(*, nan : Bool = false) : Int32
-      argmax(nan: nan)
-    end
+  def max_index(*, nan : Bool = false) : Int32
+    argmax(nan: nan)
+  end
 
-    def percentile(q : Number, *, nan : Bool = false) : Float64
-      percentile_values(@data, percentile_fraction(q), nan)
-    end
+  def percentile(q : Number, *, nan : Bool = false) : Float64
+    percentile_values(@data, percentile_fraction(q), nan)
+  end
 
-    def median(*, nan : Bool = false) : T
-      median_values(@data)
-    end
+  def median(*, nan : Bool = false) : T
+    median_values(@data)
+  end
 
-    {% for method, expression in {
-                                   sum:       "sum_values(group, nan)",
-                                   prod:      "prod_values(group, nan)",
-                                   mean:      "mean_values(group, nan)",
-                                   kahan_sum: "kahan_sum_values(group, nan)",
-                                   rms:       "rms_values(group, nan)",
-                                   min:       "group[extremum_index(group, false, nan)]",
-                                   max:       "group[extremum_index(group, true, nan)]",
-                                   ptp:       "group[extremum_index(group, true, nan)] - group[extremum_index(group, false, nan)]",
-                                   argmin:    "extremum_index(group, false, nan)",
-                                   argmax:    "extremum_index(group, true, nan)",
-                                   min_index: "group.flat_index(extremum_index(group, false, nan))",
-                                   max_index: "group.flat_index(extremum_index(group, true, nan))",
-                                   median:    "median_values(group)",
-                                 } %}
-      def {{ method.id }}(*, axis, keepdims : Bool = false, nan : Bool = false)
-        reduce_axis(axis, keepdims) { |group| {{ expression.id }} }
-      end
+  {% for method, expression in {
+                                 sum:       "sum_values(group, nan)",
+                                 prod:      "prod_values(group, nan)",
+                                 mean:      "mean_values(group, nan)",
+                                 kahan_sum: "kahan_sum_values(group, nan)",
+                                 rms:       "rms_values(group, nan)",
+                                 min:       "group[extremum_index(group, false, nan)]",
+                                 max:       "group[extremum_index(group, true, nan)]",
+                                 ptp:       "group[extremum_index(group, true, nan)] - group[extremum_index(group, false, nan)]",
+                                 argmin:    "extremum_index(group, false, nan)",
+                                 argmax:    "extremum_index(group, true, nan)",
+                                 min_index: "group.flat_index(extremum_index(group, false, nan))",
+                                 max_index: "group.flat_index(extremum_index(group, true, nan))",
+                                 median:    "median_values(group)",
+                               } %}
+    def {{ method.id }}(*, axis, keepdims : Bool = false, nan : Bool = false)
+      reduce_axis(axis, keepdims) { |group| {{ expression.id }} }
+    end
+  {% end %}
+
+  def minmax(*, axis, keepdims : Bool = false, nan : Bool = false)
+    {min(axis: axis, keepdims: keepdims, nan: nan), max(axis: axis, keepdims: keepdims, nan: nan)}
+  end
+
+  def var(*, axis, keepdims : Bool = false, ddof : Int32 = 1, nan : Bool = false)
+    reduce_axis(axis, keepdims) { |group| variance(group, ddof, nan) }
+  end
+
+  def stddev(*, axis, keepdims : Bool = false, ddof : Int32 = 1, nan : Bool = false)
+    reduce_axis(axis, keepdims) { |group| ::Math.sqrt(variance(group, ddof, nan)) }
+  end
+
+  def std(*, axis, keepdims : Bool = false, nan : Bool = false)
+    stddev(axis: axis, keepdims: keepdims, ddof: 0, nan: nan)
+  end
+
+  def percentile(q : Number, *, axis, keepdims : Bool = false, nan : Bool = false)
+    fraction = percentile_fraction(q)
+    reduce_axis(axis, keepdims) { |group| percentile_values(group, fraction, nan) }
+  end
+
+  def cumsum(*, axis : Int32? = nil, nan : Bool = false) : NArray(T)
+    cumulative(axis, T.zero, nan) { |acc, value| acc + value }
+  end
+
+  def cumprod(*, axis : Int32? = nil, nan : Bool = false) : NArray(T)
+    cumulative(axis, T.new(1), nan) { |acc, value| acc * value }
+  end
+
+  def sort(*, axis : Int32? = nil) : NArray(T)
+    return NArray(T).from_storage(@shape.dup, @data.sort { |a, b| compare_values(a, b) }) unless axis
+    each_axis_group(axis, T) { |group| group.to_a.sort { |a, b| compare_values(a, b) } }
+  end
+
+  def sort_index(*, axis : Int32? = nil) : NArray(Int32)
+    unless axis
+      indices = (0...size).to_a
+      indices.sort! { |a, b| compare_values(@data[a], @data[b]) }
+      return NArray(Int32).from_storage(@shape.dup, indices)
+    end
+    each_axis_group(axis, Int32) do |group|
+      sorted_indices(group).map { |i| group.flat_index(i) }
+    end
+  end
+
+  def argsort(*, axis : Int32 = -1) : NArray(Int32)
+    each_axis_group(axis, Int32) { |group| sorted_indices(group) }
+  end
+
+  private def sorted_indices(group)
+    (0...group.size).to_a.sort! do |a, b|
+      comparison = compare_values(group[a], group[b])
+      comparison == 0 ? a <=> b : comparison
+    end
+  end
+
+  private def compare_values(a : T, b : T) : Int32
+    return nan_value?(b) ? 0 : 1 if nan_value?(a)
+    return -1 if nan_value?(b)
+    (a <=> b) || raise ArgumentError.new("Values are not comparable")
+  end
+
+  private def nan_value?(value : T) : Bool
+    {% if T <= Float %}
+      value.nan?
+    {% elsif T == Complex %}
+      value.real.nan? || value.imag.nan?
+    {% else %}
+      false
     {% end %}
+  end
 
-    def minmax(*, axis, keepdims : Bool = false, nan : Bool = false)
-      {min(axis: axis, keepdims: keepdims, nan: nan), max(axis: axis, keepdims: keepdims, nan: nan)}
-    end
+  private def sum_values(values, nan : Bool)
+    {% if T == Bool %}
+      values.count(true)
+    {% else %}
+      return values.sum unless nan
+      values.reduce(T.zero) { |sum, value| nan_value?(value) ? sum : sum + value }
+    {% end %}
+  end
 
-    def var(*, axis, keepdims : Bool = false, ddof : Int32 = 1, nan : Bool = false)
-      reduce_axis(axis, keepdims) { |group| variance(group, ddof, nan) }
-    end
+  private def prod_values(values, nan : Bool) : T
+    values.reduce(T.new(1)) { |prod, value| nan && nan_value?(value) ? prod : prod * value }
+  end
 
-    def stddev(*, axis, keepdims : Bool = false, ddof : Int32 = 1, nan : Bool = false)
-      reduce_axis(axis, keepdims) { |group| ::Math.sqrt(variance(group, ddof, nan)) }
-    end
-
-    def std(*, axis, keepdims : Bool = false, nan : Bool = false)
-      stddev(axis: axis, keepdims: keepdims, ddof: 0, nan: nan)
-    end
-
-    def percentile(q : Number, *, axis, keepdims : Bool = false, nan : Bool = false)
-      fraction = percentile_fraction(q)
-      reduce_axis(axis, keepdims) { |group| percentile_values(group, fraction, nan) }
-    end
-
-    def cumsum(*, axis : Int32? = nil, nan : Bool = false) : Array(T)
-      cumulative(axis, T.zero, nan) { |acc, value| acc + value }
-    end
-
-    def cumprod(*, axis : Int32? = nil, nan : Bool = false) : Array(T)
-      cumulative(axis, T.new(1), nan) { |acc, value| acc * value }
-    end
-
-    def sort(*, axis : Int32? = nil) : Array(T)
-      return Array(T).from_storage(@shape.dup, @data.sort { |a, b| compare_values(a, b) }) unless axis
-      each_axis_group(axis, T) { |group| group.to_a.sort { |a, b| compare_values(a, b) } }
-    end
-
-    def sort_index(*, axis : Int32? = nil) : Array(Int32)
-      unless axis
-        indices = (0...size).to_a
-        indices.sort! { |a, b| compare_values(@data[a], @data[b]) }
-        return Array(Int32).from_storage(@shape.dup, indices)
-      end
-      each_axis_group(axis, Int32) do |group|
-        sorted_indices(group).map { |i| group.flat_index(i) }
-      end
-    end
-
-    def argsort(*, axis : Int32 = -1) : Array(Int32)
-      each_axis_group(axis, Int32) { |group| sorted_indices(group) }
-    end
-
-    private def sorted_indices(group)
-      (0...group.size).to_a.sort! do |a, b|
-        comparison = compare_values(group[a], group[b])
-        comparison == 0 ? a <=> b : comparison
-      end
-    end
-
-    private def compare_values(a : T, b : T) : Int32
-      return nan_value?(b) ? 0 : 1 if nan_value?(a)
-      return -1 if nan_value?(b)
-      (a <=> b) || raise ArgumentError.new("Values are not comparable")
-    end
-
-    private def nan_value?(value : T) : Bool
-      {% if T <= Float %}
-        value.nan?
-      {% elsif T == Complex %}
-        value.real.nan? || value.imag.nan?
-      {% else %}
-        false
-      {% end %}
-    end
-
-    private def sum_values(values, nan : Bool)
+  private def mean_values(values, nan : Bool)
+    count = 0
+    initial = {% if T == Complex %} Complex.zero {% else %} 0.0 {% end %}
+    sum = values.reduce(initial) do |acc, value|
+      next acc if nan && nan_value?(value)
+      count += 1
       {% if T == Bool %}
-        values.count(true)
+        acc + (value ? 1 : 0)
+      {% elsif T == Complex %}
+        acc + value
       {% else %}
-        return values.sum unless nan
-        values.reduce(T.zero) { |sum, value| nan_value?(value) ? sum : sum + value }
+        acc + value.to_f64
       {% end %}
     end
+    sum / count
+  end
 
-    private def prod_values(values, nan : Bool) : T
-      values.reduce(T.new(1)) { |prod, value| nan && nan_value?(value) ? prod : prod * value }
-    end
-
-    private def mean_values(values, nan : Bool)
-      count = 0
-      initial = {% if T == Complex %} Complex.zero {% else %} 0.0 {% end %}
-      sum = values.reduce(initial) do |acc, value|
-        next acc if nan && nan_value?(value)
-        count += 1
-        {% if T == Bool %}
-          acc + (value ? 1 : 0)
-        {% elsif T == Complex %}
-          acc + value
-        {% else %}
-          acc + value.to_f64
-        {% end %}
-      end
-      sum / count
-    end
-
-    private def kahan_sum_values(values, nan : Bool)
-      {% if T <= Int || T == Bool %}
-        sum_values(values, nan)
-      {% else %}
-        sum = T.zero
-        correction = T.zero
-        values.each do |value|
-          next if nan && nan_value?(value)
-          adjusted = value - correction
-          total = sum + adjusted
-          correction = (total - sum) - adjusted
-          sum = total
-        end
-        sum
-      {% end %}
-    end
-
-    private def squared_magnitude(value)
-      {% if T == Complex %}
-        value.abs2
-      {% elsif T == Bool %}
-        value.is_a?(Bool) ? (value ? 1.0 : 0.0) : value * value
-      {% else %}
-        x = value.to_f64
-        x * x
-      {% end %}
-    end
-
-    private def variance(values, ddof : Int32, nan : Bool) : Float64
-      raise ArgumentError.new("ddof must be nonnegative") if ddof < 0
-      average = mean_values(values, nan)
-      count = 0
-      squares = values.reduce(0.0) do |sum, value|
-        next sum if nan && nan_value?(value)
-        count += 1
-        {% if T == Bool %}
-          sum + squared_magnitude((value ? 1.0 : 0.0) - average)
-        {% else %}
-          sum + squared_magnitude(value - average)
-        {% end %}
-      end
-      count <= ddof ? Float64::NAN : squares / (count - ddof)
-    end
-
-    private def rms_values(values, nan : Bool)
-      count = 0
-      squares = values.reduce(0.0) do |sum, value|
-        next sum if nan && nan_value?(value)
-        count += 1
-        sum + squared_magnitude(value)
-      end
-      ::Math.sqrt(squares / count)
-    end
-
-    private def extremum_index(values, maximum : Bool, nan : Bool) : Int32
-      raise Enumerable::EmptyError.new if values.empty?
-      best = 0
-      values.each_with_index do |value, i|
-        if nan_value?(value)
-          return i if nan
-          next
-        end
-        previous = values[best]
-        best = i if nan_value?(previous) || (maximum ? value > previous : value < previous)
-      end
-      best
-    end
-
-    private def percentile_fraction(q : Number) : Float64
-      raise ArgumentError.new("Percentile must be between 0 and 100") unless 0 <= q <= 100
-      q.to_f64 / 100
-    end
-
-    private def percentile_values(values, fraction : Float64, nan : Bool) : Float64
-      sorted = [] of Float64
+  private def kahan_sum_values(values, nan : Bool)
+    {% if T <= Int || T == Bool %}
+      sum_values(values, nan)
+    {% else %}
+      sum = T.zero
+      correction = T.zero
       values.each do |value|
-        x = value.to_f64
-        if x.nan?
-          return x unless nan
-        else
-          sorted << x
-        end
+        next if nan && nan_value?(value)
+        adjusted = value - correction
+        total = sum + adjusted
+        correction = (total - sum) - adjusted
+        sum = total
       end
-      return Float64::NAN if sorted.empty?
-      sorted.sort!
-      position = (sorted.size - 1) * fraction
-      lower = position.floor.to_i
-      upper = position.ceil.to_i
-      a, b = sorted[lower], sorted[upper]
-      weight = position - lower
-      a == b ? a : a * (1.0 - weight) + b * weight
-    end
+      sum
+    {% end %}
+  end
 
-    private def median_values(values) : T
-      sorted = values.reject { |value| nan_value?(value) }.sort!
-      if sorted.empty?
-        {% if T <= Float %}
-          return T::NAN
-        {% else %}
-          raise Enumerable::EmptyError.new
-        {% end %}
-      end
-      mid = sorted.size // 2
-      return sorted[mid] if sorted.size.odd?
-      low, high = sorted[mid - 1], sorted[mid]
-      {% if T <= Int %}
-        # Compute the midpoint without overflowing the element type.
-        floor = (low & high) + ((low ^ high) >> 1)
-        floor < 0 && (low ^ high).odd? ? floor + T.new(1) : floor
+  private def squared_magnitude(value)
+    {% if T == Complex %}
+      value.abs2
+    {% elsif T == Bool %}
+      value.is_a?(Bool) ? (value ? 1.0 : 0.0) : value * value
+    {% else %}
+      x = value.to_f64
+      x * x
+    {% end %}
+  end
+
+  private def variance(values, ddof : Int32, nan : Bool) : Float64
+    raise ArgumentError.new("ddof must be nonnegative") if ddof < 0
+    average = mean_values(values, nan)
+    count = 0
+    squares = values.reduce(0.0) do |sum, value|
+      next sum if nan && nan_value?(value)
+      count += 1
+      {% if T == Bool %}
+        sum + squared_magnitude((value ? 1.0 : 0.0) - average)
       {% else %}
-        low == high ? low : low / T.new(2) + high / T.new(2)
+        sum + squared_magnitude(value - average)
       {% end %}
     end
+    count <= ddof ? Float64::NAN : squares / (count - ddof)
+  end
 
-    private def reduce_axis(axis, keepdims : Bool, & : ReductionGroup(T) -> U) : Array(U) forall U
-      axes = axis.is_a?(Int32) ? [axis] : axis.to_a
-      axes = axes.map { |dim| Layout.axis(dim, ndim) }.uniq!.sort!
-      outer_axes = (0...ndim).reject { |dim| axes.includes?(dim) }
-      outer_shape = outer_axes.map { |dim| @shape[dim] }
-      outer_size = Layout.size(outer_shape)
-      dimensions = keepdims ? @shape.map_with_index { |length, i| axes.includes?(i) ? 1 : length } : outer_shape
-      output = ::Array(U).new(outer_size)
-
-      if outer_size > 0
-        strides = empty? ? ::Array(Int32).new(ndim, 0) : Layout.strides(@shape)
-        inner_shape = axes.map { |dim| @shape[dim] }
-        inner_size = Layout.size(inner_shape)
-        inner_stride = axes.size == 1 ? strides[axes.first] : 1
-        offsets = nil
-        if axes.size > 1 && axes != (axes.first...ndim).to_a && inner_size > 0
-          offsets = ::Array(Int32).new(inner_size)
-          Layout.each_offset(inner_shape, axes.map { |dim| strides[dim] }) { |_, offset| offsets << offset }
-        end
-        Layout.each_offset(outer_shape, outer_axes.map { |dim| strides[dim] }) do |_, start|
-          output << yield ReductionGroup(T).new(@data, start, inner_size, inner_stride, offsets)
-        end
-      end
-      Array(U).from_storage(dimensions, output)
+  private def rms_values(values, nan : Bool)
+    count = 0
+    squares = values.reduce(0.0) do |sum, value|
+      next sum if nan && nan_value?(value)
+      count += 1
+      sum + squared_magnitude(value)
     end
+    ::Math.sqrt(squares / count)
+  end
 
-    private def each_axis_group(axis : Int32, type : U.class, & : ReductionGroup(T) -> ::Array(U)) : Array(U) forall U
-      axis = Layout.axis(axis, ndim)
-      length = @shape[axis]
-      return Array(U).from_storage(@shape.dup, [] of U) if empty?
-      stride = @shape[(axis + 1)..].product
-      width = length * stride
-      initial = {% if U == T %} @data.first {% else %} U.zero {% end %}
-      output = ::Array(U).new(size, initial)
-      (size // width).times do |block|
-        stride.times do |i|
-          start = block * width + i
-          group = yield ReductionGroup(T).new(@data, start, length, stride)
-          group.each_with_index { |value, j| output[start + j * stride] = value }
-        end
+  private def extremum_index(values, maximum : Bool, nan : Bool) : Int32
+    raise Enumerable::EmptyError.new if values.empty?
+    best = 0
+    values.each_with_index do |value, i|
+      if nan_value?(value)
+        return i if nan
+        next
       end
-      Array(U).from_storage(@shape.dup, output)
+      previous = values[best]
+      best = i if nan_value?(previous) || (maximum ? value > previous : value < previous)
     end
+    best
+  end
 
-    private def cumulative(axis : Int32?, initial : T, nan : Bool, &) : Array(T)
-      if axis.nil?
-        result = cumulative_values(@data, initial, nan) { |acc, value| yield acc, value }
-        return Array(T).from_storage(@shape.dup, result)
-      end
-      each_axis_group(axis, T) do |group|
-        cumulative_values(group, initial, nan) { |acc, value| yield acc, value }
+  private def percentile_fraction(q : Number) : Float64
+    raise ArgumentError.new("Percentile must be between 0 and 100") unless 0 <= q <= 100
+    q.to_f64 / 100
+  end
+
+  private def percentile_values(values, fraction : Float64, nan : Bool) : Float64
+    sorted = [] of Float64
+    values.each do |value|
+      x = value.to_f64
+      if x.nan?
+        return x unless nan
+      else
+        sorted << x
       end
     end
+    return Float64::NAN if sorted.empty?
+    sorted.sort!
+    position = (sorted.size - 1) * fraction
+    lower = position.floor.to_i
+    upper = position.ceil.to_i
+    a, b = sorted[lower], sorted[upper]
+    weight = position - lower
+    a == b ? a : a * (1.0 - weight) + b * weight
+  end
 
-    private def cumulative_values(values, initial : T, nan : Bool, &)
-      acc = initial
-      started = false
-      values.map do |value|
-        if nan && nan_value?(value)
-          started ? acc : value
-        else
-          started = true
-          acc = yield acc, value
-        end
+  private def median_values(values) : T
+    sorted = values.reject { |value| nan_value?(value) }.sort!
+    if sorted.empty?
+      {% if T <= Float %}
+        return T::NAN
+      {% else %}
+        raise Enumerable::EmptyError.new
+      {% end %}
+    end
+    mid = sorted.size // 2
+    return sorted[mid] if sorted.size.odd?
+    low, high = sorted[mid - 1], sorted[mid]
+    {% if T <= Int %}
+      # Compute the midpoint without overflowing the element type.
+      floor = (low & high) + ((low ^ high) >> 1)
+      floor < 0 && (low ^ high).odd? ? floor + T.new(1) : floor
+    {% else %}
+      low == high ? low : low / T.new(2) + high / T.new(2)
+    {% end %}
+  end
+
+  private def reduce_axis(axis, keepdims : Bool, & : ReductionGroup(T) -> U) : NArray(U) forall U
+    axes = axis.is_a?(Int32) ? [axis] : axis.to_a
+    axes = axes.map { |dim| Layout.axis(dim, ndim) }.uniq!.sort!
+    outer_axes = (0...ndim).reject { |dim| axes.includes?(dim) }
+    outer_shape = outer_axes.map { |dim| @shape[dim] }
+    outer_size = Layout.size(outer_shape)
+    dimensions = keepdims ? @shape.map_with_index { |length, i| axes.includes?(i) ? 1 : length } : outer_shape
+    output = ::Array(U).new(outer_size)
+
+    if outer_size > 0
+      strides = empty? ? ::Array(Int32).new(ndim, 0) : Layout.strides(@shape)
+      inner_shape = axes.map { |dim| @shape[dim] }
+      inner_size = Layout.size(inner_shape)
+      inner_stride = axes.size == 1 ? strides[axes.first] : 1
+      offsets = nil
+      if axes.size > 1 && axes != (axes.first...ndim).to_a && inner_size > 0
+        offsets = ::Array(Int32).new(inner_size)
+        Layout.each_offset(inner_shape, axes.map { |dim| strides[dim] }) { |_, offset| offsets << offset }
+      end
+      Layout.each_offset(outer_shape, outer_axes.map { |dim| strides[dim] }) do |_, start|
+        output << yield ReductionGroup(T).new(@data, start, inner_size, inner_stride, offsets)
+      end
+    end
+    NArray(U).from_storage(dimensions, output)
+  end
+
+  private def each_axis_group(axis : Int32, type : U.class, & : ReductionGroup(T) -> ::Array(U)) : NArray(U) forall U
+    axis = Layout.axis(axis, ndim)
+    length = @shape[axis]
+    return NArray(U).from_storage(@shape.dup, [] of U) if empty?
+    stride = @shape[(axis + 1)..].product
+    width = length * stride
+    initial = {% if U == T %} @data.first {% else %} U.zero {% end %}
+    output = ::Array(U).new(size, initial)
+    (size // width).times do |block|
+      stride.times do |i|
+        start = block * width + i
+        group = yield ReductionGroup(T).new(@data, start, length, stride)
+        group.each_with_index { |value, j| output[start + j * stride] = value }
+      end
+    end
+    NArray(U).from_storage(@shape.dup, output)
+  end
+
+  private def cumulative(axis : Int32?, initial : T, nan : Bool, &) : NArray(T)
+    if axis.nil?
+      result = cumulative_values(@data, initial, nan) { |acc, value| yield acc, value }
+      return NArray(T).from_storage(@shape.dup, result)
+    end
+    each_axis_group(axis, T) do |group|
+      cumulative_values(group, initial, nan) { |acc, value| yield acc, value }
+    end
+  end
+
+  private def cumulative_values(values, initial : T, nan : Bool, &)
+    acc = initial
+    started = false
+    values.map do |value|
+      if nan && nan_value?(value)
+        started ? acc : value
+      else
+        started = true
+        acc = yield acc, value
       end
     end
   end

@@ -2,218 +2,216 @@ require "./math/trig"
 require "./math/hyperbolic"
 require "./math/exponential"
 
-module Narray
-  class Array(T)
-    # Element-wise arithmetic. Array operands use trailing-dimension broadcasting.
-    # Scalar operands follow the same Crystal numeric rules as array elements.
-    {% for op, mutation in {"+": "add!", "-": "subtract!", "*": "multiply!", "/": "divide!"} %}
-      def {{ op.id }}(other : Array(U)) forall U
+class NArray(T)
+  # Element-wise arithmetic. Array operands use trailing-dimension broadcasting.
+  # Scalar operands follow the same Crystal numeric rules as array elements.
+  {% for op, mutation in {"+": "add!", "-": "subtract!", "*": "multiply!", "/": "divide!"} %}
+    def {{ op.id }}(other : NArray(U)) forall U
+      {% if op == "/" %}
+        zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
+      {% else %}
+        zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
+      {% end %}
+    end
+
+    def {{ op.id }}(scalar : Number | Complex)
+      {% if op == "/" %}
+        map { |a| quotient(a, scalar) }
+      {% else %}
+        map { |a| a {{ op.id }} scalar }
+      {% end %}
+    end
+
+    def {{ mutation.id }}(other : NArray(T)) : self
+      {% if op == "/" %}
+        zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
+      {% else %}
+        zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
+      {% end %}
+    end
+
+    # Updates the receiver using its element type. Integer arrays require a
+    # scalar that can be represented by that type without losing its fraction.
+    def {{ mutation.id }}(scalar : Number | Complex) : self
+      value = in_place_operand(scalar)
+      update_each do |a|
         {% if op == "/" %}
-          zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
+          quotient(a, value)
         {% else %}
-          zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
+          a {{ op.id }} value
         {% end %}
       end
+    end
+  {% end %}
 
-      def {{ op.id }}(scalar : Number | Complex)
-        {% if op == "/" %}
-          map { |a| quotient(a, scalar) }
-        {% else %}
-          map { |a| a {{ op.id }} scalar }
-        {% end %}
+  private def in_place_operand(scalar : Number) : T
+    value = self.class.convert(scalar)
+    {% if T <= Int %}
+      unless value == scalar
+        raise ArgumentError.new("In-place integer arithmetic requires a whole-number scalar representable as #{T}")
       end
+    {% end %}
+    value
+  end
 
-      def {{ mutation.id }}(other : Array(T)) : self
-        {% if op == "/" %}
-          zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
-        {% else %}
-          zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
-        {% end %}
-      end
+  private def in_place_operand(scalar : Complex) : T
+    {% if T == Complex %}
+      scalar
+    {% else %}
+      in_place_operand(scalar.to_f64)
+    {% end %}
+  end
 
-      # Updates the receiver using its element type. Integer arrays require a
-      # scalar that can be represented by that type without losing its fraction.
-      def {{ mutation.id }}(scalar : Number | Complex) : self
-        value = in_place_operand(scalar)
-        update_each do |a|
-          {% if op == "/" %}
-            quotient(a, value)
-          {% else %}
-            a {{ op.id }} value
-          {% end %}
+  private def quotient(a : Int, b : Int)
+    a.tdiv(b)
+  end
+
+  private def quotient(a, b)
+    a / b
+  end
+
+  def - : NArray(T)
+    map { |value| T.new(-value) }
+  end
+
+  # Broadcasts two arrays and applies a block to each pair of elements.
+  def zip_map(other : NArray(U), & : T, U -> V) : NArray(V) forall U, V
+    result_shape = zip_shape(other.dimensions, "combine")
+    zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
+  end
+
+  private def zip_arithmetic(other : NArray(U), operation : String, & : T, U -> V) : NArray(V) forall U, V
+    result_shape = zip_shape(other.dimensions, operation)
+    unless size == Layout.size(@shape) && other.size == Layout.size(other.dimensions)
+      raise ArgumentError.new("Array data does not match its shape")
+    end
+
+    {% if (T <= Int::Primitive || T <= Float || T == Complex) &&
+            (U <= Int::Primitive || U <= Float || U == Complex) %}
+      # Primitive arithmetic cannot resize the input buffers. Verify their
+      # lengths once so the compiler can vectorize the arithmetic loops.
+      zip_values(other, result_shape, @data.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
+    {% else %}
+      zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
+    {% end %}
+  end
+
+  private def zip_shape(other_shape : ::Array(Int32), operation : String)
+    return @shape.dup if @shape == other_shape
+    NArray.broadcast_shapes(@shape, other_shape) ||
+      raise ArgumentError.new("Cannot #{operation} arrays with incompatible shapes: #{@shape} and #{other_shape}")
+  end
+
+  private def zip_values(other : NArray(U), result_shape : ::Array(Int32), left, right, & : T, U -> V) : NArray(V) forall U, V
+    count = Layout.size(result_shape)
+    return NArray(V).from_storage(result_shape, [] of V) if count == 0
+
+    if @shape == other.dimensions
+      result = ::Array(V).new(count) { |i| yield left[i], right[i] }
+      return NArray(V).from_storage(result_shape, result)
+    end
+
+    left_strides = Layout.broadcast_strides(@shape, result_shape)
+    right_strides = Layout.broadcast_strides(other.dimensions, result_shape)
+    result = ::Array(V).build(count) do |buffer|
+      Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
+        output_row = buffer + start
+        left_row = Layout.row(left, a)
+        right_row = Layout.row(right, b)
+        if left_step == 0
+          item = left_row[0]
+          if right_step == 0
+            other_item = right_row[0]
+            length.times { |i| output_row[i] = yield item, other_item }
+          else
+            length.times { |i| output_row[i] = yield item, right_row[i] }
+          end
+        elsif right_step == 0
+          item = right_row[0]
+          length.times { |i| output_row[i] = yield left_row[i], item }
+        else
+          length.times { |i| output_row[i] = yield left_row[i], right_row[i] }
         end
+      end
+      count
+    end
+    NArray(V).from_storage(result_shape, result)
+  end
+
+  private def update_each(& : T -> T) : self
+    {% if T <= Float || T == Complex %}
+      @data.map! { |value| yield value }
+    {% else %}
+      @data.replace(@data.map { |value| yield value })
+    {% end %}
+    self
+  end
+
+  private def zip_update(other : NArray(T), operation : String, & : T, T -> T) : self
+    {% if T <= Float || T == Complex %}
+      if @shape == other.dimensions
+        @data.each_with_index { |value, i| @data[i] = yield value, other.elements[i] }
+        return self
       end
     {% end %}
 
-    private def in_place_operand(scalar : Number) : T
-      value = self.class.convert(scalar)
-      {% if T <= Int %}
-        unless value == scalar
-          raise ArgumentError.new("In-place integer arithmetic requires a whole-number scalar representable as #{T}")
-        end
-      {% end %}
-      value
+    result = zip_arithmetic(other, operation) { |a, b| yield a, b }
+    if @shape == result.dimensions
+      @data.replace(result.elements)
+    else
+      @shape = result.dimensions
+      @data = result.elements
     end
+    self
+  end
 
-    private def in_place_operand(scalar : Complex) : T
-      {% if T == Complex %}
-        scalar
-      {% else %}
-        in_place_operand(scalar.to_f64)
-      {% end %}
-    end
+  def dot(other : NArray(U)) forall U
+    NArray.dot(self, other)
+  end
 
-    private def quotient(a : Int, b : Int)
-      a.tdiv(b)
-    end
+  def matmul(other : NArray(U)) forall U
+    dot(other)
+  end
 
-    private def quotient(a, b)
-      a / b
-    end
+  def mulsum(other : NArray(U), *, nan : Bool = false) forall U
+    (self * other).sum(nan: nan)
+  end
 
-    def - : Array(T)
-      map { |value| T.new(-value) }
-    end
+  def mulsum(other : NArray(U), *, axis, keepdims : Bool = false, nan : Bool = false) forall U
+    (self * other).sum(axis: axis, keepdims: keepdims, nan: nan)
+  end
 
-    # Broadcasts two arrays and applies a block to each pair of elements.
-    def zip_map(other : Array(U), & : T, U -> V) : Array(V) forall U, V
-      result_shape = zip_shape(other.dimensions, "combine")
-      zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
-    end
+  def inner(other : NArray(U), *, axis : Int32 = -1) forall U
+    mulsum(other, axis: axis)
+  end
 
-    private def zip_arithmetic(other : Array(U), operation : String, & : T, U -> V) : Array(V) forall U, V
-      result_shape = zip_shape(other.dimensions, operation)
-      unless size == Layout.size(@shape) && other.size == Layout.size(other.dimensions)
-        raise ArgumentError.new("Array data does not match its shape")
+  def outer(other : NArray(U), *, axis : Int32? = nil) forall U
+    if axis
+      relative = Layout.axis(axis, ndim) - {ndim, other.ndim}.max
+      if relative < -{ndim, other.ndim}.min
+        raise ArgumentError.new("Outer-product axis has no corresponding dimension")
       end
-
-      {% if (T <= Int::Primitive || T <= Float || T == Complex) &&
-              (U <= Int::Primitive || U <= Float || U == Complex) %}
-        # Primitive arithmetic cannot resize the input buffers. Verify their
-        # lengths once so the compiler can vectorize the arithmetic loops.
-        zip_values(other, result_shape, @data.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
-      {% else %}
-        zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
-      {% end %}
+      expand_dims(relative + ndim + 1) * other.expand_dims(relative + other.ndim)
+    elsif other.ndim == 0
+      self * other
+    else
+      expand_dims(-1) * other.expand_dims(-2)
     end
+  end
 
-    private def zip_shape(other_shape : ::Array(Int32), operation : String)
-      return @shape.dup if @shape == other_shape
-      Narray.broadcast_shapes(@shape, other_shape) ||
-        raise ArgumentError.new("Cannot #{operation} arrays with incompatible shapes: #{@shape} and #{other_shape}")
-    end
-
-    private def zip_values(other : Array(U), result_shape : ::Array(Int32), left, right, & : T, U -> V) : Array(V) forall U, V
-      count = Layout.size(result_shape)
-      return Array(V).from_storage(result_shape, [] of V) if count == 0
-
-      if @shape == other.dimensions
-        result = ::Array(V).new(count) { |i| yield left[i], right[i] }
-        return Array(V).from_storage(result_shape, result)
-      end
-
-      left_strides = Layout.broadcast_strides(@shape, result_shape)
-      right_strides = Layout.broadcast_strides(other.dimensions, result_shape)
-      result = ::Array(V).build(count) do |buffer|
-        Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
-          output_row = buffer + start
-          left_row = Layout.row(left, a)
-          right_row = Layout.row(right, b)
-          if left_step == 0
-            item = left_row[0]
-            if right_step == 0
-              other_item = right_row[0]
-              length.times { |i| output_row[i] = yield item, other_item }
-            else
-              length.times { |i| output_row[i] = yield item, right_row[i] }
-            end
-          elsif right_step == 0
-            item = right_row[0]
-            length.times { |i| output_row[i] = yield left_row[i], item }
-          else
-            length.times { |i| output_row[i] = yield left_row[i], right_row[i] }
-          end
-        end
-        count
-      end
-      Array(V).from_storage(result_shape, result)
-    end
-
-    private def update_each(& : T -> T) : self
-      {% if T <= Float || T == Complex %}
-        @data.map! { |value| yield value }
-      {% else %}
-        @data.replace(@data.map { |value| yield value })
-      {% end %}
-      self
-    end
-
-    private def zip_update(other : Array(T), operation : String, & : T, T -> T) : self
-      {% if T <= Float || T == Complex %}
-        if @shape == other.dimensions
-          @data.each_with_index { |value, i| @data[i] = yield value, other.elements[i] }
-          return self
-        end
-      {% end %}
-
-      result = zip_arithmetic(other, operation) { |a, b| yield a, b }
-      if @shape == result.dimensions
-        @data.replace(result.elements)
-      else
-        @shape = result.dimensions
-        @data = result.elements
-      end
-      self
-    end
-
-    def dot(other : Array(U)) forall U
-      Narray.dot(self, other)
-    end
-
-    def matmul(other : Array(U)) forall U
-      dot(other)
-    end
-
-    def mulsum(other : Array(U), *, nan : Bool = false) forall U
-      (self * other).sum(nan: nan)
-    end
-
-    def mulsum(other : Array(U), *, axis, keepdims : Bool = false, nan : Bool = false) forall U
-      (self * other).sum(axis: axis, keepdims: keepdims, nan: nan)
-    end
-
-    def inner(other : Array(U), *, axis : Int32 = -1) forall U
-      mulsum(other, axis: axis)
-    end
-
-    def outer(other : Array(U), *, axis : Int32? = nil) forall U
-      if axis
-        relative = Layout.axis(axis, ndim) - {ndim, other.ndim}.max
-        if relative < -{ndim, other.ndim}.min
-          raise ArgumentError.new("Outer-product axis has no corresponding dimension")
-        end
-        expand_dims(relative + ndim + 1) * other.expand_dims(relative + other.ndim)
-      elsif other.ndim == 0
-        self * other
-      else
-        expand_dims(-1) * other.expand_dims(-2)
-      end
-    end
-
-    def kron(other : Array(U)) forall U
-      rank = {ndim, other.ndim}.max
-      left = ::Array(Int32).new(rank - ndim, 1).concat(@shape)
-      right = ::Array(Int32).new(rank - other.ndim, 1).concat(other.dimensions)
-      a = left.flat_map { |length| [length, 1] }
-      b = right.flat_map { |length| [1, length] }
-      dimensions = left.map_with_index { |length, dim| Layout.size([length, right[dim]]) }
-      (reshape(a) * other.reshape(b)).reshape!(dimensions)
-    end
+  def kron(other : NArray(U)) forall U
+    rank = {ndim, other.ndim}.max
+    left = ::Array(Int32).new(rank - ndim, 1).concat(@shape)
+    right = ::Array(Int32).new(rank - other.ndim, 1).concat(other.dimensions)
+    a = left.flat_map { |length| [length, 1] }
+    b = right.flat_map { |length| [1, length] }
+    dimensions = left.map_with_index { |length, dim| Layout.size([length, right[dim]]) }
+    (reshape(a) * other.reshape(b)).reshape!(dimensions)
   end
 
   # Matrix multiplication with vector contraction and broadcasting of batch axes.
   # A vector-vector product returns a zero-dimensional array.
-  def self.dot(a : Array(T), b : Array(T)) : Array(T) forall T
+  def self.dot(a : NArray(T), b : NArray(T)) : NArray(T) forall T
     return a * b if a.ndim == 0 || b.ndim == 0
     a_vector = a.ndim == 1
     b_vector = b.ndim == 1
@@ -232,7 +230,7 @@ module Narray
     output_shape << rows unless a_vector
     output_shape << cols unless b_vector
     count = Layout.size(output_shape)
-    return Array(T).from_storage(output_shape, ::Array(T).new(count, T.zero)) if count == 0 || length == 0
+    return NArray(T).from_storage(output_shape, ::Array(T).new(count, T.zero)) if count == 0 || length == 0
 
     left = a_vector ? a.reshape([1, length]) : a
     right = b_vector ? b.reshape([length, 1]) : b
@@ -262,10 +260,10 @@ module Narray
         end
       end
     end
-    Array(T).from_storage(output_shape, data)
+    NArray(T).from_storage(output_shape, data)
   end
 
-  def self.dot(a : Array(T), b : Array(U)) forall T, U
+  def self.dot(a : NArray(T), b : NArray(U)) forall T, U
     {% if T == Complex || U == Complex %}
       dot(a.cast_to(Complex), b.cast_to(Complex))
     {% else %}
@@ -273,7 +271,7 @@ module Narray
     {% end %}
   end
 
-  def self.matmul(a : Array, b : Array)
+  def self.matmul(a : NArray, b : NArray)
     dot(a, b)
   end
 end
