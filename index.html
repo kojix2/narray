@@ -181,6 +181,7 @@ a[a.gt(<span class="n">3.0</span>)].to_a                      <span class="c"># 
 <p>Crystal conventions and storage choices affect a few APIs.</p>
 <ul>
 <li><code>to_a</code> returns a flat Crystal array. Pass the desired nested type, such as <code>Array(Array(Float64))</code>, to reconstruct nested arrays.</li>
+<li><code>Narray.array(shape, data)</code> copies its input arrays. The <code>shape</code> and <code>data</code> accessors return snapshots, so resizing or assigning into those Crystal arrays leaves the NArray unchanged.</li>
 <li><code>a[[row, col]]</code> keeps the coordinate form. Use <code>a[row, col]</code> for the same lookup or <code>a.take(indices, axis: ...)</code> to gather indices along an axis.</li>
 <li><code>view</code> shares contiguous storage. Slicing, reshape, diagonal extraction, and transpose return contiguous copies. Use bracket assignment, <code>fill</code>, or explicit mutation methods such as <code>add!</code> and <code>reshape!</code> to update an array.</li>
 <li><code>==</code> produces an element-wise mask. Use <code>same_values?</code> to compare shape and data as a single boolean.</li>
