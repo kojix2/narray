@@ -1,10 +1,6 @@
 class NArray(T)
   def self.from_binary(bytes : Bytes, shape : ::Array(Int32)? = nil, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian)
-    width = sizeof(T)
-    unless bytes.size % width == 0
-      raise ArgumentError.new("Binary size is not divisible by element size")
-    end
-    count = bytes.size // width
+    count = binary_element_count(bytes)
     dimensions = shape ? shape.dup : [count]
     unless Layout.size(dimensions) == count
       raise ArgumentError.new("Binary size does not match the requested shape")
@@ -40,18 +36,15 @@ class NArray(T)
   end
 
   def to_binary(*, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : Bytes
-    source = elements
     {% if T == Bool %}
-      Bytes.new(source.size) { |index| source.unsafe_fetch(index) ? 1_u8 : 0_u8 }
+      native_binary_bytes
     {% else %}
       {% if T <= Number::Primitive && !T.union? %}
-        if IO::ByteFormat::SystemEndian == format
-          return source.to_unsafe.as(UInt8*).to_slice(size_bytes.to_i32).dup
-        end
+        return native_binary_bytes if IO::ByteFormat::SystemEndian == format
       {% end %}
 
       output = IO::Memory.new
-      source.each do |value|
+      elements.each do |value|
         {% if T == Complex %}
           output.write_bytes(value.real, format)
           output.write_bytes(value.imag, format)
@@ -64,7 +57,42 @@ class NArray(T)
   end
 
   def store_binary(bytes : Bytes | String, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : self
+    {% if T <= Number::Primitive && !T.union? %}
+      if IO::ByteFormat::SystemEndian == format
+        source = bytes.to_slice
+        target = elements
+        unless self.class.binary_element_count(source) == target.size
+          raise ArgumentError.new("Binary size does not match the requested shape")
+        end
+        target.to_unsafe.as(UInt8*).move_from(source.to_unsafe, source.size) unless source.empty?
+        return self
+      end
+    {% end %}
+
     store(self.class.from_binary(bytes, @shape, format: format))
+  end
+
+  protected def self.binary_element_count(bytes : Bytes) : Int32
+    width = sizeof(T)
+    unless bytes.size % width == 0
+      raise ArgumentError.new("Binary size is not divisible by element size")
+    end
+    bytes.size // width
+  end
+
+  private def native_binary_bytes : Bytes
+    source = elements
+    length = {% if T == Bool %} source.size {% else %} (source.size.to_i64 * sizeof(T)).to_i32 {% end %}
+    return Bytes.empty if length == 0
+
+    # The byte buffer holds no references. Fill every byte before exposing it.
+    output = GC.malloc_atomic(length).as(UInt8*)
+    {% if T == Bool %}
+      length.times { |index| output[index] = source.unsafe_fetch(index) ? 1_u8 : 0_u8 }
+    {% else %}
+      output.copy_from(source.to_unsafe.as(UInt8*), length)
+    {% end %}
+    output.to_slice(length)
   end
 
   def self.from_string(source : String, *, delimiter : Regex = /\s+/, rows : Regex = /[;\n]+/)

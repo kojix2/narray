@@ -16,6 +16,7 @@ describe "NArray binary I/O" do
 
     unaligned.fill(0_u8)
     encoded = decoded.to_binary
+    GC.collect
     encoded.should eq(expected)
     encoded.fill(0_u8)
     decoded.to_binary.should eq(expected)
@@ -37,10 +38,31 @@ describe "NArray binary I/O" do
     shared.to_binary(format: IO::ByteFormat::LittleEndian).should eq(Bytes[0x34, 0x12, 0xcd, 0xab])
   end
 
+  it "stores unaligned native bytes in shared storage after validating the size" do
+    original = NArray(UInt32)[1, 2]
+    shared = original.view
+    expected = NArray(UInt32)[0x12345678_u32, UInt32::MAX].to_binary
+    padded = Bytes.new(expected.size + 1)
+    source = padded[1, expected.size]
+    source.copy_from(expected)
+
+    expect_raises(ArgumentError, /divisible/) { original.store_binary(source[0, source.size - 1]) }
+    expect_raises(ArgumentError, /shape/) { original.store_binary(source[0, 4]) }
+    shared.data.should eq([1_u32, 2_u32])
+
+    original.store_binary(source).should be(original)
+    source.fill(0_u8)
+    shared.data.should eq([0x12345678_u32, UInt32::MAX])
+
+    shared.store_binary(String.new(NArray(UInt32)[3, 4].to_binary))
+    original.data.should eq([3_u32, 4_u32])
+  end
+
   it "handles empty native buffers and 128-bit integers" do
     empty = NArray(Float32).from_binary(Bytes.empty, [2, 0])
     empty.shape.should eq([2, 0])
     empty.to_binary.should be_empty
+    empty.store_binary(Bytes.empty).should be(empty)
 
     values = NArray(UInt128)[0, UInt128::MAX - 1]
     NArray(UInt128).from_binary(values.to_binary).should eq(values)
