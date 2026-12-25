@@ -97,19 +97,22 @@ module Narray
       right_strides = Layout.broadcast_strides(other.shape, result_shape)
       result = ::Array(V).build(count) do |buffer|
         Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
+          output_row = buffer + start
+          left_row = Layout.row(left, a)
+          right_row = Layout.row(right, b)
           if left_step == 0
-            item = left[a]
+            item = left_row[0]
             if right_step == 0
-              other_item = right[b]
-              length.times { |i| buffer[start + i] = yield item, other_item }
+              other_item = right_row[0]
+              length.times { |i| output_row[i] = yield item, other_item }
             else
-              length.times { |i| buffer[start + i] = yield item, right[b + i] }
+              length.times { |i| output_row[i] = yield item, right_row[i] }
             end
           elsif right_step == 0
-            item = right[b]
-            length.times { |i| buffer[start + i] = yield left[a + i], item }
+            item = right_row[0]
+            length.times { |i| output_row[i] = yield left_row[i], item }
           else
-            length.times { |i| buffer[start + i] = yield left[a + i], right[b + i] }
+            length.times { |i| output_row[i] = yield left_row[i], right_row[i] }
           end
         end
         count
@@ -232,10 +235,10 @@ module Narray
       rows.times do |row|
         a_offset = (matrix * rows + row) * length
         out_start = (matrix * rows + row) * cols
-        out_row = dot_row(output, out_start)
+        out_row = Layout.row(output, out_start)
         length.times do |k|
           value = a_data[a_offset + k]
-          b_row = dot_row(b_data, (matrix * length + k) * cols)
+          b_row = Layout.row(b_data, (matrix * length + k) * cols)
           cols.times { |col| out_row[col] += value * b_row[col] }
         end
       end
@@ -249,28 +252,6 @@ module Narray
     {% else %}
       dot(a.cast_to(Float64), b.cast_to(Float64))
     {% end %}
-  end
-
-  private def self.dot_row(data : Pointer(T), start : Int32) forall T
-    data + start
-  end
-
-  private def self.dot_row(data : ::Array(T), start : Int32) forall T
-    MatrixRow(T).new(data, start)
-  end
-
-  # :nodoc:
-  private struct MatrixRow(T)
-    def initialize(@data : ::Array(T), @start : Int32)
-    end
-
-    def [](column : Int32) : T
-      @data[@start + column]
-    end
-
-    def []=(column : Int32, value : T)
-      @data[@start + column] = value
-    end
   end
 
   def self.matmul(a : Array, b : Array)

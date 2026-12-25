@@ -36,6 +36,28 @@ module Narray
       end
     end
 
+    def self.row(data : Pointer(T), start : Int32) forall T
+      data + start
+    end
+
+    # Keep bounds checks for operations that call user-supplied blocks.
+    def self.row(data : ::Array(T), start : Int32) forall T
+      ArrayRow(T).new(data, start)
+    end
+
+    private struct ArrayRow(T)
+      def initialize(@data : ::Array(T), @start : Int32)
+      end
+
+      def [](column : Int32) : T
+        @data[@start + column]
+      end
+
+      def []=(column : Int32, value : T)
+        @data[@start + column] = value
+      end
+    end
+
     # Walks the source offsets for a pair of broadcast operands.
     def self.each_broadcast_run(shape : ::Array(Int32), left : ::Array(Int32), right : ::Array(Int32), &)
       inner = shape.last

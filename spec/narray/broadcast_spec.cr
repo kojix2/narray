@@ -98,6 +98,27 @@ describe Narray do
     end
   end
 
+  describe "Array#zip_map" do
+    it "uses the corresponding row across multiple broadcast axes" do
+      left = Narray::DFloat.new(2, 1, 3).seq
+      right = Narray::DFloat.new(1, 2, 3).seq(10.0)
+      expected = [10.0, 12.0, 14.0, 13.0, 15.0, 17.0, 13.0, 15.0, 17.0, 16.0, 18.0, 20.0]
+
+      (left + right).shape.should eq([2, 2, 3])
+      (left + right).data.should eq(expected)
+      left.zip_map(right) { |a, b| a + b }.data.should eq(expected)
+    end
+
+    it "reuses scalar inputs and supports an empty broadcast result" do
+      row = Narray::DFloat.new(1, 2, 1).seq(10.0)
+      col = Narray::DFloat.new(2, 1, 1).seq
+
+      (row + col).data.should eq([10.0, 11.0, 11.0, 12.0])
+      (Narray::DFloat.cast(2.0) + Narray::DFloat[1.0, 3.0]).data.should eq([3.0, 5.0])
+      (Narray::DFloat.zeros(0, 3) + Narray::DFloat[1.0, 2.0, 3.0]).shape.should eq([0, 3])
+    end
+  end
+
   describe "Array#-" do
     it "subtracts arrays with broadcasting" do
       a = Narray.array([2, 1], [5, 10])
