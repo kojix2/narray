@@ -82,7 +82,7 @@ class NArray(T)
     # b.data  # => [1.0, 2.0, 3.0, 4.0]
     # ```
     def self.sqrt(arr : NArray(T)) forall T
-      arr.map { |value| ScalarMath.sqrt(value) }
+      arr.map_numeric { |value| ScalarMath.sqrt(value) }
     end
 
     # Computes the square root of each element in the array in-place.

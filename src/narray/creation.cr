@@ -155,7 +155,7 @@ class NArray(T)
   end
 
   def cast_to(type : U.class) : NArray(U) forall U
-    map { |value| NArray(U).convert(value) }
+    map_numeric { |value| NArray(U).convert(value) }
   end
 
   def to_i
@@ -339,6 +339,19 @@ class NArray(T)
     source = elements
     count = source.size
     NArray(U).build(@shape.dup, count) { |index| yield source.unsafe_fetch(index) }
+  end
+
+  # Internal primitive operations keep the source buffer stable across the loop.
+  protected def map_numeric(*, primitive_operand = true, & : T -> U) : NArray(U) forall U
+    {% if T <= Number::Primitive && U <= Number::Primitive && !T.union? && !U.union? %}
+      if primitive_operand
+        source = elements
+        count = source.size
+        input = source.to_unsafe
+        return NArray(U).build(@shape.dup, count) { |index| yield input[index] }
+      end
+    {% end %}
+    map { |value| yield value }
   end
 
   def map_with_index(& : T, Int32 -> U) : NArray(U) forall U

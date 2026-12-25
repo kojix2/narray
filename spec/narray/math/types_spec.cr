@@ -1,6 +1,32 @@
 require "../../spec_helper"
 
 describe NArray::Math do
+  it "preserves Float64 values and shape through square root and scalar addition" do
+    values = Array(Float64).new(18) { |i| i.to_f64 ** 2 } + [-0.0, -1.0, Float64::INFINITY]
+    input = NArray(Float64).new([3, 7], values)
+    roots = NArray::Math.sqrt(input)
+    sum = input + 0.75
+
+    roots.shape.should eq([3, 7])
+    sum.shape.should eq([3, 7])
+    roots.data.first(18).should eq(Array(Float64).new(18, &.to_f64))
+    Math.copysign(1.0, roots[18]).should eq(-1.0)
+    roots[19].nan?.should be_true
+    roots[20].should eq(Float64::INFINITY)
+    sum.data.should eq(values.map { |value| value + 0.75 })
+    input.data.should eq(values)
+  end
+
+  it "casts signed Int32 values to Float64 without rounding or dropping the tail" do
+    values = Array(Int32).new(17) { |i| 16_777_217 + i } + [Int32::MIN, -16_777_217, 0, Int32::MAX]
+    converted = NArray(Int32).new([3, 7], values).cast_to(Float64)
+
+    converted.shape.should eq([3, 7])
+    converted.data.should eq(values.map(&.to_f64))
+    NArray(Int32).zeros(0, 7).cast_to(Float64).shape.should eq([0, 7])
+    NArray(Int32).cast(Int32::MIN).cast_to(Float64).extract.should eq(Int32::MIN.to_f64)
+  end
+
   it "preserves the shape and Float32 type in unary math functions" do
     values = NArray(Float32)[[0.25_f32, 0.5_f32], [1_f32, 2_f32]]
     {% for name in %w[sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp exp2 exp10 expm1 log log2 log10 log1p sqrt cbrt sinc erf erfc] %}

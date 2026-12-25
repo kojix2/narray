@@ -25,7 +25,7 @@ class NArray(T)
     end
 
     def {{ op.id }}(scalar : Number | Complex)
-      map { |a| {{ element_op }}(a, scalar) }
+      map_numeric(primitive_operand: scalar.is_a?(Number::Primitive)) { |a| {{ element_op }}(a, scalar) }
     end
 
     def {{ "#{operation.id}!".id }}(other : NArray(T)) : self
