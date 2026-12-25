@@ -130,6 +130,73 @@ describe "Numo-style NArray operations" do
     Narray::Array(Int8)[100_i8, 100_i8].mean.should eq(100)
   end
 
+  it "sorts with relative argsort and flat sort_index" do
+    a = Narray::Array(Int32)[[6, 1, 4], [2, 5, 3]]
+    a.sort.data.should eq([1, 2, 3, 4, 5, 6])
+    a.argsort.data.should eq([1, 2, 0, 0, 2, 1])
+    a.sort_index(axis: 1).data.should eq([1, 2, 0, 3, 5, 4])
+    a.sort(axis: 0).data.should eq([2, 1, 3, 6, 5, 4])
+    a.bincount(minlength: 8).shape.should eq([2, 8])
+    a.bincount(Narray::DFloat[1, 2, 3])[1, 5].should eq(2.0)
+  end
+
+  it "applies numerical and boolean operations across broadcast shapes" do
+    a = Narray::DFloat[1, 2, 3]
+    a.pow(2).data.should eq([1.0, 4.0, 9.0])
+    a.square.data.should eq(a.pow(2).data)
+    a.reciprocal.data[1].should eq(0.5)
+    a.poly(1, 2).data.should eq([3.0, 5.0, 7.0])
+    a.clip(1.5, 2.5).data.should eq([1.5, 2.0, 2.5])
+    Narray::DFloat.minimum(a, Narray::DFloat[2]).data.should eq([1.0, 2.0, 2.0])
+    (a % 2).data.should eq([1.0, 0.0, 1.0])
+    a.divmod(2)[0].data.should eq([0.5, 1.0, 1.5])
+    (Narray::DFloat[-3.5] % 2).data.should eq([-1.5])
+    a.close_to(2.0).data.should eq([false, true, false])
+    Narray::NMath.log1p(a)[0].should be_close(Math.log(2.0), 1e-12)
+    Narray::NMath.hypot(Narray::DFloat[3], Narray::DFloat[4])[0].should eq(5.0)
+    Narray::NMath.frexp(a)[1].data.should eq([1, 2, 2])
+    a.copysign(-1).data.should eq([-1.0, -2.0, -3.0])
+    Narray::DFloat[-1.5, 2.5].round.data.should eq([-2.0, 3.0])
+    Narray::DFloat[-1.5, 2.5].rint.data.should eq([-2.0, 2.0])
+    Narray::DFloat[Float64::NAN, Float64::INFINITY, -0.0].isfinite.data.should eq([false, false, true])
+    Narray::DFloat[-0.0, 0.0].signbit.data.should eq([true, false])
+    Narray::DFloat[1.5, -1.5].modf[0].data.should eq([0.5, -0.5])
+    a.format("%.1f").data.should eq(["1.0", "2.0", "3.0"])
+
+    bits = Narray::Bit[[1, 0], [0, 1]]
+    (~bits).data.should eq([false, true, true, false])
+    (bits & Narray::Bit[1, 0]).data.should eq([true, false, false, false])
+    bits.count_true(axis: 0).data.should eq([1, 1])
+    bits.all?(axis: 1).data.should eq([false, false])
+    bits.where.data.should eq([0, 3])
+    bits.where2[1].data.should eq([1, 2])
+    bits.mask(Narray::DFloat[[1, 2], [3, 4]]).data.should eq([1.0, 4.0])
+    bits.cast_to(Int32).data.should eq([1, 0, 0, 1])
+    (Narray::Bit.zeros(2, 0) | Narray::Bit[1]).shape.should eq([2, 0])
+  end
+
+  it "uses Complex storage and reads binary data in a chosen byte order" do
+    a = Narray::DComplex[Complex.new(3, 4), Complex.new(5, -12)]
+    a.abs.data.should eq([5.0, 13.0])
+    a.conj.imag.data.should eq([-4.0, 12.0])
+    a.sign.data.should eq([Complex.new(1, 1), Complex.new(1, -1)])
+    a.copysign(Complex.new(-1, 1)).data.should eq([Complex.new(-3, 4), Complex.new(-5, 12)])
+    Narray::DComplex[Complex.new(0, -Float64::INFINITY)].isneginf.data.should eq([true])
+    a.real = Narray::DFloat[2.0, 3.0]
+    a.real.data.should eq([2.0, 3.0])
+    a.mean.should eq(Complex.new(2.5, -4))
+    a.dot(a).extract.should eq(Complex.new(-147, -56))
+    Narray::DComplex.from_binary(a.to_binary, [2]).data.should eq(a.data)
+
+    a = Narray::Array(Int16).parse("1 2; 3 4")
+    a.shape.should eq([2, 2])
+    bytes = a.to_binary(format: IO::ByteFormat::BigEndian)
+    bytes.to_a.should eq([0, 1, 0, 2, 0, 3, 0, 4])
+    Narray::Array(Int16).from_binary(bytes, [2, 2], format: IO::ByteFormat::BigEndian).data.should eq(a.data)
+    Narray::Bit.from_binary(Narray::Bit[1, 0].to_binary).data.should eq([true, false])
+    expect_raises(ArgumentError) { Narray::Array(Int16).from_binary(Bytes[0]) }
+  end
+
   it "preserves integer data when an in-place calculation raises" do
     a = Narray::Array(Int32)[4, 8]
     expect_raises(DivisionByZeroError) { a.divide!(Narray::Array(Int32)[2, 0]) }
@@ -142,5 +209,7 @@ describe "Numo-style NArray operations" do
     a.data.should eq(b.data)
     a.data.all? { |value| 0.0 <= value < 1.0 }.should be_true
     a.rand_norm(random: Random.new(9)).data.all?(&.finite?).should be_true
+    complex = Narray::DComplex.new(4).rand_norm(random: Random.new(9))
+    complex.imag.data.any? { |value| !value.zero? }.should be_true
   end
 end
