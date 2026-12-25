@@ -14,7 +14,7 @@ class NArray(T)
       start = row * strides[a] + col * strides[b]
       step = strides[a] + strides[b]
       Layout.each_offset(batch, axes.map { |dim| strides[dim] }) do |_, index|
-        length.times { |i| result << @data[index + start + i * step] }
+        length.times { |i| result << elements[index + start + i * step] }
       end
     end
     NArray(T).from_storage(result_shape, result)
@@ -30,7 +30,7 @@ class NArray(T)
     start = row * width + col
     (size // length).times do |matrix|
       base = matrix * width * width + start
-      length.times { |i| result.elements[base + i * step] = @data[matrix * length + i] }
+      length.times { |i| result.elements[base + i * step] = elements[matrix * length + i] }
     end
     result
   end
@@ -52,7 +52,7 @@ class NArray(T)
         (size // span).times do |matrix|
           rows.times do |row|
             cols.times do |col|
-              @data[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
+              elements[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
             end
           end
         end

@@ -1,14 +1,14 @@
 class NArray(T)
   def where : NArray(Int32)
     indices = [] of Int32
-    @data.each_with_index { |value, index| indices << index if value == true }
+    elements.each_with_index { |value, index| indices << index if value == true }
     NArray(Int32).from_storage([indices.size], indices)
   end
 
   def where2 : Tuple(NArray(Int32), NArray(Int32))
     matched = [] of Int32
     unmatched = [] of Int32
-    @data.each_with_index do |value, index|
+    elements.each_with_index do |value, index|
       (value == true ? matched : unmatched) << index
     end
     {NArray(Int32).from_storage([matched.size], matched), NArray(Int32).from_storage([unmatched.size], unmatched)}
@@ -23,11 +23,11 @@ class NArray(T)
   end
 
   def count_true : Int32
-    @data.count(true)
+    elements.count(true)
   end
 
   def count_false : Int32
-    @data.count(false)
+    elements.count(false)
   end
 
   def count_1 : Int32
@@ -55,9 +55,9 @@ class NArray(T)
 
   def all?
     {% if T == Bool %}
-      !empty? && @data.all?
+      !empty? && elements.all?
     {% else %}
-      @data.all?
+      elements.all?
     {% end %}
   end
 
@@ -73,7 +73,7 @@ class NArray(T)
     bins = bincount_bins(minlength)
     dimensions, stride = bincount_dimensions(bins)
     output = NArray(UInt32).zeros(dimensions)
-    @data.each_with_index { |value, i| output.elements[i // stride * bins + value.to_i] += 1_u32 }
+    elements.each_with_index { |value, i| output.elements[i // stride * bins + value.to_i] += 1_u32 }
     output
   end
 
@@ -82,17 +82,17 @@ class NArray(T)
     bins = bincount_bins(minlength)
     dimensions, stride = bincount_dimensions(bins)
     output = NArray(Float64).zeros(dimensions)
-    @data.each_with_index { |value, i| output.elements[i // stride * bins + value.to_i] += weights.elements[i].to_f64 }
+    elements.each_with_index { |value, i| output.elements[i // stride * bins + value.to_i] += weights.elements[i].to_f64 }
     output
   end
 
   private def bincount_bins(minlength : Int32) : Int32
     raise ArgumentError.new("minlength must be nonnegative") if minlength < 0
     return minlength if empty?
-    if @data.any? { |value| value < 0 || value >= Int32::MAX || value != value.to_i }
+    if elements.any? { |value| value < 0 || value >= Int32::MAX || value != value.to_i }
       raise ArgumentError.new("Bin indices must be nonnegative integers smaller than Int32::MAX")
     end
-    {minlength, @data.max.to_i + 1}.max
+    {minlength, elements.max.to_i + 1}.max
   end
 
   private def bincount_dimensions(bins : Int32)
@@ -100,7 +100,15 @@ class NArray(T)
   end
 
   # Structural equality for callers that need a single boolean.
-  def same_values?(other : NArray) : Bool
-    @shape == other.dimensions && @data == other.elements
+  def same_values?(other : NArray(U)) : Bool forall U
+    return false unless @shape == other.dimensions
+
+    {% if (T == Bool) != (U == Bool) %}
+      left, right = elements, other.elements
+      left.each_with_index { |value, index| return false unless value == right[index] }
+      true
+    {% else %}
+      elements == other.elements
+    {% end %}
   end
 end

@@ -11,7 +11,7 @@ class NArray(T)
     end
 
     input = IO::Memory.new(bytes)
-    data = ::Array(T).new(count) do
+    build(dimensions, count) do
       {% if T == Bool %}
         input.read_byte.not_nil! != 0
       {% elsif T == Complex %}
@@ -20,7 +20,6 @@ class NArray(T)
         input.read_bytes(T, format)
       {% end %}
     end
-    from_storage(dimensions, data)
   end
 
   def self.from_binary(bytes : String, shape : ::Array(Int32)? = nil, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian)
@@ -29,7 +28,7 @@ class NArray(T)
 
   def to_binary(*, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : Bytes
     output = IO::Memory.new
-    @data.each do |value|
+    elements.each do |value|
       {% if T == Bool %}
         output.write_byte(value ? 1_u8 : 0_u8)
       {% elsif T == Complex %}

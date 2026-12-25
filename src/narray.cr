@@ -27,15 +27,24 @@ class NArray(T)
   # Returns a flat, shallow copy of the elements in row-major order (C-style).
   # Use `[]=` or `at_set` to change elements of this array.
   def data : ::Array(T)
-    @data.dup
+    {% if T == Bool %}
+      elements.to_a
+    {% else %}
+      elements.dup
+    {% end %}
   end
 
   protected def dimensions : ::Array(Int32)
     @shape
   end
 
-  protected def elements : ::Array(T)
-    @data
+  @[AlwaysInline]
+  protected def elements
+    {% if T == Bool %}
+      @data.as(PackedBits)
+    {% else %}
+      @data.as(::Array(T))
+    {% end %}
   end
 
   # Creates a new NArray with the given shape and data.
@@ -52,15 +61,40 @@ class NArray(T)
   #
   # Raises `ArgumentError` if the data size does not match the shape.
   def initialize(shape : ::Array(Int32), data : ::Array(T))
-    initialize(shape.dup, data.dup, Storage::Internal)
+    storage = {% if T == Bool %}
+                PackedBits.build(data.size) { |index| data.unsafe_fetch(index) }
+              {% else %}
+                data.dup
+              {% end %}
+    initialize(shape.dup, storage, Storage::Internal)
   end
 
   # Takes an internal shape and element buffer. Views can share the element buffer.
   protected def self.from_storage(shape : ::Array(Int32), data : ::Array(T)) : NArray(T)
-    new(shape, data, Storage::Internal)
+    {% if T == Bool %}
+      build(shape, data.size) { |index| data.unsafe_fetch(index) }
+    {% else %}
+      new(shape, data, Storage::Internal)
+    {% end %}
   end
 
-  private def initialize(@shape : ::Array(Int32), @data : ::Array(T), _storage : Storage)
+  protected def self.from_storage(shape : ::Array(Int32), data : PackedBits) : NArray(T)
+    {% if T == Bool %}
+      new(shape, data, Storage::Internal)
+    {% else %}
+      {% raise "Packed bits require a Bool array" %}
+    {% end %}
+  end
+
+  protected def self.build(shape : ::Array(Int32), count : Int32, & : Int32 -> T) : NArray(T)
+    {% if T == Bool %}
+      from_storage(shape, PackedBits.build(count) { |index| yield index })
+    {% else %}
+      from_storage(shape, ::Array(T).new(count) { |index| yield index })
+    {% end %}
+  end
+
+  private def initialize(@shape : ::Array(Int32), @data : ::Array(T) | PackedBits, _storage : Storage)
     expected_size = Layout.size(@shape)
     if @data.size != expected_size
       raise ArgumentError.new("Data size (#{@data.size}) does not match shape #{@shape} (expected #{expected_size})")
@@ -84,7 +118,7 @@ class NArray(T)
   # arr.size # => 6
   # ```
   def size : Int32
-    @data.size
+    elements.size
   end
 
   # Returns the element at the given indices.
@@ -99,7 +133,7 @@ class NArray(T)
   # Raises `IndexError` if the number of indices does not match the number of dimensions.
   # Raises `IndexError` if any index is out of bounds.
   def at(indices : ::Array(Int32)) : T
-    @data[coordinate_offset(indices)]
+    elements[coordinate_offset(indices)]
   end
 
   # Convenience method for accessing elements with variadic indices.
@@ -112,7 +146,7 @@ class NArray(T)
   # Raises `IndexError` if the number of indices does not match the number of dimensions.
   # Raises `IndexError` if any index is out of bounds.
   def at(*indices : Int32) : T
-    @data[coordinate_offset(indices)]
+    elements[coordinate_offset(indices)]
   end
 
   # Gathers broadcasted coordinate arrays, one for each axis.
@@ -144,7 +178,7 @@ class NArray(T)
   # Raises `IndexError` if the number of indices does not match the number of dimensions.
   # Raises `IndexError` if any index is out of bounds.
   def at_set(indices : ::Array(Int32), value : T) : self
-    @data[coordinate_offset(indices)] = value
+    elements[coordinate_offset(indices)] = value
     self
   end
 
@@ -165,7 +199,7 @@ class NArray(T)
     if args.size < 2
       raise ArgumentError.new("Wrong number of arguments (#{args.size} for at least 2)")
     else
-      @data[coordinate_offset(args[0...-1])] = self.class.convert(args.last)
+      elements[coordinate_offset(args[0...-1])] = self.class.convert(args.last)
       self
     end
   end
@@ -207,7 +241,7 @@ class NArray(T)
 
   # A single integer addresses the flat row-major data.
   def [](index : Int32) : T
-    @data[index]
+    elements[index]
   end
 
   def [](*indices : Int32) : T
@@ -217,13 +251,13 @@ class NArray(T)
   # Bracket slicing drops integer-indexed dimensions.
   def [](*indices : SliceIndex) : NArray(T)
     if indices.size == 1
-      return NArray(T).from_storage([size], @data).select_slice(indices, false)
+      return NArray(T).from_storage([size], elements).select_slice(indices, false)
     end
     select_slice(indices, false)
   end
 
   def [](indices : NArray(Int32)) : NArray(T)
-    NArray(T).from_storage(indices.dimensions.dup, indices.elements.map { |index| @data[index] })
+    NArray(T).from_storage(indices.dimensions.dup, indices.elements.map { |index| elements[index] })
   end
 
   def [] : NArray(T)
@@ -235,17 +269,17 @@ class NArray(T)
   end
 
   def []=(index : Int32, value : T | Number | Complex | Bool)
-    @data[index] = self.class.convert(value)
+    elements[index] = self.class.convert(value)
   end
 
   def []=(indices : NArray(Int32), value : T | NArray(T))
     offsets = indices.elements.map { |index| normalize_index(index, size) }
     if value.is_a?(NArray(T))
       values = value.broadcast_to(indices.dimensions).elements
-      values = values.dup if values.same?(@data)
-      offsets.each_with_index { |offset, i| @data[offset] = values[i] }
+      values = values.dup if values.same?(elements)
+      offsets.each_with_index { |offset, i| elements[offset] = values[i] }
     else
-      offsets.each { |offset| @data[offset] = value }
+      offsets.each { |offset| elements[offset] = value }
     end
   end
 
@@ -263,7 +297,7 @@ class NArray(T)
     last = args.last
     value = last.is_a?(NArray(T)) ? last : self.class.convert(last)
     if indices.all?(Int32) && value.is_a?(T)
-      @data[coordinate_offset(indices)] = value
+      elements[coordinate_offset(indices)] = value
     elsif indices.size == 1
       assign_flat_slice(indices, value)
     else
@@ -278,7 +312,7 @@ class NArray(T)
 
   def slice(*indices : SliceIndex) : NArray(T)
     if indices.size == 1 && ndim != 1
-      return NArray(T).from_storage([size], @data).select_slice(indices, true)
+      return NArray(T).from_storage([size], elements).select_slice(indices, true)
     end
     select_slice(indices, true)
   end
@@ -381,13 +415,20 @@ class NArray(T)
     count = Layout.size(result_shape)
     return NArray(T).from_storage(result_shape, [] of T) if count == 0
 
-    result = if axes.all?(Range)
-               copy_selected_ranges(axes, count)
-             else
+    {% unless T == Bool %}
+      return NArray(T).from_storage(result_shape, copy_selected_ranges(axes, count)) if axes.all?(Range)
+    {% end %}
+
+    source = elements
+    result = {% if T == Bool %}
+               PackedBits.build_stream(count) do |writer|
+                 each_selected_offset(axes) { |_, offset| writer.push(source.unsafe_fetch(offset)) }
+               end
+             {% else %}
                values = ::Array(T).new(count)
-               each_selected_offset(axes) { |_, offset| values << @data[offset] }
+               each_selected_offset(axes) { |_, offset| values << source[offset] }
                values
-             end
+             {% end %}
     NArray(T).from_storage(result_shape, result)
   end
 
@@ -408,7 +449,7 @@ class NArray(T)
       break if length != @shape[outer_rank]
     end
 
-    input = @data.to_unsafe.to_slice(size)
+    input = elements.to_unsafe.to_slice(size)
     ::Array(T).build(count) do |output|
       Layout.each_offset(lengths.first(outer_rank), strides.first(outer_rank)) do |row, offset|
         input[start + offset, width].copy_to(output + row * width, width)
@@ -423,7 +464,7 @@ class NArray(T)
   end
 
   private def assign_flat_slice(indices, value)
-    flat = NArray(T).from_storage([size], @data)
+    flat = NArray(T).from_storage([size], elements)
     flat.assign_slice(indices, value, false)
   end
 
@@ -433,10 +474,10 @@ class NArray(T)
         raise ArgumentError.new("Value shape #{value.dimensions} does not match slice shape #{result_shape}")
       end
       values = value.broadcast_to(result_shape).elements
-      values = values.dup if values.same?(@data)
-      each_selected_offset(axes) { |i, offset| @data[offset] = values[i] }
+      values = values.dup if values.same?(elements)
+      each_selected_offset(axes) { |i, offset| elements[offset] = values[i] }
     else
-      each_selected_offset(axes) { |_, offset| @data[offset] = value }
+      each_selected_offset(axes) { |_, offset| elements[offset] = value }
     end
     self
   end
@@ -451,7 +492,11 @@ class NArray(T)
     io << self.class.name << ".new("
     io << @shape.inspect
     io << ", "
-    io << @data.inspect
+    {% if T == Bool %}
+      elements.to_a.inspect(io)
+    {% else %}
+      elements.inspect(io)
+    {% end %}
     io << ")"
   end
 
@@ -487,11 +532,17 @@ class NArray(T)
 
     # For large arrays, only show a subset of the data
     if size <= 20
-      io << @data.inspect
+      {% if T == Bool %}
+        elements.to_a.inspect(io)
+      {% else %}
+        elements.inspect(io)
+      {% end %}
     else
       # Show first 10 and last 10 elements
-      first_elements = @data[0...10]
-      last_elements = @data[(size - 10)...size]
+      source = elements
+      last_start = size - 10
+      first_elements = ::Array(T).new(10) { |index| source.unsafe_fetch(index) }
+      last_elements = ::Array(T).new(10) { |index| source.unsafe_fetch(last_start + index) }
 
       io << "["
       first_elements.each_with_index do |elem, i|

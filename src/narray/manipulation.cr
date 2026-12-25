@@ -47,7 +47,7 @@ class NArray(T)
       strides[axis] = -strides[axis]
     end
     result = ::Array(T).new(size)
-    Layout.each_offset(@shape, strides) { |_, offset| result << @data[start + offset] }
+    Layout.each_offset(@shape, strides) { |_, offset| result << elements[start + offset] }
     NArray(T).from_storage(@shape.dup, result)
   end
 
@@ -173,7 +173,7 @@ class NArray(T)
     raise ArgumentError.new("Repeat count must be nonnegative") if count < 0
     if axis.nil?
       length = Layout.size([size, count])
-      return NArray(T).from_storage([length], ::Array(T).new(length) { |i| @data[i // count] })
+      return NArray(T).from_storage([length], ::Array(T).new(length) { |i| elements[i // count] })
     end
     axis = Layout.axis(axis, ndim)
     length = Layout.size([@shape[axis], count])
@@ -211,7 +211,7 @@ class NArray(T)
         flat, index = flat.divmod(target[axis])
         offset += (index % source[axis]) * strides[axis]
       end
-      @data[offset]
+      elements[offset]
     end
     NArray(T).from_storage(target, result)
   end

@@ -78,7 +78,7 @@ class NArray(T)
   # Broadcasts two arrays and applies a block to each pair of elements.
   def zip_map(other : NArray(U), & : T, U -> V) : NArray(V) forall U, V
     result_shape = zip_shape(other.dimensions, "combine")
-    zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
+    zip_values(other, result_shape, elements, other.elements) { |a, b| yield a, b }
   end
 
   private def zip_arithmetic(other : NArray(U), operation : String, & : T, U -> V) : NArray(V) forall U, V
@@ -91,9 +91,9 @@ class NArray(T)
             (U <= Int::Primitive || U <= Float || U == Complex) %}
       # Primitive arithmetic cannot resize the input buffers. Verify their
       # lengths once so the compiler can vectorize the arithmetic loops.
-      zip_values(other, result_shape, @data.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
+      zip_values(other, result_shape, elements.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
     {% else %}
-      zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
+      zip_values(other, result_shape, elements, other.elements) { |a, b| yield a, b }
     {% end %}
   end
 
@@ -108,42 +108,53 @@ class NArray(T)
     return NArray(V).from_storage(result_shape, [] of V) if count == 0
 
     if @shape == other.dimensions
-      result = ::Array(V).new(count) { |i| yield left[i], right[i] }
-      return NArray(V).from_storage(result_shape, result)
+      return NArray(V).build(result_shape, count) { |i| yield left[i], right[i] }
     end
 
     left_strides = Layout.broadcast_strides(@shape, result_shape)
     right_strides = Layout.broadcast_strides(other.dimensions, result_shape)
-    result = ::Array(V).build(count) do |buffer|
-      Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
-        output_row = buffer + start
-        left_row = Layout.row(left, a)
-        right_row = Layout.row(right, b)
-        if left_step == 0
-          item = left_row[0]
-          if right_step == 0
-            other_item = right_row[0]
-            length.times { |i| output_row[i] = yield item, other_item }
-          else
-            length.times { |i| output_row[i] = yield item, right_row[i] }
-          end
-        elsif right_step == 0
-          item = right_row[0]
-          length.times { |i| output_row[i] = yield left_row[i], item }
-        else
-          length.times { |i| output_row[i] = yield left_row[i], right_row[i] }
-        end
-      end
-      count
-    end
+    result = {% if V == Bool %}
+               PackedBits.build_stream(count) do |writer|
+                 Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |_, a, b, length, left_step, right_step|
+                   left_row = Layout.row(left, a)
+                   right_row = Layout.row(right, b)
+                   length.times do |index|
+                     writer.push(yield left_row[index * left_step], right_row[index * right_step])
+                   end
+                 end
+               end
+             {% else %}
+               ::Array(V).build(count) do |buffer|
+                 Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
+                   output_row = buffer + start
+                   left_row = Layout.row(left, a)
+                   right_row = Layout.row(right, b)
+                   if left_step == 0
+                     item = left_row[0]
+                     if right_step == 0
+                       other_item = right_row[0]
+                       length.times { |i| output_row[i] = yield item, other_item }
+                     else
+                       length.times { |i| output_row[i] = yield item, right_row[i] }
+                     end
+                   elsif right_step == 0
+                     item = right_row[0]
+                     length.times { |i| output_row[i] = yield left_row[i], item }
+                   else
+                     length.times { |i| output_row[i] = yield left_row[i], right_row[i] }
+                   end
+                 end
+                 count
+               end
+             {% end %}
     NArray(V).from_storage(result_shape, result)
   end
 
   private def update_each(& : T -> T) : self
     {% if T <= Float || T == Complex %}
-      @data.map! { |value| yield value }
+      elements.map! { |value| yield value }
     {% else %}
-      @data.replace(@data.map { |value| yield value })
+      elements.replace(elements.map { |value| yield value })
     {% end %}
     self
   end
@@ -151,14 +162,14 @@ class NArray(T)
   private def zip_update(other : NArray(T), operation : String, & : T, T -> T) : self
     {% if T <= Float || T == Complex %}
       if @shape == other.dimensions
-        @data.each_with_index { |value, i| @data[i] = yield value, other.elements[i] }
+        elements.each_with_index { |value, i| elements[i] = yield value, other.elements[i] }
         return self
       end
     {% end %}
 
     result = zip_arithmetic(other, operation) { |a, b| yield a, b }
     if @shape == result.dimensions
-      @data.replace(result.elements)
+      elements.replace(result.elements)
     else
       @shape = result.dimensions
       @data = result.elements

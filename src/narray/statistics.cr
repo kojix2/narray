@@ -1,10 +1,10 @@
 class NArray(T)
-  private struct ReductionGroup(T)
+  private struct ReductionGroup(T, S)
     include Indexable(T)
 
     getter size : Int32
 
-    def initialize(@data : ::Array(T), @start : Int32, @size : Int32,
+    def initialize(@data : S, @start : Int32, @size : Int32,
                    @stride : Int32, @offsets : ::Array(Int32)? = nil)
     end
 
@@ -20,23 +20,23 @@ class NArray(T)
   end
 
   def sum(*, nan : Bool = false)
-    sum_values(@data, nan)
+    sum_values(elements, nan)
   end
 
   def prod(*, nan : Bool = false) : T
-    prod_values(@data, nan)
+    prod_values(elements, nan)
   end
 
   def mean(*, nan : Bool = false)
-    mean_values(@data, nan)
+    mean_values(elements, nan)
   end
 
   def kahan_sum(*, nan : Bool = false)
-    kahan_sum_values(@data, nan)
+    kahan_sum_values(elements, nan)
   end
 
   def var(*, ddof : Int32 = 1, nan : Bool = false) : Float64
-    variance(@data, ddof, nan)
+    variance(elements, ddof, nan)
   end
 
   def stddev(*, ddof : Int32 = 1, nan : Bool = false) : Float64
@@ -49,15 +49,15 @@ class NArray(T)
   end
 
   def rms(*, nan : Bool = false) : Float64
-    rms_values(@data, nan)
+    rms_values(elements, nan)
   end
 
   def min(*, nan : Bool = false) : T
-    @data[extremum_index(@data, false, nan)]
+    elements[extremum_index(elements, false, nan)]
   end
 
   def max(*, nan : Bool = false) : T
-    @data[extremum_index(@data, true, nan)]
+    elements[extremum_index(elements, true, nan)]
   end
 
   def minmax(*, nan : Bool = false) : Tuple(T, T)
@@ -70,11 +70,11 @@ class NArray(T)
   end
 
   def argmin(*, nan : Bool = false) : Int32
-    extremum_index(@data, false, nan)
+    extremum_index(elements, false, nan)
   end
 
   def argmax(*, nan : Bool = false) : Int32
-    extremum_index(@data, true, nan)
+    extremum_index(elements, true, nan)
   end
 
   def min_index(*, nan : Bool = false) : Int32
@@ -86,11 +86,11 @@ class NArray(T)
   end
 
   def percentile(q : Number, *, nan : Bool = false) : Float64
-    percentile_values(@data, percentile_fraction(q), nan)
+    percentile_values(elements, percentile_fraction(q), nan)
   end
 
   def median(*, nan : Bool = false) : T
-    median_values(@data)
+    median_values(elements)
   end
 
   {% for method, expression in {
@@ -143,14 +143,14 @@ class NArray(T)
   end
 
   def sort(*, axis : Int32? = nil) : NArray(T)
-    return NArray(T).from_storage(@shape.dup, @data.sort { |a, b| compare_values(a, b) }) unless axis
+    return NArray(T).from_storage(@shape.dup, data.sort! { |a, b| compare_values(a, b) }) unless axis
     each_axis_group(axis, T) { |group| group.to_a.sort { |a, b| compare_values(a, b) } }
   end
 
   def sort_index(*, axis : Int32? = nil) : NArray(Int32)
     unless axis
       indices = (0...size).to_a
-      indices.sort! { |a, b| compare_values(@data[a], @data[b]) }
+      indices.sort! { |a, b| compare_values(elements[a], elements[b]) }
       return NArray(Int32).from_storage(@shape.dup, indices)
     end
     each_axis_group(axis, Int32) do |group|
@@ -329,7 +329,11 @@ class NArray(T)
     {% end %}
   end
 
-  private def reduce_axis(axis, keepdims : Bool, & : ReductionGroup(T) -> U) : NArray(U) forall U
+  private def reduce_axis(axis, keepdims : Bool, &)
+    reduce_axis_values(elements, axis, keepdims) { |group| yield group }
+  end
+
+  private def reduce_axis_values(source : S, axis, keepdims : Bool, & : ReductionGroup(T, S) -> U) : NArray(U) forall S, U
     axes = axis.is_a?(Int32) ? [axis] : axis.to_a
     axes = axes.map { |dim| Layout.axis(dim, ndim) }.uniq!.sort!
     outer_axes = (0...ndim).reject { |dim| axes.includes?(dim) }
@@ -349,24 +353,28 @@ class NArray(T)
         Layout.each_offset(inner_shape, axes.map { |dim| strides[dim] }) { |_, offset| offsets << offset }
       end
       Layout.each_offset(outer_shape, outer_axes.map { |dim| strides[dim] }) do |_, start|
-        output << yield ReductionGroup(T).new(@data, start, inner_size, inner_stride, offsets)
+        output << yield ReductionGroup(T, S).new(source, start, inner_size, inner_stride, offsets)
       end
     end
     NArray(U).from_storage(dimensions, output)
   end
 
-  private def each_axis_group(axis : Int32, type : U.class, & : ReductionGroup(T) -> ::Array(U)) : NArray(U) forall U
+  private def each_axis_group(axis : Int32, type : U.class, &) forall U
+    each_axis_group_values(elements, axis, type) { |group| yield group }
+  end
+
+  private def each_axis_group_values(source : S, axis : Int32, type : U.class, & : ReductionGroup(T, S) -> ::Array(U)) : NArray(U) forall S, U
     axis = Layout.axis(axis, ndim)
     length = @shape[axis]
     return NArray(U).from_storage(@shape.dup, [] of U) if empty?
     stride = @shape[(axis + 1)..].product
     width = length * stride
-    initial = {% if U == T %} @data.first {% else %} U.zero {% end %}
+    initial = {% if U == T %} elements.first {% else %} U.zero {% end %}
     output = ::Array(U).new(size, initial)
     (size // width).times do |block|
       stride.times do |i|
         start = block * width + i
-        group = yield ReductionGroup(T).new(@data, start, length, stride)
+        group = yield ReductionGroup(T, S).new(source, start, length, stride)
         group.each_with_index { |value, j| output[start + j * stride] = value }
       end
     end
@@ -375,7 +383,7 @@ class NArray(T)
 
   private def cumulative(axis : Int32?, initial : T, nan : Bool, &) : NArray(T)
     if axis.nil?
-      result = cumulative_values(@data, initial, nan) { |acc, value| yield acc, value }
+      result = cumulative_values(elements, initial, nan) { |acc, value| yield acc, value }
       return NArray(T).from_storage(@shape.dup, result)
     end
     each_axis_group(axis, T) do |group|

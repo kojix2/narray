@@ -43,7 +43,12 @@ class NArray(T)
 
   def self.full(shape : ::Array(Int32), value : T)
     dimensions = shape.dup
-    from_storage(dimensions, ::Array(T).new(Layout.size(dimensions), value))
+    count = Layout.size(dimensions)
+    {% if T == Bool %}
+      from_storage(dimensions, PackedBits.new(count, value))
+    {% else %}
+      from_storage(dimensions, ::Array(T).new(count, value))
+    {% end %}
   end
 
   def self.eye(rows : Int32, cols : Int32 = rows, k : Int32 = 0)
@@ -186,16 +191,16 @@ class NArray(T)
   end
 
   def empty?
-    @data.empty?
+    elements.empty?
   end
 
   def copy : NArray(T)
-    NArray(T).from_storage(@shape.dup, @data.dup)
+    NArray(T).from_storage(@shape.dup, elements.dup)
   end
 
   # Shares the contiguous storage with this array.
   def view : NArray(T)
-    NArray(T).from_storage(@shape.dup, @data)
+    NArray(T).from_storage(@shape.dup, elements)
   end
 
   def dup : NArray(T)
@@ -219,12 +224,12 @@ class NArray(T)
   end
 
   def fill(value : T | Number | Complex | Bool) : self
-    @data.fill(self.class.convert(value))
+    elements.fill(self.class.convert(value))
     self
   end
 
   def store(other : NArray(T)) : self
-    @data.replace(other.broadcast_to(@shape).elements) unless same?(other)
+    elements.replace(other.broadcast_to(@shape).elements) unless same?(other)
     self
   end
 
@@ -233,7 +238,7 @@ class NArray(T)
   end
 
   def seq(start : Number = 0, step : Number = 1) : self
-    size.times { |i| @data[i] = self.class.convert(start + step * i) }
+    size.times { |i| elements[i] = self.class.convert(start + step * i) }
     self
   end
 
@@ -242,7 +247,7 @@ class NArray(T)
   end
 
   def logseq(start : Number = 0, step : Number = 1, base : Number = 10) : self
-    size.times { |i| @data[i] = self.class.convert(base ** (start + step * i)) }
+    size.times { |i| elements[i] = self.class.convert(base ** (start + step * i)) }
     self
   end
 
@@ -261,14 +266,14 @@ class NArray(T)
       raise ArgumentError.new("Invalid random range") if !low.finite? || !high.finite? || high < low
       width = high - low
       {% if T == Complex %}
-        size.times { |i| @data[i] = Complex.new(low + width * random.rand, low + width * random.rand) }
+        size.times { |i| elements[i] = Complex.new(low + width * random.rand, low + width * random.rand) }
       {% else %}
-        size.times { |i| @data[i] = T.new(low + width * random.rand) }
+        size.times { |i| elements[i] = T.new(low + width * random.rand) }
       {% end %}
     {% elsif T <= Int %}
-      size.times { |i| @data[i] = T.new(random.rand(range)) }
+      size.times { |i| elements[i] = T.new(random.rand(range)) }
     {% else %}
-      size.times { |i| @data[i] = random.rand(2) == 1 }
+      size.times { |i| elements[i] = random.rand(2) == 1 }
     {% end %}
     self
   end
@@ -290,13 +295,13 @@ class NArray(T)
       real = stddev * radius * ::Math.cos(angle)
       imag = stddev * radius * ::Math.sin(angle)
       {% if T == Complex %}
-        @data[i] = Complex.new(mean + real, imag)
+        elements[i] = Complex.new(mean + real, imag)
         i += 1
       {% else %}
-        @data[i] = self.class.convert(mean + real)
+        elements[i] = self.class.convert(mean + real)
         i += 1
         if i < size
-          @data[i] = self.class.convert(mean + imag)
+          elements[i] = self.class.convert(mean + imag)
           i += 1
         end
       {% end %}
@@ -316,26 +321,30 @@ class NArray(T)
     stride = rows * cols
     (size // stride).times do |matrix|
       offset = matrix * stride + row * cols + col
-      width.times { |i| @data[offset + i * (cols + 1)] = value }
+      width.times { |i| elements[offset + i * (cols + 1)] = value }
     end
     self
   end
 
   def extract : T
     raise ArgumentError.new("Expected a scalar array") unless ndim == 0
-    @data.first
+    elements.first
   end
 
   def each(& : T ->) : Nil
-    @data.each { |value| yield value }
+    elements.each { |value| yield value }
   end
 
   def map(& : T -> U) : NArray(U) forall U
-    NArray(U).from_storage(@shape.dup, @data.map { |value| yield value })
+    source = elements
+    count = source.size
+    NArray(U).build(@shape.dup, count) { |index| yield source.unsafe_fetch(index) }
   end
 
   def map_with_index(& : T, Int32 -> U) : NArray(U) forall U
-    NArray(U).from_storage(@shape.dup, @data.map_with_index { |value, i| yield value, i })
+    source = elements
+    count = source.size
+    NArray(U).build(@shape.dup, count) { |index| yield source.unsafe_fetch(index), index }
   end
 
   # Like Array#to_a, returns a flat array in iteration order.
@@ -368,6 +377,6 @@ class NArray(T)
 
   private def nested_array(type : T.class, axis : Int32, offset : Int32) : T
     raise ArgumentError.new("Requested nesting does not match the array rank") unless axis == ndim
-    @data[offset]
+    elements[offset]
   end
 end

@@ -6,6 +6,14 @@ class NArray(T)
 
   {% for op in %w[& | ^ << >>] %}
     def {{ op.id }}(other : NArray(U)) forall U
+      {% if op == "&" || op == "|" || op == "^" %}
+        \{% if T == Bool && U == Bool %}
+          if @shape == other.dimensions
+            result = elements.combine(other.elements) { |left, right| left {{ op.id }} right }
+            return NArray(Bool).from_storage(@shape.dup, result)
+          end
+        \{% end %}
+      {% end %}
       zip_map(other) { |a, b| a {{ op.id }} b }
     end
 
@@ -36,7 +44,7 @@ class NArray(T)
 
   def ~
     {% if T == Bool %}
-      map { |value| !value }
+      NArray(Bool).from_storage(@shape.dup, elements.invert)
     {% else %}
       map { |value| ~value }
     {% end %}
@@ -203,11 +211,11 @@ class NArray(T)
   end
 
   def real=(value : Number)
-    @data.map! { |element| Complex.new(value, element.imag) }
+    elements.map! { |element| Complex.new(value, element.imag) }
   end
 
   def imag=(value : Number)
-    @data.map! { |element| Complex.new(element.real, value) }
+    elements.map! { |element| Complex.new(element.real, value) }
   end
 
   def real=(value : NArray(Float64))

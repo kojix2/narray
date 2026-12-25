@@ -40,19 +40,19 @@ class NArray(T)
     end
 
     # Keep bounds checks for operations that call user-supplied blocks.
-    def self.row(data : ::Array(T), start : Int32) forall T
-      ArrayRow(T).new(data, start)
+    def self.row(data, start : Int32)
+      IndexedRow(typeof(data)).new(data, start)
     end
 
-    private struct ArrayRow(T)
-      def initialize(@data : ::Array(T), @start : Int32)
+    private struct IndexedRow(S)
+      def initialize(@data : S, @start : Int32)
       end
 
-      def [](column : Int32) : T
+      def [](column : Int32)
         @data[@start + column]
       end
 
-      def []=(column : Int32, value : T)
+      def []=(column : Int32, value)
         @data[@start + column] = value
       end
     end

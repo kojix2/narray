@@ -29,7 +29,7 @@ class NArray(T)
   #
   # See also: `NArray#reshape!`.
   def reshape(new_shape : ::Array(Int32)) : NArray(T)
-    NArray(T).from_storage(Layout.reshape(new_shape, size), @data.dup)
+    NArray(T).from_storage(Layout.reshape(new_shape, size), elements.dup)
   end
 
   # Reshapes the array to the new shape in-place.
@@ -103,17 +103,26 @@ class NArray(T)
     result_shape = axes.map { |axis| @shape[axis] }
     return NArray(T).from_storage(result_shape, [] of T) if empty?
 
-    input = @data.to_unsafe
+    source = elements
     strides = Layout.strides(@shape)
-    result = ::Array(T).build(size) do |output|
-      if axes.last == ndim - 1
-        copy_transpose_runs(input, output, axes, result_shape, strides)
-      else
-        copy_transpose_planes(input, output, axes, result_shape, strides)
+    {% if T == Bool %}
+      steps = axes.map { |axis| strides[axis] }
+      bits = PackedBits.build_stream(size) do |writer|
+        Layout.each_offset(result_shape, steps) { |_, offset| writer.push(source.unsafe_fetch(offset)) }
       end
-      size
-    end
-    NArray(T).from_storage(result_shape, result)
+      return NArray(T).from_storage(result_shape, bits)
+    {% else %}
+      input = source.to_unsafe
+      result = ::Array(T).build(size) do |output|
+        if axes.last == ndim - 1
+          copy_transpose_runs(input, output, axes, result_shape, strides)
+        else
+          copy_transpose_planes(input, output, axes, result_shape, strides)
+        end
+        size
+      end
+      NArray(T).from_storage(result_shape, result)
+    {% end %}
   end
 
   private def copy_transpose_runs(input, output, axes, result_shape, input_strides)
@@ -231,21 +240,31 @@ class NArray(T)
       raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
     end
 
-    # Count the number of true values in the mask
-    true_count = mask.elements.count { |v| v }
-
-    # Create a new array to hold the masked values
-    new_data = ::Array(T).new(true_count)
-
-    # Copy the values where the mask is true
-    size.times do |i|
-      if mask.elements[i]
-        new_data << @data[i]
-      end
-    end
-
-    # Return a new 1D array with the masked values
-    NArray(T).from_storage([true_count], new_data)
+    bits = mask.elements
+    count = bits.count(true)
+    source = elements
+    result = {% if T == Bool %}
+               PackedBits.build_stream(count) do |writer|
+                 bits.each_true_run do |start, length|
+                   length.times { |index| writer.push(source.unsafe_fetch(start + index)) }
+                 end
+               end
+             {% else %}
+               input = source.to_unsafe
+               ::Array(T).build(count) do |output|
+                 offset = 0
+                 bits.each_true_run do |start, length|
+                   if length == 1
+                     output[offset] = input[start]
+                   else
+                     (output + offset).copy_from(input + start, length)
+                   end
+                   offset += length
+                 end
+                 count
+               end
+             {% end %}
+    NArray(T).from_storage([count], result)
   end
 
   # Returns a new array containing only the elements that satisfy the given condition.
@@ -263,11 +282,7 @@ class NArray(T)
   # See also: `NArray#mask(mask)`, `NArray#mask_set`.
   def mask(&block : T -> Bool) : NArray(T)
     # Create a boolean mask based on the block
-    mask_data = ::Array(Bool).new(size)
-    @data.each do |value|
-      mask_data << block.call(value)
-    end
-    mask_array = NArray(Bool).from_storage(@shape.dup, mask_data)
+    mask_array = map { |element| block.call(element) }
 
     # Use the mask method to get the result
     mask(mask_array)
@@ -294,11 +309,9 @@ class NArray(T)
       raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
     end
 
-    # Update the values where the mask is true
-    size.times do |i|
-      if mask.elements[i]
-        @data[i] = value
-      end
+    target = elements
+    mask.elements.each_true_run do |start, length|
+      length.times { |index| target[start + index] = value }
     end
 
     self
@@ -328,19 +341,20 @@ class NArray(T)
       raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
     end
 
-    # Count the number of true values in the mask
-    true_count = mask.elements.count { |v| v }
+    bits = mask.elements
+    true_count = bits.count(true)
 
     # Validate that the values array has the correct number of elements
     if values.size != true_count
       raise ArgumentError.new("Values array size (#{values.size}) does not match the number of true values in the mask (#{true_count})")
     end
 
-    # Update the values where the mask is true
+    target = elements
+    source = values.elements
     value_index = 0
-    size.times do |i|
-      if mask.elements[i]
-        @data[i] = values.elements[value_index]
+    bits.each_true_run do |start, length|
+      length.times do |index|
+        target[start + index] = source[value_index]
         value_index += 1
       end
     end
@@ -362,11 +376,7 @@ class NArray(T)
   # See also: `NArray#mask`, `NArray#mask_set(mask, value)`.
   def mask_set(value : T, &block : T -> Bool) : self
     # Create a boolean mask based on the block
-    mask_data = ::Array(Bool).new(size)
-    @data.each do |val|
-      mask_data << block.call(val)
-    end
-    mask_array = NArray(Bool).from_storage(@shape.dup, mask_data)
+    mask_array = map { |element| block.call(element) }
 
     # Use the mask_set method to update the values
     mask_set(mask_array, value)
@@ -708,9 +718,9 @@ class NArray(T)
     return false unless ndim == 0
 
     {% if !T.union? && (T <= Number || T == Complex || T == Bool) %}
-      @data[0] == self.class.convert(other)
+      elements[0] == self.class.convert(other)
     {% else %}
-      @data[0] == other
+      elements[0] == other
     {% end %}
   end
 
