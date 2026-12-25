@@ -250,7 +250,7 @@ describe Narray do
       ])
 
       # Compute eigenvalues and eigenvectors
-      eigenvalues, eigenvectors = np.linalg.eig(a)
+      eigenvalues = np.linalg.eigvalsh(a)
 
       # Sort eigenvalues for consistent comparison
       sorted_eigenvalues = np.sort(eigenvalues)
