@@ -326,6 +326,16 @@ describe Narray do
       result.data.should eq([1, 2])
     end
 
+    it "copies contiguous runs of multiple trailing axes into independent storage" do
+      source = Narray::Array(Int32).new(2, 3, 2, 4).seq.map(&.to_s)
+      result = source.slice(true, 1..2, true, true)
+
+      result.shape.should eq([2, 2, 2, 4])
+      result.data.should eq(((8..23).to_a + (32..47).to_a).map(&.to_s))
+      result[0] = "changed"
+      source[8].should eq("8")
+    end
+
     it "supports negative indices" do
       arr = Narray.array([3, 4], (1..12).to_a)
 

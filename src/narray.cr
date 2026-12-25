@@ -368,9 +368,43 @@ module Narray
 
     protected def select_slice(indices, keep_dims : Bool) : Array(T)
       axes, result_shape = selection(indices, keep_dims)
-      result = ::Array(T).new(Layout.size(result_shape))
-      each_selected_offset(axes) { |_, offset| result << data[offset] }
+      count = Layout.size(result_shape)
+      return Array(T).new(result_shape, [] of T) if count == 0
+
+      result = if axes.all?(Range)
+                 copy_selected_ranges(axes, count)
+               else
+                 values = ::Array(T).new(count)
+                 each_selected_offset(axes) { |_, offset| values << data[offset] }
+                 values
+               end
       Array(T).new(result_shape, result)
+    end
+
+    private def copy_selected_ranges(axes, count : Int32) : ::Array(T)
+      ranges = axes.map(&.as(Range(Int32, Int32)))
+      lengths = ranges.map(&.size)
+      strides = Layout.strides(shape)
+      start = ranges.each_with_index.sum { |range, dim| range.begin * strides[dim] }
+
+      # Complete trailing axes join the first partial axis into one
+      # contiguous run. The remaining axes select the start of each run.
+      width = 1
+      outer_rank = ndim
+      while outer_rank > 0
+        outer_rank -= 1
+        length = lengths[outer_rank]
+        width *= length
+        break if length != shape[outer_rank]
+      end
+
+      input = data.to_unsafe.to_slice(size)
+      ::Array(T).build(count) do |output|
+        Layout.each_offset(lengths.first(outer_rank), strides.first(outer_rank)) do |row, offset|
+          input[start + offset, width].copy_to(output + row * width, width)
+        end
+        count
+      end
     end
 
     protected def assign_slice(indices, value : Array(T) | T, keep_dims : Bool) : self
