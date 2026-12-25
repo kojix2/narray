@@ -29,6 +29,36 @@ A multi-dimensional numerical array library for Crystal language. Inspired by Nu
 
 ## Usage
 
+### Numo-style API
+
+Use `Narray::Array(T)` with a Crystal element type. The aliases `SFloat`, `DFloat`, `DComplex`, and `Bit` use `Float32`, `Float64`, `Complex`, and `Bool`, respectively.
+
+```crystal
+require "narray"
+
+a = Narray::DFloat[[1, 2, 3], [4, 5, 6]]
+b = Narray::Array(Int32).new(2, 3).seq
+a[1, true].to_a                        # => [4.0, 5.0, 6.0]
+a.slice(1, true).shape                 # => [1, 3]
+a.sum(axis: -1).to_a                   # => [6.0, 15.0]
+a.mean(axis: 0, keepdims: true).shape  # => [1, 3]
+a.dot(a.transpose).to_a                # => [14.0, 32.0, 32.0, 77.0]
+a[a.gt(3.0)].to_a                      # => [4.0, 5.0, 6.0]
+```
+
+The API includes typed creation and casts, indexed and mask assignment, shape manipulation (`repeat`, `tile`, `split`, `diff`), axis reductions and sorting, triangular and diagonal operations, covariance, and element-wise functions in `Narray::NMath`. Reductions without an axis return a scalar. Passing an axis returns an NArray, including a rank-zero array when all dimensions are reduced. Use `extract` to read a rank-zero array, such as the result of a vector dot product. `std` uses population standard deviation, while `stddev` and `var` default to sample statistics.
+
+Crystal conventions and storage choices affect a few APIs.
+
+- `to_a` returns a flat Crystal array. Pass the desired nested type, such as `Array(Array(Float64))`, to reconstruct nested arrays.
+- `a[[row, col]]` keeps the coordinate form. Use `a[row, col]` for the same lookup or `a.take(indices, axis: ...)` to gather indices along an axis.
+- `view` shares contiguous storage. Slicing, reshape, diagonal extraction, and transpose return contiguous copies. Use bracket assignment, `fill`, or explicit mutation methods such as `add!` and `reshape!` to update an array.
+- `==` produces an element-wise mask. Use `same_values?` to compare shape and data as a single boolean.
+- Binary I/O uses `Bytes` and an explicit `IO::ByteFormat`. A `Bit` stores one Crystal `Bool` per element. Complex arrays use Crystal's double-precision `Complex`.
+- Pass a seeded Crystal `Random` to `rand` or `rand_norm` for repeatable sampling.
+
+The API follows the corresponding numerical operations in [numo-narray-alt](https://github.com/yoshoku/numo-narray-alt). Crystal's generic types, contiguous storage, explicit mutation, and byte formats serve the roles of Ruby-specific type dispatch, strided views, in-place flags, and binary state.
+
 ### Creating Arrays
 
 ```crystal
@@ -62,7 +92,7 @@ puts arr[[1, 2]]                        # 6
 
 # Slicing arrays
 sub_arr = arr.slice([0..1, 1..2])       # Slice with range indices
-row = arr.slice([0, true])              # Select entire row (true selects all elements)
+row = arr.slice([0, true])              # Select entire row with its axis retained
 col = arr.slice([true, 1])              # Select entire column
 last_row = arr.slice([-1, true])        # Select last row (negative indices count from the end)
 sub_matrix = arr.slice([-2..-1, 0..1])  # Select last two rows and first two columns
@@ -71,9 +101,9 @@ sub_matrix = arr.slice([-2..-1, 0..1])  # Select last two rows and first two col
 new_data = Narray.array([2, 2], [100, 200, 300, 400])
 arr.slice_set([0..1, 0..1], new_data)   # Replace top-left 2x2 submatrix
 arr[[0..1, 0..1]] = new_data            # Same operation using bracket notation
-row_data = Narray.array([1, 4], [100, 200, 300, 400])
+row_data = Narray.array([1, 3], [100, 200, 300])
 arr.slice_set([0, true], row_data)      # Replace entire first row
-col_data = Narray.array([3, 1], [500, 600, 700])
+col_data = Narray.array([2, 1], [500, 600])
 arr.slice_set([true, 1], col_data)      # Replace entire second column
 arr.slice_set([-1, true], row_data)     # Replace last row (negative index)
 single_element = Narray.array([1, 1], [999])
@@ -155,13 +185,13 @@ broadcast_mask = c.gt(d)          # 2D boolean array with broadcasting
 ### Broadcasting Operations
 
 ```crystal
-row = Narray.array([1, 3], [1, 2, 3])   # 1D array with shape [3]
+row = Narray.array([1, 3], [1, 2, 3])   # Row with shape [1, 3]
 column = Narray.array([3, 1], [1, 2, 3]) # 2D array with shape [3, 1]
 result = row + column                   # Broadcasting: result has shape [3, 3]
 
 # You can also broadcast in-place operations
 a = Narray.array([2, 2], [1, 2, 3, 4])
-b = Narray.array([1, 2], [10, 20])      # 1D array with shape [2]
+b = Narray.array([1, 2], [10, 20])      # Row with shape [1, 2]
 a.add!(b)                               # Broadcasting: a becomes [[11, 22], [13, 24]]
 
 # Matrix operations
@@ -213,7 +243,6 @@ This library is being developed incrementally:
    - ✅ Comparison operators for creating masks
 7. 🔄 Implementation of advanced features
    - Fourier transforms
-   - Random number generation
    - Interpolation, extrapolation
 
 ## Verification
