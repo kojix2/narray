@@ -1,6 +1,55 @@
 require "../spec_helper"
 
 describe Narray do
+  describe "scalar arithmetic promotion" do
+    it "uses floating-point scalars as typed operands for integer arrays" do
+      a = Narray::Array(Int32)[-3, 1, 2].reshape(1, 3)
+      scalar = Narray::DFloat.cast(0.5)
+
+      sum = a + 0.5
+      sum.should be_a(Narray::DFloat)
+      sum.shape.should eq([1, 3])
+      sum.data.should eq([-2.5, 1.5, 2.5])
+      sum.data.should eq((a + scalar).data)
+      (a - 0.5).data.should eq([-3.5, 0.5, 1.5])
+      (a * 0.5).data.should eq([-1.5, 0.5, 1.0])
+      (a / 0.5).data.should eq([-6.0, 2.0, 4.0])
+      (a / 2).data.should eq([-1, 0, 1])
+    end
+
+    it "applies the same promotion to remainder and divmod" do
+      a = Narray::Array(Int32)[1, 2]
+      scalar = Narray::DFloat.cast(0.75)
+      quotient, remainder = a.divmod(0.75)
+
+      (a % 0.75).data.should eq([0.25, 0.5])
+      (a % 0.75).data.should eq((a % scalar).data)
+      quotient.data.should eq([1.0 / 0.75, 2.0 / 0.75])
+      remainder.data.should eq([0.25, 0.5])
+    end
+
+    it "supports complex scalars and preserves the shape of an empty result" do
+      a = Narray::Array(Int32)[1, 2]
+      result = a + Complex.new(0.5, 2)
+      result.data.should eq([Complex.new(1.5, 2), Complex.new(2.5, 2)])
+
+      empty = Narray::Array(Int32).zeros(0, 2) + 0.5_f32
+      empty.should be_a(Narray::SFloat)
+      empty.shape.should eq([0, 2])
+      empty.data.should be_empty
+    end
+
+    it "rejects fractional scalars for in-place integer arithmetic before mutating" do
+      a = Narray::Array(Int32)[1, 2]
+      expect_raises(ArgumentError, /integer/) { a.add!(0.5) }
+      expect_raises(ArgumentError, /integer/) { a.multiply!(0.5) }
+      a.data.should eq([1, 2])
+
+      a.add!(2.0).should be(a)
+      a.data.should eq([3, 4])
+    end
+  end
+
   describe "Array#+" do
     it "adds two arrays element-wise" do
       a = Narray.array([2, 2], [1, 2, 3, 4])

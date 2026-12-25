@@ -20,8 +20,7 @@ module Narray
     end
 
     def %(other : Number)
-      divisor = self.class.convert(other)
-      map { |a| remainder(a, divisor) }
+      map { |a| remainder(a, other) }
     end
 
     private def remainder(a : Int, b : Int)
@@ -285,7 +284,7 @@ module Narray
     end
 
     def divmod(other : Number)
-      divmod(self.class.cast(other))
+      {self / other, self % other}
     end
 
     def poly(*coefficients : Number | Complex)

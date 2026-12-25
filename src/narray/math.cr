@@ -5,6 +5,7 @@ require "./math/exponential"
 module Narray
   class Array(T)
     # Element-wise arithmetic. Array operands use trailing-dimension broadcasting.
+    # Scalar operands follow the same Crystal numeric rules as array elements.
     {% for op, mutation in {"+": "add!", "-": "subtract!", "*": "multiply!", "/": "divide!"} %}
       def {{ op.id }}(other : Array(U)) forall U
         {% if op == "/" %}
@@ -16,11 +17,9 @@ module Narray
 
       def {{ op.id }}(scalar : Number | Complex)
         {% if op == "/" %}
-          value = self.class.convert(scalar)
-          map { |a| quotient(a, value) }
+          map { |a| quotient(a, scalar) }
         {% else %}
-          value = self.class.convert(scalar)
-          map { |a| a {{ op.id }} value }
+          map { |a| a {{ op.id }} scalar }
         {% end %}
       end
 
@@ -32,8 +31,10 @@ module Narray
         {% end %}
       end
 
+      # Updates the receiver using its element type. Integer arrays require a
+      # scalar that can be represented by that type without losing its fraction.
       def {{ mutation.id }}(scalar : Number | Complex) : self
-        value = self.class.convert(scalar)
+        value = in_place_operand(scalar)
         update_each do |a|
           {% if op == "/" %}
             quotient(a, value)
@@ -43,6 +44,24 @@ module Narray
         end
       end
     {% end %}
+
+    private def in_place_operand(scalar : Number) : T
+      value = self.class.convert(scalar)
+      {% if T <= Int %}
+        unless value == scalar
+          raise ArgumentError.new("In-place integer arithmetic requires a whole-number scalar representable as #{T}")
+        end
+      {% end %}
+      value
+    end
+
+    private def in_place_operand(scalar : Complex) : T
+      {% if T == Complex %}
+        scalar
+      {% else %}
+        in_place_operand(scalar.to_f64)
+      {% end %}
+    end
 
     private def quotient(a : Int, b : Int)
       a.tdiv(b)
