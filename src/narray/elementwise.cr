@@ -1,9 +1,9 @@
-lib LibM
-  fun fmod_f32 = fmodf(x : Float32, y : Float32) : Float32
-  fun fmod_f64 = fmod(x : Float64, y : Float64) : Float64
-end
-
 class NArray(T)
+  private lib LibM
+    fun fmod_f32 = fmodf(x : Float32, y : Float32) : Float32
+    fun fmod_f64 = fmod(x : Float64, y : Float64) : Float64
+  end
+
   {% for op in %w[& | ^ << >>] %}
     def {{ op.id }}(other : NArray(U)) forall U
       zip_map(other) { |a, b| a {{ op.id }} b }

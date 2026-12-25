@@ -50,6 +50,28 @@ describe NArray do
     end
   end
 
+  describe "#%" do
+    it "preserves Float32 remainders and the sign of zero" do
+      result = NArray(Float32)[-3.5_f32, -4.0_f32] % 2.0_f32
+
+      result.should be_a(NArray(Float32))
+      result.data.should eq([-1.5_f32, 0.0_f32])
+      result[1].sign_bit.should eq(-1)
+    end
+
+    it "preserves Float64 remainders for large and nonfinite operands" do
+      values = NArray(Float64)[1e30, 3.5, 3.5, Float64::INFINITY, Float64::NAN]
+      divisors = NArray(Float64)[3.0, Float64::INFINITY, 0.0, 2.0, 2.0]
+      result = values % divisors
+
+      result[0].should eq(1.0)
+      result[1].should eq(3.5)
+      result[2].nan?.should be_true
+      result[3].nan?.should be_true
+      result[4].nan?.should be_true
+    end
+  end
+
   describe "Array#+" do
     it "adds two arrays element-wise" do
       a = NArray.new([2, 2], [1, 2, 3, 4])
