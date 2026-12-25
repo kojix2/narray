@@ -13,6 +13,9 @@ class NArray(T)
       clear_padding if value
     end
 
+    def initialize(@size : Int32, @words : Slice(UInt32))
+    end
+
     def self.build(size : Int32, & : Int32 -> Bool) : self
       bits = new(size)
       words = bits.words
@@ -121,11 +124,18 @@ class NArray(T)
     end
 
     def combine(other : PackedBits, & : UInt32, UInt32 -> UInt32) : self
-      result = self.class.new(size)
-      @words.each_with_index do |word, index|
-        result.words.unsafe_put(index, yield(word, other.words.unsafe_fetch(index)))
+      raise ArgumentError.new("Packed bit sizes do not match") unless size == other.size
+      count = @words.size
+      return self.class.new(0, Slice(UInt32).empty) if count == 0
+
+      left = @words.to_unsafe
+      right = other.words.to_unsafe
+      # Every word is overwritten, and AND, OR, and XOR preserve zero padding.
+      output = GC.malloc_atomic(count * sizeof(UInt32)).as(UInt32*)
+      count.times do |index|
+        output[index] = yield(left[index], right[index])
       end
-      result
+      self.class.new(size, output.to_slice(count))
     end
 
     def invert : self

@@ -32,6 +32,29 @@ describe "NArray(Bool)" do
     packed.should_not eq(nullable)
   end
 
+  it "combines distinct packed masks across full and partial words" do
+    shape = [3, 97]
+    size = 291
+    left = NArray(Bool).new(shape, Array(Bool).new(size, &.even?))
+    right = NArray(Bool).new(shape, Array(Bool).new(size) { |i| i % 3 != 1 })
+    results = {left & right, left | right, left ^ right}
+    expected = left.data.zip(right.data)
+    results[0].data.should eq(expected.map { |a, b| a & b })
+    results[1].data.should eq(expected.map { |a, b| a | b })
+    results[2].data.should eq(expected.map { |a, b| a ^ b })
+
+    results.each do |result|
+      result.shape.should eq(shape)
+      result.count_true.should eq(result.data.count(true))
+    end
+    results[0][32] = false
+    left[32].should be_true
+    right[32].should be_true
+
+    row = NArray(Bool).new([1, 97], right.data.first(97))
+    (left & row).data.should eq(Array(Bool).new(size) { |i| left[i] & row[i % 97] })
+  end
+
   it "builds scalar, same-shape, and broadcast comparison results in row-major order" do
     values = Array(Int32).new(57) { |index| index % 19 - index // 19 }
     numbers = NArray(Int32).new([3, 19], values)
