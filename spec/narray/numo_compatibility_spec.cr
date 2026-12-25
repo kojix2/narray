@@ -140,6 +140,31 @@ describe "Numo-style NArray operations" do
     a.bincount(Narray::DFloat[1, 2, 3])[1, 5].should eq(2.0)
   end
 
+  it "contracts vectors and batches and builds diagonal matrices" do
+    a = Narray::Array(Int32)[[1, 2, 3], [4, 5, 6]]
+    b = Narray::Array(Int32)[1, 2, 3]
+    a.dot(b).data.should eq([14, 32])
+    b.dot(b).extract.should eq(14)
+    a.dot(b.reshape(3, 1).to_f).data.should eq([14.0, 32.0])
+    a.expand_dims(0).dot(a.transpose).data.should eq([14, 32, 32, 77])
+    a.dot(a.transpose.expand_dims(0)).shape.should eq([1, 2, 2])
+    Narray::DFloat.zeros(2, 0).dot(Narray::DFloat.zeros(0, 3)).data.should eq([0.0] * 6)
+    a.inner(a).data.should eq([14, 77])
+    b.outer(b).data.should eq([1, 2, 3, 2, 4, 6, 3, 6, 9])
+    b.kron(Narray::Array(Int32)[5, 6]).data.should eq([5, 6, 10, 12, 15, 18])
+    a.diagonal(1).data.should eq([2, 6])
+    b.diag(-1).diagonal(-1).data.should eq(b.data)
+    a.trace.extract.should eq(6)
+    a.tril.data.should eq([1, 0, 0, 4, 5, 0])
+    a.triu.data.should eq([1, 2, 3, 0, 5, 6])
+    a.diag_indices(1).data.should eq([1, 5])
+    a.triu_indices(1).data.should eq([1, 2, 5])
+    a.tril_indices(-1).data.should eq([3])
+    a.cov.data.should eq([1.0, 1.0, 1.0, 1.0])
+    a.cov(fweights: Narray::Array(Int32)[1, 1, 1]).data.should eq(a.cov.data)
+    a.cov(aweights: Narray::DFloat[1, 1, 1]).data.should eq(a.cov.data)
+  end
+
   it "applies numerical and boolean operations across broadcast shapes" do
     a = Narray::DFloat[1, 2, 3]
     a.pow(2).data.should eq([1.0, 4.0, 9.0])
