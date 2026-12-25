@@ -314,14 +314,37 @@ describe Narray do
         # Calculate λ * v
         lv = v * lambda
 
-        # Check that ||A*v - λ*v|| is relatively small
-        # Note: Our implementation might not be perfectly accurate for larger matrices
+        # Check the residual of the eigenpair.
         diff_norm = 0.0
         3.times do |j|
           diff = av[[j, 0]] - lv[[j, 0]]
           diff_norm += diff * diff
         end
-        Math.sqrt(diff_norm).should be_close(0.0, 2.0) # Use an even larger tolerance for NumPy compatibility
+        Math.sqrt(diff_norm).should be_close(0.0, 1e-10)
+      end
+    end
+
+    it "keeps diagonal eigenvalues paired with their eigenvectors" do
+      a = Narray::DFloat[[1, 0], [0, 5]]
+      values, vectors = Narray.eig(a)
+
+      values.data.should eq([5.0, 1.0])
+      a.dot(vectors).data.should eq((vectors * values).data)
+    end
+
+    it "computes eigenpairs from the input for symmetric matrices with repeated eigenvalues" do
+      matrices = [
+        {Narray::DFloat[[4, 1, 1], [1, 4, 1], [1, 1, 4]], [3.0, 3.0, 6.0]},
+        {Narray::DFloat[[4, 1, 0, 0], [1, 4, 0, 0], [0, 0, 2, -1], [0, 0, -1, 2]], [1.0, 3.0, 3.0, 5.0]},
+      ]
+
+      matrices.each do |(matrix, expected)|
+        values, vectors = Narray.eig(matrix)
+        values.data.each_with_index do |value, i|
+          value.should be_close(expected[i], 1e-10)
+        end
+        (matrix.dot(vectors) - vectors * values).abs.max.should be_close(0.0, 1e-10)
+        (vectors.transpose.dot(vectors) - Narray::DFloat.eye(expected.size)).abs.max.should be_close(0.0, 1e-10)
       end
     end
 

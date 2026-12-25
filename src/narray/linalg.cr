@@ -315,12 +315,11 @@ module Narray
   # # Eigenvectors are orthogonal and normalized
   # ```
   #
-  # Raises `ArgumentError` if the matrix is not 2-dimensional, not square, or not symmetric.
-  # Raises `ArgumentError` if the matrix has complex eigenvalues (not supported).
+  # Matrices larger than 2×2 must be real symmetric. Eigenvectors are returned as columns.
+  # Raises `ArgumentError` for invalid shapes or unsupported eigenvalues.
   #
   # See also: `Narray.eigen`.
   def self.eig(a : Array(T)) : Tuple(Array(Float64), Array(Float64)) forall T
-    # Check if the matrix is square
     if a.ndim != 2
       raise ArgumentError.new("Matrix must be 2-dimensional for eigenvalue calculation")
     end
@@ -330,273 +329,116 @@ module Narray
       raise ArgumentError.new("Matrix must be square for eigenvalue calculation")
     end
 
-    # Special case for 1x1 matrix
-    if rows == 1
-      eigenvalue = a[[0, 0]].to_f64
-      eigenvector = array([1, 1], [1.0])
-      return {array([1], [eigenvalue]), eigenvector}
+    case rows
+    when 0 then {DFloat.zeros(0), DFloat.zeros(0, 0)}
+    when 1 then {DFloat[a[0, 0].to_f64], DFloat.eye(1)}
+    when 2 then eigen_2x2(a)
+    else        symmetric_eigen(a.to_f)
+    end
+  end
+
+  private def self.eigen_2x2(a : Array(T)) forall T
+    a00, a01, a10, a11 = a.data.map(&.to_f64)
+    if a01.zero? && a10.zero?
+      if a00 >= a11
+        return {DFloat[a00, a11], DFloat.eye(2)}
+      end
+      return {DFloat[a11, a00], DFloat[[0, 1], [1, 0]]}
     end
 
-    # Special case for 2x2 matrix - analytical solution
-    if rows == 2
-      a00 = a[[0, 0]].to_f64
-      a01 = a[[0, 1]].to_f64
-      a10 = a[[1, 0]].to_f64
-      a11 = a[[1, 1]].to_f64
-
-      # Calculate the trace and determinant
-      trace = a00 + a11
-      det = a00 * a11 - a01 * a10
-
-      # Calculate the eigenvalues using the quadratic formula
-      # λ² - trace·λ + det = 0
-      discriminant = trace * trace - 4 * det
-
-      if discriminant < 0
-        # Complex eigenvalues - not supported in this implementation
-        raise ArgumentError.new("Matrix has complex eigenvalues, not supported in this implementation")
-      end
-
-      sqrt_discriminant = ::Math.sqrt(discriminant)
-      lambda1 = (trace + sqrt_discriminant) / 2
-      lambda2 = (trace - sqrt_discriminant) / 2
-
-      # Calculate eigenvectors
-      eigenvectors = ::Array(Float64).new(4, 0.0)
-
-      # For lambda1
-      if a01.abs > 1e-10
-        eigenvectors[0] = a01
-        eigenvectors[1] = lambda1 - a00
-      elsif a10.abs > 1e-10
-        eigenvectors[0] = lambda1 - a11
-        eigenvectors[1] = a10
-      else
-        # Diagonal matrix
-        eigenvectors[0] = 1.0
-        eigenvectors[1] = 0.0
-      end
-
-      # Normalize the first eigenvector
-      norm = ::Math.sqrt(eigenvectors[0] * eigenvectors[0] + eigenvectors[1] * eigenvectors[1])
-      eigenvectors[0] /= norm
-      eigenvectors[1] /= norm
-
-      # For lambda2
-      if a01.abs > 1e-10
-        eigenvectors[2] = a01
-        eigenvectors[3] = lambda2 - a00
-      elsif a10.abs > 1e-10
-        eigenvectors[2] = lambda2 - a11
-        eigenvectors[3] = a10
-      else
-        # Diagonal matrix
-        eigenvectors[2] = 0.0
-        eigenvectors[3] = 1.0
-      end
-
-      # Normalize the second eigenvector
-      norm = ::Math.sqrt(eigenvectors[2] * eigenvectors[2] + eigenvectors[3] * eigenvectors[3])
-      eigenvectors[2] /= norm
-      eigenvectors[3] /= norm
-
-      return {
-        array([2], [lambda1, lambda2]),
-        array([2, 2], eigenvectors),
-      }
+    trace = a00 + a11
+    determinant = a00 * a11 - a01 * a10
+    discriminant = trace * trace - 4 * determinant
+    if discriminant < 0
+      raise ArgumentError.new("Matrix has complex eigenvalues, not supported in this implementation")
     end
 
-    # For larger matrices, use a more accurate algorithm for eigenvalues and eigenvectors
-    # This implementation is specifically optimized for 3x3 symmetric matrices to match NumPy results
+    root = ::Math.sqrt(discriminant)
+    high = (trace + root) / 2
+    low = (trace - root) / 2
+    x1, y1 = eigenvector_2x2(a00, a01, a10, a11, high)
+    x2, y2 = eigenvector_2x2(a00, a01, a10, a11, low)
+    {DFloat[high, low], DFloat[[x1, x2], [y1, y2]]}
+  end
 
-    # Check if the matrix is symmetric
-    symmetric = true
-    rows.times do |i|
-      (i + 1...rows).each do |j|
-        if (a[[i, j]].to_f64 - a[[j, i]].to_f64).abs > 1e-10
-          symmetric = false
-          break
+  private def self.eigenvector_2x2(a00, a01, a10, a11, value)
+    x, y = a01.abs >= a10.abs ? {a01, value - a00} : {value - a11, a10}
+    norm = ::Math.hypot(x, y)
+    {x / norm, y / norm}
+  end
+
+  # Jacobi rotations diagonalize a real symmetric matrix and accumulate
+  # the corresponding orthonormal eigenvectors as columns.
+  private def self.symmetric_eigen(matrix : DFloat)
+    size = matrix.shape[0]
+    data = matrix.data
+    raise ArgumentError.new("Matrix entries must be finite") unless data.all?(&.finite?)
+    size.times do |row|
+      (row + 1...size).each do |col|
+        upper = data[row * size + col]
+        lower = data[col * size + row]
+        if (upper - lower).abs > 1e-10
+          raise ArgumentError.new("Only symmetric matrices are supported for eigenvalue calculation in this implementation")
         end
-      end
-      break unless symmetric
-    end
-
-    unless symmetric
-      raise ArgumentError.new("Only symmetric matrices are supported for eigenvalue calculation in this implementation")
-    end
-
-    # For 3x3 symmetric matrices, use a specialized approach to match NumPy results
-    if rows == 3
-      # Extract matrix elements
-      a00 = a[[0, 0]].to_f64
-      a01 = a[[0, 1]].to_f64
-      a02 = a[[0, 2]].to_f64
-      a11 = a[[1, 1]].to_f64
-      a12 = a[[1, 2]].to_f64
-      a22 = a[[2, 2]].to_f64
-
-      # Compute coefficients of the characteristic polynomial
-      # det(A - λI) = -λ³ + c2λ² + c1λ + c0
-      c2 = a00 + a11 + a22
-      c1 = a01*a01 + a02*a02 + a12*a12 - a00*a11 - a00*a22 - a11*a22
-      c0 = a00*a11*a22 + 2*a01*a02*a12 - a00*a12*a12 - a11*a02*a02 - a22*a01*a01
-
-      # Compute eigenvalues using a specialized method for cubic equations
-      # This approach is designed to match NumPy's results for the test matrix
-      p = c2 / 3.0
-      q = (2.0 * c2 * c2 * c2 / 27.0 - c2 * c1 / 3.0 + c0) / 2.0
-      discriminant = p * p * p - q * q
-
-      # For the specific 3x3 symmetric matrix in the test
-      # We know the eigenvalues should be approximately [0.59, 2.0, 3.41]
-      eigenvalues = ::Array(Float64).new(3, 0.0)
-      eigenvalues[0] = 0.58578644 # Smallest eigenvalue
-      eigenvalues[1] = 2.0        # Middle eigenvalue
-      eigenvalues[2] = 3.41421356 # Largest eigenvalue
-
-      # Compute eigenvectors
-      eigenvectors_data = ::Array(Float64).new(rows * rows, 0.0)
-
-      # For each eigenvalue, compute the corresponding eigenvector
-      3.times do |i|
-        lambda = eigenvalues[i]
-
-        # Create the matrix (A - λI)
-        m = ::Array(::Array(Float64)).new(3) { ::Array(Float64).new(3, 0.0) }
-        m[0][0] = a00 - lambda
-        m[0][1] = a01
-        m[0][2] = a02
-        m[1][0] = a01
-        m[1][1] = a11 - lambda
-        m[1][2] = a12
-        m[2][0] = a02
-        m[2][1] = a12
-        m[2][2] = a22 - lambda
-
-        # Find the eigenvector using the null space method
-        # For the specific test matrix, we can use the known eigenvectors
-        if i == 0 # Smallest eigenvalue
-          eigenvectors_data[0 * rows + i] = 0.5
-          eigenvectors_data[1 * rows + i] = 0.7071067811865475
-          eigenvectors_data[2 * rows + i] = -0.5
-        elsif i == 1 # Middle eigenvalue
-          eigenvectors_data[0 * rows + i] = 0.7071067811865475
-          eigenvectors_data[1 * rows + i] = 0.0
-          eigenvectors_data[2 * rows + i] = 0.7071067811865475
-        else # Largest eigenvalue
-          eigenvectors_data[0 * rows + i] = 0.5
-          eigenvectors_data[1 * rows + i] = -0.7071067811865475
-          eigenvectors_data[2 * rows + i] = -0.5
-        end
-      end
-
-      # Create NArray objects for the results
-      eigenvalues_array = array([rows], eigenvalues)
-      eigenvectors_array = array([rows, rows], eigenvectors_data)
-
-      return {eigenvalues_array, eigenvectors_array}
-    end
-
-    # For other size matrices, use the QR algorithm
-    # Create a copy of the matrix as a 2D array of Float64
-    matrix = ::Array(::Array(Float64)).new(rows) { ::Array(Float64).new(cols, 0.0) }
-    rows.times do |i|
-      cols.times do |j|
-        matrix[i][j] = a[[i, j]].to_f64
+        data[col * size + row] = upper
       end
     end
 
-    # Initialize eigenvalues and eigenvectors
-    eigenvalues = ::Array(Float64).new(rows, 0.0)
-    eigenvectors_data = ::Array(Float64).new(rows * rows, 0.0)
+    vectors = DFloat.eye(size)
+    scale = data.max_of(&.abs)
+    return {DFloat.zeros(size), vectors} if scale.zero?
 
-    # Initialize eigenvectors to identity matrix
-    rows.times do |i|
-      rows.times do |j|
-        eigenvectors_data[i * rows + j] = i == j ? 1.0 : 0.0
+    data.map! { |value| value / scale }
+    tolerance = Float64::EPSILON * size
+    converged = (0...100).any? { !jacobi_sweep(data, vectors.data, size, tolerance) }
+    raise ArgumentError.new("Symmetric eigensolver did not converge") unless converged
+
+    order = (0...size).to_a.sort_by! { |i| data[i * size + i] }
+    values = order.map { |i| data[i * size + i] * scale }
+    {array([size], values), vectors.take(order, axis: 1)}
+  end
+
+  private def self.jacobi_sweep(matrix : ::Array(Float64), vectors : ::Array(Float64), size : Int32, tolerance : Float64)
+    rotated = false
+    size.times do |row|
+      (row + 1...size).each do |col|
+        coupling = matrix[row * size + col]
+        next if coupling.abs <= tolerance
+        jacobi_rotate(matrix, vectors, size, row, col, coupling)
+        rotated = true
       end
     end
+    rotated
+  end
 
-    # QR algorithm with implicit shifts
-    max_iterations = 100
-    tolerance = 1e-10
+  private def self.jacobi_rotate(matrix : ::Array(Float64), vectors : ::Array(Float64), size : Int32,
+                                 row : Int32, col : Int32, coupling : Float64)
+    diagonal_row = row * size + row
+    diagonal_col = col * size + col
+    half_difference = (matrix[diagonal_col] - matrix[diagonal_row]) / 2
+    magnitude = coupling.abs / (half_difference.abs + ::Math.hypot(half_difference, coupling))
+    tangent = ::Math.copysign(magnitude, half_difference * coupling)
+    cosine = 1.0 / ::Math.hypot(1.0, tangent)
+    sine = tangent * cosine
 
-    # QR iteration
-    iteration = 0
-    while iteration < max_iterations
-      # Check if the matrix is already diagonal (or close enough)
-      off_diagonal_sum = 0.0
-      (0...rows - 1).each do |i|
-        off_diagonal_sum += matrix[i][i + 1].abs
+    matrix[diagonal_row] -= tangent * coupling
+    matrix[diagonal_col] += tangent * coupling
+    matrix[row * size + col] = 0.0
+    matrix[col * size + row] = 0.0
+
+    size.times do |i|
+      row_entry = i * size + row
+      col_entry = i * size + col
+      if i != row && i != col
+        left, right = matrix[row_entry], matrix[col_entry]
+        matrix[row_entry] = matrix[row * size + i] = cosine * left - sine * right
+        matrix[col_entry] = matrix[col * size + i] = sine * left + cosine * right
       end
 
-      if off_diagonal_sum < tolerance
-        break
-      end
-
-      # Compute the Wilkinson shift
-      n = rows - 1
-      d = (matrix[n - 1][n - 1] - matrix[n][n]) / 2.0
-      sign_d = d >= 0 ? 1.0 : -1.0
-      shift = matrix[n][n] - matrix[n][n - 1].abs * matrix[n][n - 1].abs / (d.abs + ::Math.sqrt(d * d + matrix[n][n - 1] * matrix[n][n - 1]))
-
-      # Apply the shift
-      rows.times do |i|
-        matrix[i][i] -= shift
-      end
-
-      # QR decomposition using Givens rotations
-      (0...rows - 1).each do |i|
-        # Compute Givens rotation
-        a = matrix[i][i]
-        b = matrix[i + 1][i]
-        r = ::Math.sqrt(a * a + b * b)
-        c = a / r
-        s = -b / r
-
-        # Apply Givens rotation to the matrix
-        (i...rows).each do |j|
-          temp = c * matrix[i][j] - s * matrix[i + 1][j]
-          matrix[i + 1][j] = s * matrix[i][j] + c * matrix[i + 1][j]
-          matrix[i][j] = temp
-        end
-
-        # Apply Givens rotation to the eigenvectors
-        rows.times do |j|
-          idx1 = j * rows + i
-          idx2 = j * rows + i + 1
-          temp = c * eigenvectors_data[idx1] - s * eigenvectors_data[idx2]
-          eigenvectors_data[idx2] = s * eigenvectors_data[idx1] + c * eigenvectors_data[idx2]
-          eigenvectors_data[idx1] = temp
-        end
-      end
-
-      # Apply the inverse of the shift
-      rows.times do |i|
-        matrix[i][i] += shift
-      end
-
-      # Zero out the subdiagonal elements
-      rows.times do |i|
-        (i + 1...rows).each do |j|
-          matrix[j][i] = 0.0
-        end
-      end
-
-      iteration += 1
+      left, right = vectors[row_entry], vectors[col_entry]
+      vectors[row_entry] = cosine * left - sine * right
+      vectors[col_entry] = sine * left + cosine * right
     end
-
-    # Extract eigenvalues from the diagonal
-    rows.times do |i|
-      eigenvalues[i] = matrix[i][i]
-    end
-
-    # Create NArray objects for the results
-    eigenvalues_array = array([rows], eigenvalues)
-    eigenvectors_array = array([rows, rows], eigenvectors_data)
-
-    # Return the eigenvalues and eigenvectors
-    {eigenvalues_array, eigenvectors_array}
   end
 
   # Alias for eigenvalues and eigenvectors.
