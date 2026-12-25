@@ -89,310 +89,45 @@
   </svg>
 </a>NArray</h1>
 <p><a href="https://github.com/kojix2/narray/actions/workflows/test.yml"><img src="https://github.com/kojix2/narray/actions/workflows/test.yml/badge.svg" alt="build" /></a></p>
-<p>A multi-dimensional numerical array library for Crystal language. Inspired by NumPy and Numo::NArray, it can be used for scientific computing, data analysis, machine learning, and more.</p>
-<h2><a id="features" class="anchor" href="#features">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Features</h2>
-<ul>
-<li>Support for multi-dimensional arrays (N-dimensional arrays)</li>
-<li>Various array creation functions (zeros, ones, arange, linspace, etc.)</li>
-<li>Array manipulation functions (reshape, transpose, concatenate, etc.)</li>
-<li>Mathematical operations (basic arithmetic operations, element-wise functions)</li>
-<li>Broadcasting support for operations between arrays of different shapes</li>
-<li>Linear algebra functions (matrix multiplication, determinant, inverse, eigenvalues, SVD)</li>
-<li>Statistical functions (mean, variance, standard deviation, etc.)</li>
-<li>Mask operations for conditional selection and modification of array elements</li>
-</ul>
+<p>Typed multidimensional arrays for Crystal with broadcasting, reductions, and linear algebra. Inspired by NumPy and <a href="https://github.com/yoshoku/numo-narray-alt">numo-narray-alt</a>.</p>
 <h2><a id="installation" class="anchor" href="#installation">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
   </svg>
 </a>Installation</h2>
-<ol>
-<li>
-<p>Add the dependency to your <code>shard.yml</code>:</p>
+<p>Add NArray to <code>shard.yml</code> and run <code>shards install</code>.</p>
 <pre><code class="language-yaml">dependencies:
   narray:
     github: kojix2/narray</code></pre>
-</li>
-<li>
-<p>Run <code>shards install</code></p>
-</li>
-</ol>
-<h2><a id="usage" class="anchor" href="#usage">
+<h2><a id="quick-start" class="anchor" href="#quick-start">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
   </svg>
-</a>Usage</h2>
-<h3><a id="typed-arrays" class="anchor" href="#typed-arrays">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Typed arrays</h3>
-<p>Use <code><a href="NArray.html">NArray</a>(T)</code> with a Crystal element type such as <code>Int32</code>, <code>Float64</code>, <code>Complex</code>, or <code>Bool</code>. Supply the element type for constructors such as <code><a href="NArray.html">NArray</a>(Float64).zeros(2, 3)</code>. When you pass a Crystal array of data to <code>NArray.new(shape, data)</code>, Crystal infers the element type from the data.</p>
+</a>Quick start</h2>
 <pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
 
-a : <span class="t">NArray</span>(<span class="t">Float64</span>) <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
-b <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Int32</span>).new(<span class="n">2</span>, <span class="n">3</span>).seq
-a[<span class="n">1</span>, <span class="n">true</span>].to_a                        <span class="c"># =&gt; [4.0, 5.0, 6.0]</span>
-a.slice(<span class="n">1</span>, <span class="n">true</span>).shape                 <span class="c"># =&gt; [1, 3]</span>
-a.sum(axis: <span class="n">-1</span>).to_a                   <span class="c"># =&gt; [6.0, 15.0]</span>
-a.mean(axis: <span class="n">0</span>, keepdims: <span class="n">true</span>).shape  <span class="c"># =&gt; [1, 3]</span>
-a.dot(a.transpose).to_a                <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span>
-a[a.gt(<span class="n">3.0</span>)].to_a                      <span class="c"># =&gt; [4.0, 5.0, 6.0]</span></code></pre>
-<p>The API includes typed creation and casts, indexed and mask assignment, shape manipulation (<code>repeat</code>, <code>tile</code>, <code>split</code>, <code>diff</code>), axis reductions and sorting, triangular and diagonal operations, covariance, and element-wise functions in <code><a href="NArray/Math.html">NArray::Math</a></code>. Reductions without an axis return a scalar. Passing an axis returns an NArray, including a rank-zero array when all dimensions are reduced. Use <code>extract</code> to read a rank-zero array, such as the result of a vector dot product. <code>std</code> uses population standard deviation, while <code>stddev</code> and <code>var</code> default to sample statistics.</p>
-<p>Crystal conventions and storage choices affect a few APIs.</p>
-<ul>
-<li><code>to_a</code> returns a flat Crystal array. Pass the desired nested type, such as <code>Array(Array(Float64))</code>, to reconstruct nested arrays.</li>
-<li><code>NArray.new(shape, data)</code> copies its input arrays. The <code>shape</code> and <code>data</code> accessors return snapshots, so resizing or assigning into those Crystal arrays leaves the NArray unchanged.</li>
-<li><code>a[[row, col]]</code> keeps the coordinate form. Use <code>a[row, col]</code> for the same lookup or <code>a.take(indices, axis: ...)</code> to gather indices along an axis.</li>
-<li><code>view</code> shares contiguous storage. Slicing, reshape, diagonal extraction, and transpose return contiguous copies. Use bracket assignment, <code>fill</code>, or explicit mutation methods such as <code>add!</code> and <code>reshape!</code> to update an array.</li>
-<li><code>==</code> produces an element-wise mask. Use <code>same_values?</code> to compare shape and data as a single boolean.</li>
-<li>Binary I/O uses <code>Bytes</code> and an explicit <code>IO::ByteFormat</code>. <code><a href="NArray.html">NArray</a>(Bool)</code> stores one Crystal <code>Bool</code> per element. Complex arrays use Crystal's double-precision <code>Complex</code>.</li>
-<li>Pass a seeded Crystal <code>Random</code> to <code>rand</code> or <code>rand_norm</code> for repeatable sampling.</li>
-</ul>
-<p>The API follows the corresponding numerical operations in <a href="https://github.com/yoshoku/numo-narray-alt">numo-narray-alt</a>. Crystal's generic types, contiguous storage, explicit mutation, and byte formats serve the roles of Ruby-specific type dispatch, strided views, in-place flags, and binary state.</p>
-<h3><a id="creating-arrays" class="anchor" href="#creating-arrays">
+a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+offset <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">10</span>, <span class="n">20</span>, <span class="n">30</span>]
+
+a[<span class="n">1</span>, <span class="n">true</span>].to_a          <span class="c"># =&gt; [4.0, 5.0, 6.0]</span>
+(a <span class="o">+</span> offset).to_a        <span class="c"># =&gt; [11.0, 22.0, 33.0, 14.0, 25.0, 36.0]</span>
+a.sum(axis: <span class="n">1</span>).to_a      <span class="c"># =&gt; [6.0, 15.0]</span>
+a[a.gt(<span class="n">3</span>)].to_a          <span class="c"># =&gt; [4.0, 5.0, 6.0]</span>
+a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span></code></pre>
+<p>Use <code><a href="NArray.html">NArray</a>(T)</code> to choose the element type, or <code>NArray.new(shape, data)</code> to infer it from a Crystal array. <code>shape</code> and <code>data</code> return copies. Use <code>a[-1]</code> to read the last element or <code>a.view</code> to share element storage.</p>
+<p>For more examples, see the <a href="examples/">sample programs</a>.</p>
+<h2><a id="tests" class="anchor" href="#tests">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
   </svg>
-</a>Creating Arrays</h3>
-<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
-
-<span class="c"># Create arrays with different methods</span>
-zeros <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>).zeros([<span class="n">2</span>, <span class="n">3</span>])      <span class="c"># 2x3 array filled with zeros</span>
-ones <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>).ones([<span class="n">2</span>, <span class="n">3</span>])        <span class="c"># 2x3 array filled with ones</span>
-range <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Int32</span>).arange(<span class="n">0</span>, <span class="n">10</span>, <span class="n">2</span>)     <span class="c"># [0, 2, 4, 6, 8]</span>
-linear <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>).linspace(<span class="n">0</span>, <span class="n">1</span>, <span class="n">5</span>) <span class="c"># [0.0, 0.25, 0.5, 0.75, 1.0]</span>
-
-<span class="c"># Create array from existing data</span>
-data <span class="o">=</span> [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]
-arr <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">3</span>], data)            <span class="c"># 2x3 array with the given data</span></code></pre>
-<h3><a id="array-operations" class="anchor" href="#array-operations">
+</a>Tests</h2>
+<p>Run <code>crystal spec</code>. The linear algebra comparisons require NumPy in the environment used by <code>python</code>.</p>
+<h2><a id="license" class="anchor" href="#license">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
   </svg>
-</a>Array Operations</h3>
-<pre><code class="language-crystal"><span class="c"># Basic array information</span>
-arr <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">3</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>])
-puts arr.shape                          <span class="c"># [2, 3]</span>
-puts arr.ndim                           <span class="c"># 2</span>
-puts arr.size                           <span class="c"># 6</span>
-
-<span class="c"># Accessing elements</span>
-puts arr.at([<span class="n">0</span>, <span class="n">0</span>])                     <span class="c"># 1</span>
-puts arr.at(<span class="n">0</span>, <span class="n">0</span>)                       <span class="c"># 1 (variadic indices)</span>
-puts arr[[<span class="n">0</span>, <span class="n">0</span>]]                        <span class="c"># 1 (bracket notation)</span>
-puts arr[[<span class="n">1</span>, <span class="n">2</span>]]                        <span class="c"># 6</span>
-
-<span class="c"># Slicing arrays</span>
-sub_arr <span class="o">=</span> arr.slice([<span class="n">0</span>..<span class="n">1</span>, <span class="n">1</span>..<span class="n">2</span>])       <span class="c"># Slice with range indices</span>
-row <span class="o">=</span> arr.slice([<span class="n">0</span>, <span class="n">true</span>])              <span class="c"># Select entire row with its axis retained</span>
-col <span class="o">=</span> arr.slice([<span class="n">true</span>, <span class="n">1</span>])              <span class="c"># Select entire column</span>
-last_row <span class="o">=</span> arr.slice([<span class="n">-1</span>, <span class="n">true</span>])        <span class="c"># Select last row (negative indices count from the end)</span>
-sub_matrix <span class="o">=</span> arr.slice([<span class="n">-2</span>..<span class="n">-1</span>, <span class="n">0</span>..<span class="n">1</span>])  <span class="c"># Select last two rows and first two columns</span>
-
-<span class="c"># Setting slices</span>
-new_data <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">100</span>, <span class="n">200</span>, <span class="n">300</span>, <span class="n">400</span>])
-arr.slice_set([<span class="n">0</span>..<span class="n">1</span>, <span class="n">0</span>..<span class="n">1</span>], new_data)   <span class="c"># Replace top-left 2x2 submatrix</span>
-arr[[<span class="n">0</span>..<span class="n">1</span>, <span class="n">0</span>..<span class="n">1</span>]] <span class="o">=</span> new_data            <span class="c"># Same operation using bracket notation</span>
-row_data <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">1</span>, <span class="n">3</span>], [<span class="n">100</span>, <span class="n">200</span>, <span class="n">300</span>])
-arr.slice_set([<span class="n">0</span>, <span class="n">true</span>], row_data)      <span class="c"># Replace entire first row</span>
-col_data <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">1</span>], [<span class="n">500</span>, <span class="n">600</span>])
-arr.slice_set([<span class="n">true</span>, <span class="n">1</span>], col_data)      <span class="c"># Replace entire second column</span>
-arr.slice_set([<span class="n">-1</span>, <span class="n">true</span>], row_data)     <span class="c"># Replace last row (negative index)</span>
-single_element <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">1</span>, <span class="n">1</span>], [<span class="n">999</span>])
-arr.slice_set([<span class="n">-2</span>, <span class="n">-3</span>], single_element) <span class="c"># Replace element at second-to-last row, third-to-last column</span>
-
-<span class="c"># Reshaping arrays</span>
-reshaped <span class="o">=</span> arr.reshape([<span class="n">3</span>, <span class="n">2</span>])          <span class="c"># 3x2 array with the same data</span>
-transposed <span class="o">=</span> arr.transpose              <span class="c"># 3x2 array, transposed</span>
-
-<span class="c"># Combining arrays</span>
-a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>])
-b <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">5</span>, <span class="n">6</span>, <span class="n">7</span>, <span class="n">8</span>])
-vertical <span class="o">=</span> <span class="t">NArray</span>.vstack([a, b])        <span class="c"># Stack arrays vertically</span>
-horizontal <span class="o">=</span> <span class="t">NArray</span>.hstack([a, b])      <span class="c"># Stack arrays horizontally</span>
-combined <span class="o">=</span> <span class="t">NArray</span>.concatenate([a, b], <span class="n">0</span>) <span class="c"># Concatenate along first axis</span></code></pre>
-<h3><a id="mathematical-operations" class="anchor" href="#mathematical-operations">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Mathematical Operations</h3>
-<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>])
-b <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">5</span>, <span class="n">6</span>, <span class="n">7</span>, <span class="n">8</span>])
-
-<span class="c"># Element-wise operations</span>
-sum <span class="o">=</span> a <span class="o">+</span> b                             <span class="c"># Element-wise addition</span>
-diff <span class="o">=</span> a <span class="o">-</span> b                            <span class="c"># Element-wise subtraction</span>
-product <span class="o">=</span> a <span class="o">*</span> b                         <span class="c"># Element-wise multiplication</span>
-quotient <span class="o">=</span> a <span class="o">/</span> b                        <span class="c"># Element-wise division</span>
-
-<span class="c"># Element-wise operations (in-place)</span>
-a.add!(b)                               <span class="c"># Element-wise addition (in-place)</span>
-a.subtract!(b)                          <span class="c"># Element-wise subtraction (in-place)</span>
-a.multiply!(b)                          <span class="c"># Element-wise multiplication (in-place)</span>
-a.divide!(b)                            <span class="c"># Element-wise division (in-place)</span>
-
-<span class="c"># Scalar operations</span>
-scaled <span class="o">=</span> a <span class="o">*</span> <span class="n">2</span>                          <span class="c"># Multiply each element by 2</span>
-offset <span class="o">=</span> a <span class="o">+</span> <span class="n">5</span>                          <span class="c"># Add 5 to each element</span>
-
-<span class="c"># Scalar operations (in-place)</span>
-a.add!(<span class="n">5</span>)                               <span class="c"># Add 5 to each element (in-place)</span>
-a.multiply!(<span class="n">2</span>)                          <span class="c"># Multiply each element by 2 (in-place)</span></code></pre>
-<h3><a id="mask-operations" class="anchor" href="#mask-operations">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Mask Operations</h3>
-<pre><code class="language-crystal"><span class="c"># Create a sample array</span>
-arr <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">5</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>])
-
-<span class="c"># Create a mask using comparison operators</span>
-mask <span class="o">=</span> arr.gt(<span class="n">3</span>)                        <span class="c"># [false, false, false, true, true]</span>
-mask2 <span class="o">=</span> arr.eq(<span class="n">2</span>)                       <span class="c"># [false, true, false, false, false]</span>
-
-<span class="c"># Use the mask to select elements</span>
-result <span class="o">=</span> arr.mask(mask)                 <span class="c"># [4, 5]</span>
-
-<span class="c"># Use a block to create a mask</span>
-even_numbers <span class="o">=</span> arr.mask { <span class="o">|</span>x<span class="o">|</span> x.even? } <span class="c"># [2, 4]</span>
-
-<span class="c"># Update elements using a mask</span>
-arr.mask_set(mask, <span class="n">0</span>)                   <span class="c"># arr becomes [1, 2, 3, 0, 0]</span>
-
-<span class="c"># Update elements using a block</span>
-arr.mask_set(<span class="n">100</span>) { <span class="o">|</span>x<span class="o">|</span> x <span class="o">&lt;</span> <span class="n">3</span> }         <span class="c"># arr becomes [100, 100, 3, 0, 0]</span>
-
-<span class="c"># Compare arrays</span>
-a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">3</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>])
-b <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">3</span>], [<span class="n">3</span>, <span class="n">2</span>, <span class="n">1</span>])
-eq_mask <span class="o">=</span> a.eq(b)                 <span class="c"># [false, true, false]</span>
-common <span class="o">=</span> a.mask(eq_mask)                <span class="c"># [2]</span>
-
-<span class="c"># Broadcasting with comparison operators</span>
-c <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">1</span>], [<span class="n">1</span>, <span class="n">2</span>])
-d <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">1</span>, <span class="n">3</span>], [<span class="n">0</span>, <span class="n">1</span>, <span class="n">2</span>])
-broadcast_mask <span class="o">=</span> c.gt(d)          <span class="c"># 2D boolean array with broadcasting</span></code></pre>
-<h3><a id="broadcasting-operations" class="anchor" href="#broadcasting-operations">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Broadcasting Operations</h3>
-<pre><code class="language-crystal">row <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">1</span>, <span class="n">3</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>])   <span class="c"># Row with shape [1, 3]</span>
-column <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">3</span>, <span class="n">1</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]) <span class="c"># 2D array with shape [3, 1]</span>
-result <span class="o">=</span> row <span class="o">+</span> column                   <span class="c"># Broadcasting: result has shape [3, 3]</span>
-
-<span class="c"># You can also broadcast in-place operations</span>
-a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>])
-b <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">1</span>, <span class="n">2</span>], [<span class="n">10</span>, <span class="n">20</span>])      <span class="c"># Row with shape [1, 2]</span>
-a.add!(b)                               <span class="c"># Broadcasting: a becomes [[11, 22], [13, 24]]</span>
-
-<span class="c"># Matrix operations</span>
-dot_product <span class="o">=</span> <span class="t">NArray</span>.dot(a, b.transpose)  <span class="c"># Matrix multiplication</span>
-det <span class="o">=</span> <span class="t">NArray</span>.det(a)                     <span class="c"># Matrix determinant</span>
-inv <span class="o">=</span> <span class="t">NArray</span>.inv(a)                     <span class="c"># Matrix inverse</span>
-eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>.eig(a) <span class="c"># Eigenvalues and eigenvectors</span>
-u, s, vt <span class="o">=</span> <span class="t">NArray</span>.svd(a)                <span class="c"># Singular Value Decomposition</span>
-
-<span class="c"># Statistical operations</span>
-puts a.sum                              <span class="c"># Sum of all elements</span>
-puts a.mean                             <span class="c"># Mean value</span>
-puts a.min                              <span class="c"># Minimum value</span>
-puts a.max                              <span class="c"># Maximum value</span>
-puts a.std                              <span class="c"># Standard deviation</span></code></pre>
-<h2><a id="current-implementation-status" class="anchor" href="#current-implementation-status">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Current Implementation Status</h2>
-<ul>
-<li>✅ Basic multi-dimensional array class</li>
-<li>✅ Array access and slicing (element access, range slicing, dimension selection)</li>
-<li>✅ Array manipulation functions (reshape, transpose, concatenate)</li>
-<li>✅ Mathematical operations (arithmetic, statistics)</li>
-<li>✅ Broadcasting support for operations between arrays of different shapes</li>
-<li>✅ Basic linear algebra (dot product)</li>
-<li>✅ Advanced linear algebra (determinant, inverse, eigenvalues, SVD)</li>
-<li>✅ Mask operations for conditional selection and modification</li>
-<li>🔄 Advanced features (in progress)</li>
-</ul>
-<h2><a id="future-development" class="anchor" href="#future-development">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Future Development</h2>
-<p>This library is being developed incrementally:</p>
-<ol>
-<li>✅ Implementation of basic multi-dimensional array class</li>
-<li>✅ Implementation of array access and slicing
-<ul>
-<li>✅ Element access with indices</li>
-<li>✅ Range-based slicing</li>
-<li>✅ Negative indices (counting from the end)</li>
-<li>✅ Dimension selection with boolean flags</li>
-</ul>
-</li>
-<li>✅ Implementation of array manipulation functions</li>
-<li>✅ Implementation of mathematical operations</li>
-<li>✅ Implementation of advanced linear algebra functions
-<ul>
-<li>✅ Inverse matrices, determinants</li>
-<li>✅ Eigenvalues, eigenvectors</li>
-<li>✅ Matrix decompositions (SVD)</li>
-</ul>
-</li>
-<li>✅ Implementation of mask operations
-<ul>
-<li>✅ Conditional selection of elements</li>
-<li>✅ Conditional modification of elements</li>
-<li>✅ Comparison operators for creating masks</li>
-</ul>
-</li>
-<li>🔄 Implementation of advanced features
-<ul>
-<li>Fourier transforms</li>
-<li>Interpolation, extrapolation</li>
-</ul>
-</li>
-</ol>
-<h2><a id="verification" class="anchor" href="#verification">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Verification</h2>
-<p>The test suite includes automatic verification against NumPy for linear algebra functions. The tests run Python code directly from Crystal to compare results with NumPy, ensuring numerical accuracy and consistency.</p>
-<p>This approach allows for continuous verification of:</p>
-<ul>
-<li>Determinant calculation</li>
-<li>Matrix inversion</li>
-<li>Eigenvalue decomposition</li>
-<li>Singular Value Decomposition (SVD)</li>
-</ul>
-<h2><a id="contributing" class="anchor" href="#contributing">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Contributing</h2>
-<ol>
-<li>Fork it (<a href="https://github.com/kojix2/narray/fork">https://github.com/kojix2/narray/fork</a>)</li>
-<li>Create your feature branch (<code>git checkout -b my-new-feature</code>)</li>
-<li>Commit your changes (<code>git commit -am 'Add some feature'</code>)</li>
-<li>Push to the branch (<code>git push origin my-new-feature</code>)</li>
-<li>Create a new Pull Request</li>
-<li>Consider adding verification scripts for new functionality</li>
-</ol>
-<h2><a id="contributors" class="anchor" href="#contributors">
-  <svg class="octicon-link" aria-hidden="true">
-    <use href="#octicon-link"/>
-  </svg>
-</a>Contributors</h2>
-<ul>
-<li><a href="https://github.com/kojix2">kojix2</a> - creator and maintainer</li>
-</ul>
+</a>License</h2>
+<p><a href="LICENSE">MIT</a>. Maintained by <a href="https://github.com/kojix2">kojix2</a>.</p>
 </div>
 </body>
 </html>
