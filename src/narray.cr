@@ -105,6 +105,22 @@ module Narray
       data[coordinate_offset(indices)]
     end
 
+    # Gathers broadcasted coordinate arrays, one for each axis.
+    def at(*indices : Array(Int32)) : Array(T)
+      unless indices.size == ndim
+        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
+      end
+
+      offsets = Array(Int32).cast(0)
+      indices.each_with_index do |coordinate, axis|
+        length = shape[axis]
+        offsets = offsets.zip_map(coordinate) do |offset, index|
+          offset * length + normalize_index(index, length)
+        end
+      end
+      self[offsets]
+    end
+
     # Sets the element at the given indices.
     #
     # ```

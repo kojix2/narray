@@ -34,6 +34,7 @@ describe "Numo-style NArray operations" do
     a[-1, -2].should eq(5)
     a[0, true].shape.should eq([3])
     a[Narray::Array(Int32)[[0, 1], [3, 5]]].data.should eq([1, 2, 4, 6])
+    a.at(Narray::Array(Int32)[0, 1], Narray::Array(Int32)[2, 0]).data.should eq([3, 4])
     a.slice(0, true).shape.should eq([1, 3])
     a[true, [2, 0]].data.should eq([3, 1, 6, 4])
     a[..2].data.should eq([1, 2, 3])
@@ -93,6 +94,46 @@ describe "Numo-style NArray operations" do
     rows = [] of Array(Int32)
     a.each_over_axis { |row| rows << row.data }
     rows.should eq([[1, 2, 3], [4, 5, 6]])
+  end
+
+  it "reduces axes with occupied and empty groups" do
+    a = Narray::DFloat[[1, 2, 3], [4, 5, 6]]
+    a.sum(axis: 0, keepdims: true).shape.should eq([1, 3])
+    a.sum(axis: -1).data.should eq([6.0, 15.0])
+    a.prod(axis: 0).data.should eq([4.0, 10.0, 18.0])
+    a.mean(axis: {0, 1}).extract.should eq(3.5)
+    a.median(axis: 0).data.should eq([2.5, 3.5, 4.5])
+    a.percentile(50, axis: -1).data.should eq([2.0, 5.0])
+    a.ptp(axis: 1).data.should eq([2.0, 2.0])
+    a.var.should eq(3.5)
+    a.stddev(axis: -1).data.should eq([1.0, 1.0])
+    a.rms(axis: 0)[0].should be_close(Math.sqrt(8.5), 1e-12)
+    a.cumsum.data.should eq([1.0, 3.0, 6.0, 10.0, 15.0, 21.0])
+    a.cumprod(axis: 0).data.should eq([1.0, 2.0, 3.0, 4.0, 10.0, 18.0])
+    a.min_index(axis: 1).data.should eq([0, 3])
+    a.argmin(axis: 1).data.should eq([0, 0])
+    a.max_index(axis: 1).data.should eq([2, 5])
+    a.argmax(axis: 0).data.should eq([1, 1, 1])
+    a.minmax(axis: 1)[0].data.should eq([1.0, 4.0])
+    a.reshape(2, 1, 3).sum(axis: [0, 2]).data.should eq([21.0])
+    Narray::DFloat.new(0, 3).sum(axis: 0).data.should eq([0.0, 0.0, 0.0])
+    Narray::DFloat.new(0, 3).prod(axis: 0).data.should eq([1.0, 1.0, 1.0])
+    b = Narray::DFloat[1.0, Float64::NAN, 3.0]
+    b.mean.nan?.should be_true
+    b.mean(nan: true).should eq(2.0)
+    b.kahan_sum(nan: true).should eq(4.0)
+    b.min.should eq(1.0)
+    b.min(nan: true).nan?.should be_true
+    b.median.should eq(2.0)
+    Narray::Array(Int64)[Int64::MAX - 1, Int64::MAX].median.should eq(Int64::MAX - 1)
+    b.cumsum(nan: true).data.should eq([1.0, 1.0, 4.0])
+    Narray::Array(Int8)[100_i8, 100_i8].mean.should eq(100)
+  end
+
+  it "preserves integer data when an in-place calculation raises" do
+    a = Narray::Array(Int32)[4, 8]
+    expect_raises(DivisionByZeroError) { a.divide!(Narray::Array(Int32)[2, 0]) }
+    a.data.should eq([4, 8])
   end
 
   it "accepts seeded random generators" do

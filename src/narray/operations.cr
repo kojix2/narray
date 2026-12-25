@@ -437,12 +437,8 @@ module Narray
     # ```
     #
     # See also: `Array#ne`, `Array#==`.
-    def eq(value : T) : Array(Bool)
-      result_data = ::Array(Bool).new(size)
-      data.each do |elem|
-        result_data << (elem == value)
-      end
-      Array(Bool).new(shape.dup, result_data)
+    def eq(value : T | Number | Complex | Bool) : Array(Bool)
+      map { |element| element == value }
     end
 
     # Returns a boolean mask for equality with another array.
@@ -459,24 +455,8 @@ module Narray
     # Raises `ArgumentError` if the arrays cannot be broadcast together.
     #
     # See also: `Array#ne`, `Array#==`.
-    def eq(other : Array(T)) : Array(Bool)
-      # Get the broadcast shape
-      broadcast_shape = Narray.broadcast_shapes(shape, other.shape)
-      if broadcast_shape.nil?
-        raise ArgumentError.new("Cannot broadcast arrays with shapes #{shape} and #{other.shape}")
-      end
-
-      # Broadcast both arrays to the same shape
-      a = self.broadcast_to(broadcast_shape)
-      b = other.broadcast_to(broadcast_shape)
-
-      # Compare elements
-      result_data = ::Array(Bool).new(a.size)
-      a.size.times do |i|
-        result_data << (a.data[i] == b.data[i])
-      end
-
-      Array(Bool).new(broadcast_shape, result_data)
+    def eq(other : Array(U)) : Array(Bool) forall U
+      zip_map(other) { |a, b| a == b }
     end
 
     # Returns a boolean mask for inequality with a value.
@@ -488,12 +468,8 @@ module Narray
     # ```
     #
     # See also: `Array#eq`, `Array#!=`.
-    def ne(value : T) : Array(Bool)
-      result_data = ::Array(Bool).new(size)
-      data.each do |elem|
-        result_data << (elem != value)
-      end
-      Array(Bool).new(shape.dup, result_data)
+    def ne(value : T | Number | Complex | Bool) : Array(Bool)
+      map { |element| element != value }
     end
 
     # Returns a boolean mask for inequality with another array.
@@ -510,24 +486,8 @@ module Narray
     # Raises `ArgumentError` if the arrays cannot be broadcast together.
     #
     # See also: `Array#eq`, `Array#!=`.
-    def ne(other : Array(T)) : Array(Bool)
-      # Get the broadcast shape
-      broadcast_shape = Narray.broadcast_shapes(shape, other.shape)
-      if broadcast_shape.nil?
-        raise ArgumentError.new("Cannot broadcast arrays with shapes #{shape} and #{other.shape}")
-      end
-
-      # Broadcast both arrays to the same shape
-      a = self.broadcast_to(broadcast_shape)
-      b = other.broadcast_to(broadcast_shape)
-
-      # Compare elements
-      result_data = ::Array(Bool).new(a.size)
-      a.size.times do |i|
-        result_data << (a.data[i] != b.data[i])
-      end
-
-      Array(Bool).new(broadcast_shape, result_data)
+    def ne(other : Array(U)) : Array(Bool) forall U
+      zip_map(other) { |a, b| a != b }
     end
 
     # Returns a boolean mask for greater than a value.
@@ -539,12 +499,8 @@ module Narray
     # ```
     #
     # See also: `Array#ge`, `Array#>`.
-    def gt(value : T) : Array(Bool)
-      result_data = ::Array(Bool).new(size)
-      data.each do |elem|
-        result_data << (elem > value)
-      end
-      Array(Bool).new(shape.dup, result_data)
+    def gt(value : T | Number | Complex | Bool) : Array(Bool)
+      map { |element| element > value }
     end
 
     # Returns a boolean mask for greater than another array.
@@ -561,24 +517,8 @@ module Narray
     # Raises `ArgumentError` if the arrays cannot be broadcast together.
     #
     # See also: `Array#ge`, `Array#>`.
-    def gt(other : Array(T)) : Array(Bool)
-      # Get the broadcast shape
-      broadcast_shape = Narray.broadcast_shapes(shape, other.shape)
-      if broadcast_shape.nil?
-        raise ArgumentError.new("Cannot broadcast arrays with shapes #{shape} and #{other.shape}")
-      end
-
-      # Broadcast both arrays to the same shape
-      a = self.broadcast_to(broadcast_shape)
-      b = other.broadcast_to(broadcast_shape)
-
-      # Compare elements
-      result_data = ::Array(Bool).new(a.size)
-      a.size.times do |i|
-        result_data << (a.data[i] > b.data[i])
-      end
-
-      Array(Bool).new(broadcast_shape, result_data)
+    def gt(other : Array(U)) : Array(Bool) forall U
+      zip_map(other) { |a, b| a > b }
     end
 
     # Returns a boolean mask for greater than or equal to a value.
@@ -590,12 +530,8 @@ module Narray
     # ```
     #
     # See also: `Array#gt`, `Array#>=`.
-    def ge(value : T) : Array(Bool)
-      result_data = ::Array(Bool).new(size)
-      data.each do |elem|
-        result_data << (elem >= value)
-      end
-      Array(Bool).new(shape.dup, result_data)
+    def ge(value : T | Number | Complex | Bool) : Array(Bool)
+      map { |element| element >= value }
     end
 
     # Returns a boolean mask for greater than or equal to another array.
@@ -612,24 +548,8 @@ module Narray
     # Raises `ArgumentError` if the arrays cannot be broadcast together.
     #
     # See also: `Array#gt`, `Array#>=`.
-    def ge(other : Array(T)) : Array(Bool)
-      # Get the broadcast shape
-      broadcast_shape = Narray.broadcast_shapes(shape, other.shape)
-      if broadcast_shape.nil?
-        raise ArgumentError.new("Cannot broadcast arrays with shapes #{shape} and #{other.shape}")
-      end
-
-      # Broadcast both arrays to the same shape
-      a = self.broadcast_to(broadcast_shape)
-      b = other.broadcast_to(broadcast_shape)
-
-      # Compare elements
-      result_data = ::Array(Bool).new(a.size)
-      a.size.times do |i|
-        result_data << (a.data[i] >= b.data[i])
-      end
-
-      Array(Bool).new(broadcast_shape, result_data)
+    def ge(other : Array(U)) : Array(Bool) forall U
+      zip_map(other) { |a, b| a >= b }
     end
 
     # Returns a boolean mask for less than a value.
@@ -641,12 +561,8 @@ module Narray
     # ```
     #
     # See also: `Array#le`, `Array#<`.
-    def lt(value : T) : Array(Bool)
-      result_data = ::Array(Bool).new(size)
-      data.each do |elem|
-        result_data << (elem < value)
-      end
-      Array(Bool).new(shape.dup, result_data)
+    def lt(value : T | Number | Complex | Bool) : Array(Bool)
+      map { |element| element < value }
     end
 
     # Returns a boolean mask for less than another array.
@@ -663,24 +579,8 @@ module Narray
     # Raises `ArgumentError` if the arrays cannot be broadcast together.
     #
     # See also: `Array#le`, `Array#<`.
-    def lt(other : Array(T)) : Array(Bool)
-      # Get the broadcast shape
-      broadcast_shape = Narray.broadcast_shapes(shape, other.shape)
-      if broadcast_shape.nil?
-        raise ArgumentError.new("Cannot broadcast arrays with shapes #{shape} and #{other.shape}")
-      end
-
-      # Broadcast both arrays to the same shape
-      a = self.broadcast_to(broadcast_shape)
-      b = other.broadcast_to(broadcast_shape)
-
-      # Compare elements
-      result_data = ::Array(Bool).new(a.size)
-      a.size.times do |i|
-        result_data << (a.data[i] < b.data[i])
-      end
-
-      Array(Bool).new(broadcast_shape, result_data)
+    def lt(other : Array(U)) : Array(Bool) forall U
+      zip_map(other) { |a, b| a < b }
     end
 
     # Returns a boolean mask for less than or equal to a value.
@@ -692,12 +592,8 @@ module Narray
     # ```
     #
     # See also: `Array#lt`, `Array#<=`.
-    def le(value : T) : Array(Bool)
-      result_data = ::Array(Bool).new(size)
-      data.each do |elem|
-        result_data << (elem <= value)
-      end
-      Array(Bool).new(shape.dup, result_data)
+    def le(value : T | Number | Complex | Bool) : Array(Bool)
+      map { |element| element <= value }
     end
 
     # Returns a boolean mask for less than or equal to another array.
@@ -714,24 +610,8 @@ module Narray
     # Raises `ArgumentError` if the arrays cannot be broadcast together.
     #
     # See also: `Array#lt`, `Array#<=`.
-    def le(other : Array(T)) : Array(Bool)
-      # Get the broadcast shape
-      broadcast_shape = Narray.broadcast_shapes(shape, other.shape)
-      if broadcast_shape.nil?
-        raise ArgumentError.new("Cannot broadcast arrays with shapes #{shape} and #{other.shape}")
-      end
-
-      # Broadcast both arrays to the same shape
-      a = self.broadcast_to(broadcast_shape)
-      b = other.broadcast_to(broadcast_shape)
-
-      # Compare elements
-      result_data = ::Array(Bool).new(a.size)
-      a.size.times do |i|
-        result_data << (a.data[i] <= b.data[i])
-      end
-
-      Array(Bool).new(broadcast_shape, result_data)
+    def le(other : Array(U)) : Array(Bool) forall U
+      zip_map(other) { |a, b| a <= b }
     end
 
     # Operator overloads for comparison operations
@@ -767,32 +647,32 @@ module Narray
     end
 
     # Equality operator (==) with scalar
-    def ==(value : T) : Array(Bool)
+    def ==(value : T | Number | Complex | Bool) : Array(Bool)
       eq(value)
     end
 
     # Inequality operator (!=) with scalar
-    def !=(value : T) : Array(Bool)
+    def !=(value : T | Number | Complex | Bool) : Array(Bool)
       ne(value)
     end
 
     # Greater than operator (>) with scalar
-    def >(value : T) : Array(Bool)
+    def >(value : T | Number | Complex | Bool) : Array(Bool)
       gt(value)
     end
 
     # Greater than or equal to operator (>=) with scalar
-    def >=(value : T) : Array(Bool)
+    def >=(value : T | Number | Complex | Bool) : Array(Bool)
       ge(value)
     end
 
     # Less than operator (<) with scalar
-    def <(value : T) : Array(Bool)
+    def <(value : T | Number | Complex | Bool) : Array(Bool)
       lt(value)
     end
 
     # Less than or equal to operator (<=) with scalar
-    def <=(value : T) : Array(Bool)
+    def <=(value : T | Number | Complex | Bool) : Array(Bool)
       le(value)
     end
   end
