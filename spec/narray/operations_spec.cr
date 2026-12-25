@@ -99,6 +99,33 @@ describe Narray do
       transposed.shape.should eq([2, 2, 2])
       transposed.data.should eq([1, 5, 3, 7, 2, 6, 4, 8])
     end
+
+    it "transposes planes beyond the edges of a full tile" do
+      source = Narray::Array(Int32).new(19, 2, 21).seq
+      transposed = source.transpose
+
+      transposed.shape.should eq([21, 2, 19])
+      transposed.data.each_with_index do |value, index|
+        column, row = (index // 19).divmod(2)
+        value.should eq(source[index % 19, row, column])
+      end
+    end
+
+    it "copies contiguous tails and preserves element order under arbitrary permutations" do
+      source = Narray::Array(Int32).new(2, 3, 4, 5).seq
+      runs = source.transpose(1, 0, 2, 3)
+      axes = source.transpose(2, 0, 3, 1)
+
+      runs.shape.should eq([3, 2, 4, 5])
+      axes.shape.should eq([4, 2, 5, 3])
+      source.data.each_with_index do |value, index|
+        leading, fourth = index.divmod(5)
+        pair, third = leading.divmod(4)
+        first, second = pair.divmod(3)
+        runs[second, first, third, fourth].should eq(value)
+        axes[third, first, fourth, second].should eq(value)
+      end
+    end
   end
 
   describe "Array#transpose!" do
