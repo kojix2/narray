@@ -647,33 +647,33 @@ module Narray
     end
 
     # Equality operator (==) with scalar
-    def ==(value : T | Number | Complex | Bool) : Array(Bool)
-      eq(value)
+    def ==(value other : T | Number | Complex | Bool) : Array(Bool)
+      eq(other)
     end
 
     # Inequality operator (!=) with scalar
-    def !=(value : T | Number | Complex | Bool) : Array(Bool)
-      ne(value)
+    def !=(value other : T | Number | Complex | Bool) : Array(Bool)
+      ne(other)
     end
 
     # Greater than operator (>) with scalar
-    def >(value : T | Number | Complex | Bool) : Array(Bool)
-      gt(value)
+    def >(value other : T | Number | Complex | Bool) : Array(Bool)
+      gt(other)
     end
 
     # Greater than or equal to operator (>=) with scalar
-    def >=(value : T | Number | Complex | Bool) : Array(Bool)
-      ge(value)
+    def >=(value other : T | Number | Complex | Bool) : Array(Bool)
+      ge(other)
     end
 
     # Less than operator (<) with scalar
-    def <(value : T | Number | Complex | Bool) : Array(Bool)
-      lt(value)
+    def <(value other : T | Number | Complex | Bool) : Array(Bool)
+      lt(other)
     end
 
     # Less than or equal to operator (<=) with scalar
-    def <=(value : T | Number | Complex | Bool) : Array(Bool)
-      le(value)
+    def <=(value other : T | Number | Complex | Bool) : Array(Bool)
+      le(other)
     end
   end
 end

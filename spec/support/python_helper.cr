@@ -16,9 +16,9 @@ module PythonHelper
       status = Process.run("python", [temp_file.path], output: output, error: error)
 
       if status.success?
-        return output.to_s
+        output.to_s
       else
-        raise "Python execution failed: #{error.to_s}"
+        raise "Python execution failed: #{error}"
       end
     rescue ex : Exception
       raise "Failed to run Python code: #{ex.message}"
@@ -32,8 +32,8 @@ module PythonHelper
   def self.compare_with_numpy(crystal_array : Narray::Array, numpy_code : String) : Array(Float64)
     # Run the NumPy code and parse the results
     numpy_result = run_python_code(numpy_code).strip
-    numpy_values = numpy_result.split.map { |val| val.to_f }
+    numpy_values = numpy_result.split.map(&.to_f)
 
-    return numpy_values
+    numpy_values
   end
 end

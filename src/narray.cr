@@ -308,32 +308,39 @@ module Narray
       result_shape = [] of Int32
       axes = ::Array(Range(Int32, Int32) | ::Array(Int32)).new(ndim)
       indices.each_with_index do |index, dim|
-        length = shape[dim]
-        selected = case index
-                   when Int32
-                     start = normalize_index(index, length)
-                     start...(start + 1)
-                   when Range
-                     first = index.begin
-                     last = index.end
-                     start = first ? (first < 0 ? first + length : first) : 0
-                     stop = last ? (last < 0 ? last + length : last) : length
-                     stop += 1 if last && !index.exclusive?
-                     unless 0 <= start <= length && 0 <= stop <= length && (!last || index.exclusive? || stop > 0)
-                       raise IndexError.new("Range #{index} is out of bounds for dimension with size #{length}")
-                     end
-                     start...{start, stop}.max
-                   when ::Array(Int32)
-                     index.map { |i| normalize_index(i, length) }
-                   when true
-                     0...length
-                   else
-                     raise ArgumentError.new("Boolean index must be true (false not supported)")
-                   end
+        selected = axis_selection(index, shape[dim])
         axes << selected
-        result_shape << selected.size unless !keep_dims && index.is_a?(Int32)
+        result_shape << selected.size if keep_dims || !index.is_a?(Int32)
       end
       {axes, result_shape}
+    end
+
+    private def axis_selection(index : Int32, length : Int32)
+      start = normalize_index(index, length)
+      start...(start + 1)
+    end
+
+    private def axis_selection(index : Range, length : Int32)
+      first = index.begin || 0
+      last = index.end || length
+      start = first < 0 ? first + length : first
+      stop = last < 0 ? last + length : last
+      inclusive = !index.end.nil? && !index.exclusive?
+      limit = inclusive ? length - 1 : length
+      unless 0 <= start <= length && 0 <= stop <= limit
+        raise IndexError.new("Range #{index} is out of bounds for dimension with size #{length}")
+      end
+      stop += 1 if inclusive
+      start...{start, stop}.max
+    end
+
+    private def axis_selection(indices : ::Array(Int32), length : Int32)
+      indices.map { |index| normalize_index(index, length) }
+    end
+
+    private def axis_selection(index : Bool, length : Int32)
+      raise ArgumentError.new("Boolean index must be true (false not supported)") unless index
+      0...length
     end
 
     private def each_selected_offset(axes, &)

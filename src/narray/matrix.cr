@@ -41,11 +41,11 @@ module Narray
     end
 
     {% for name, comparison in {tril: ">=", triu: "<="} %}
-      def {{name.id}}(k : Int32 = 0) : Array(T)
-        copy.{{(name.stringify + "!").id}}(k)
+      def {{ name.id }}(k : Int32 = 0) : Array(T)
+        copy.{{ (name.stringify + "!").id }}(k)
       end
 
-      def {{(name.stringify + "!").id}}(k : Int32 = 0) : self
+      def {{ (name.stringify + "!").id }}(k : Int32 = 0) : self
         rows, cols = matrix_dimensions
         zero = self.class.convert(0)
         unless empty?
@@ -53,7 +53,7 @@ module Narray
           (size // span).times do |matrix|
             rows.times do |row|
               cols.times do |col|
-                data[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{comparison.id}} col
+                data[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
               end
             end
           end
@@ -62,10 +62,10 @@ module Narray
       end
     {% end %}
 
-    {% for name in %w(diag_indices tril_indices triu_indices) %}
-      def {{name.id}}(k : Int32 = 0)
+    {% for name in %w[diag_indices tril_indices triu_indices] %}
+      def {{ name.id }}(k : Int32 = 0)
         rows, cols = matrix_dimensions
-        Narray.{{name.id}}(rows, cols, k)
+        Narray.{{ name.id }}(rows, cols, k)
       end
     {% end %}
 
@@ -86,11 +86,12 @@ module Narray
                        other ? Narray.vstack([to_f, other.to_f]) : Narray.vstack([to_f])
                      {% end %}
 
-      if fweights || aweights
-        length = observations.shape[1]
-        frequency = fweights.try { |w| covariance_weights(w.to_f, length, true) }
-        analytic = aweights.try { |w| covariance_weights(w.to_f, length, false) }
-        weights = frequency && analytic ? frequency * analytic : (frequency || analytic).not_nil!
+      length = observations.shape[1]
+      frequency = fweights.try { |values| covariance_weights(values.to_f, length, true) }
+      analytic = aweights.try { |values| covariance_weights(values.to_f, length, false) }
+      weights = frequency && analytic ? frequency * analytic : frequency || analytic
+
+      if weights
         total = weights.sum
         raise ArgumentError.new("Covariance weights must sum to a positive value") unless total > 0
 
@@ -104,7 +105,7 @@ module Narray
     end
 
     private def covariance_weights(weights : DFloat, length : Int32, integral : Bool)
-      unless weights.shape == [length] && weights.data.all? { |w| w.finite? && w >= 0 && (!integral || w == w.floor) }
+      unless weights.shape == [length] && weights.data.all? { |value| value.finite? && value >= 0 && (!integral || value == value.floor) }
         raise ArgumentError.new("Invalid covariance weights")
       end
       weights

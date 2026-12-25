@@ -21,7 +21,7 @@ puts "\nElements where arr > 5:"
 puts result.inspect
 
 # Use a block to create a mask
-result2 = arr.mask { |x| x.even? }
+result2 = arr.mask(&.even?)
 puts "\nEven elements:"
 puts result2.inspect
 

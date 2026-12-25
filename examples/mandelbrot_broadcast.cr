@@ -29,10 +29,10 @@ def compute_mandelbrot
   imag_grid = y.reshape([1, HEIGHT]).transpose
 
   # Calculate for each pixel
-  HEIGHT.times do |y|
-    WIDTH.times do |x|
-      c_real = real_grid[[x, 0]]
-      c_imag = imag_grid[[y, 0]]
+  HEIGHT.times do |row|
+    WIDTH.times do |col|
+      c_real = real_grid[[col, 0]]
+      c_imag = imag_grid[[row, 0]]
 
       # Mandelbrot calculation
       z_real = 0.0
@@ -55,7 +55,7 @@ def compute_mandelbrot
         iteration += 1
       end
 
-      result[[y, x]] = iteration
+      result[[row, col]] = iteration
     end
   end
 

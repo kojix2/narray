@@ -39,7 +39,7 @@ module Narray
     end
 
     def reverse(axes : ::Array(Int32)) : Array(T)
-      axes = axes.map { |axis| Layout.axis(axis, ndim) }.uniq
+      axes = axes.map { |axis| Layout.axis(axis, ndim) }.uniq!
       return copy if empty?
       strides = Layout.strides(shape)
       start = 0
@@ -85,9 +85,9 @@ module Narray
       Narray.concatenate(arrays, axis)
     end
 
-    {% for name in %w(vstack hstack dstack column_stack) %}
-      def self.{{name.id}}(arrays : ::Array(Array(T))) : Array(T)
-        Narray.{{name.id}}(arrays)
+    {% for name in %w[vstack hstack dstack column_stack] %}
+      def self.{{ name.id }}(arrays : ::Array(Array(T))) : Array(T)
+        Narray.{{ name.id }}(arrays)
       end
     {% end %}
 

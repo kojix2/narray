@@ -6,39 +6,39 @@ module Narray
   class Array(T)
     # Element-wise arithmetic. Array operands use trailing-dimension broadcasting.
     {% for op, mutation in {"+": "add!", "-": "subtract!", "*": "multiply!", "/": "divide!"} %}
-      def {{op.id}}(other : Array(U)) forall U
+      def {{ op.id }}(other : Array(U)) forall U
         {% if op == "/" %}
-          zip_arithmetic(other, {{mutation.gsub(/!$/, "")}}) { |a, b| quotient(a, b) }
+          zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
         {% else %}
-          zip_arithmetic(other, {{mutation.gsub(/!$/, "")}}) { |a, b| a {{op.id}} b }
+          zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
         {% end %}
       end
 
-      def {{op.id}}(scalar : Number | Complex)
+      def {{ op.id }}(scalar : Number | Complex)
         {% if op == "/" %}
           value = self.class.convert(scalar)
           map { |a| quotient(a, value) }
         {% else %}
           value = self.class.convert(scalar)
-          map { |a| a {{op.id}} value }
+          map { |a| a {{ op.id }} value }
         {% end %}
       end
 
-      def {{mutation.id}}(other : Array(T)) : self
+      def {{ mutation.id }}(other : Array(T)) : self
         {% if op == "/" %}
-          zip_update(other, {{mutation.gsub(/!$/, "")}}) { |a, b| quotient(a, b) }
+          zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
         {% else %}
-          zip_update(other, {{mutation.gsub(/!$/, "")}}) { |a, b| a {{op.id}} b }
+          zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
         {% end %}
       end
 
-      def {{mutation.id}}(scalar : Number | Complex) : self
+      def {{ mutation.id }}(scalar : Number | Complex) : self
         value = self.class.convert(scalar)
         update_each do |a|
           {% if op == "/" %}
             quotient(a, value)
           {% else %}
-            a {{op.id}} value
+            a {{ op.id }} value
           {% end %}
         end
       end

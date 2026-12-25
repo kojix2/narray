@@ -8,21 +8,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply exponential function
-      b = np.exp(a)
+        # Apply exponential function
+        b = np.exp(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -40,21 +40,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply exponential function
-      b = np.exp(a)
+        # Apply exponential function
+        b = np.exp(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -72,21 +72,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, np.e], [np.e**2, np.e**3]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, np.e], [np.e**2, np.e**3]])
 
-      # Apply logarithm function
-      b = np.log(a)
+        # Apply logarithm function
+        b = np.log(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -104,21 +104,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, np.e], [np.e**2, np.e**3]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, np.e], [np.e**2, np.e**3]])
 
-      # Apply logarithm function
-      b = np.log(a)
+        # Apply logarithm function
+        b = np.log(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -136,21 +136,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, 10.0], [100.0, 1000.0]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, 10.0], [100.0, 1000.0]])
 
-      # Apply base-10 logarithm function
-      b = np.log10(a)
+        # Apply base-10 logarithm function
+        b = np.log10(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -168,21 +168,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, 10.0], [100.0, 1000.0]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, 10.0], [100.0, 1000.0]])
 
-      # Apply base-10 logarithm function
-      b = np.log10(a)
+        # Apply base-10 logarithm function
+        b = np.log10(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -200,21 +200,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, 4.0], [9.0, 16.0]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, 4.0], [9.0, 16.0]])
 
-      # Apply square root function
-      b = np.sqrt(a)
+        # Apply square root function
+        b = np.sqrt(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -232,21 +232,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, 4.0], [9.0, 16.0]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, 4.0], [9.0, 16.0]])
 
-      # Apply square root function
-      b = np.sqrt(a)
+        # Apply square root function
+        b = np.sqrt(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -264,21 +264,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, 2.0], [3.0, 4.0]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, 2.0], [3.0, 4.0]])
 
-      # Apply power function
-      b = np.power(a, 2)
+        # Apply power function
+        b = np.power(a, 2)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -296,21 +296,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[1.0, 2.0], [3.0, 4.0]])
+        # Create the same 2x2 array
+        a = np.array([[1.0, 2.0], [3.0, 4.0]])
 
-      # Apply power function
-      b = np.power(a, 2)
+        # Apply power function
+        b = np.power(a, 2)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])

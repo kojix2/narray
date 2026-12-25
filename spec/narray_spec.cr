@@ -12,7 +12,7 @@ describe Narray do
 
     it "creates an array with the specified data type" do
       arr = Narray.zeros([2, 2], Int32)
-      arr.data.all? { |x| x == 0 }.should eq(true)
+      arr.data.all? { |x| x == 0 }.should be_true
       arr.data[0].should be_a(Int32)
     end
   end

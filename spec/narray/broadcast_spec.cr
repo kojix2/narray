@@ -155,7 +155,6 @@ describe Narray do
     it "adds arrays with broadcasting in-place when result shape is the same" do
       a = Narray.array([2, 3], [1, 2, 3, 4, 5, 6])
       b = Narray.array([1, 3], [10, 20, 30])
-      original_data = a.data.dup
       result = a.add!(b)
 
       # Check that the result is the same object

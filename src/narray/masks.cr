@@ -49,8 +49,8 @@ module Narray
                                    any?:        "group.any? { |value| value == true }",
                                    none?:       "group.none? { |value| value == true }",
                                  } %}
-      def {{method.id}}(*, axis, keepdims : Bool = false)
-        reduce_axis(axis, keepdims) { |group| {{expression.id}} }
+      def {{ method.id }}(*, axis, keepdims : Bool = false)
+        reduce_axis(axis, keepdims) { |group| {{ expression.id }} }
       end
     {% end %}
 

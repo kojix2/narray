@@ -1,3 +1,3 @@
 require "spec"
 require "../src/narray"
-require "./helpers/python_helper"
+require "./support/python_helper"

@@ -32,13 +32,13 @@ module Narray
       full(shape, {% if T == Bool %} true {% else %} T.new(1) {% end %})
     end
 
-    {% for method in %w(zeros ones) %}
-      def self.{{method.id}}
-        {{method.id}}([] of Int32)
+    {% for method in %w[zeros ones] %}
+      def self.{{ method.id }}
+        {{ method.id }}([] of Int32)
       end
 
-      def self.{{method.id}}(*shape : Int32)
-        {{method.id}}(shape.to_a)
+      def self.{{ method.id }}(*shape : Int32)
+        {{ method.id }}(shape.to_a)
       end
     {% end %}
 

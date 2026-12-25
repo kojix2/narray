@@ -5,13 +5,13 @@ end
 
 module Narray
   class Array(T)
-    {% for op in %w(& | ^ << >>) %}
-      def {{op.id}}(other : Array(U)) forall U
-        zip_map(other) { |a, b| a {{op.id}} b }
+    {% for op in %w[& | ^ << >>] %}
+      def {{ op.id }}(other : Array(U)) forall U
+        zip_map(other) { |a, b| a {{ op.id }} b }
       end
 
-      def {{op.id}}(other : Number | Bool)
-        map { |a| a {{op.id}} self.class.convert(other) }
+      def {{ op.id }}(other : Number | Bool)
+        map { |a| a {{ op.id }} self.class.convert(other) }
       end
     {% end %}
 
@@ -44,12 +44,12 @@ module Narray
       {% end %}
     end
 
-    def **(exponent : Number | Complex)
-      map { |value| element_power(value, exponent) }
+    def **(exponent other : Number | Complex)
+      map { |value| element_power(value, other) }
     end
 
-    def **(exponent : Array(U)) forall U
-      zip_map(exponent) { |a, b| element_power(a, b) }
+    def **(exponent other : Array(U)) forall U
+      zip_map(other) { |a, b| element_power(a, b) }
     end
 
     def pow(exponent)
@@ -87,8 +87,8 @@ module Narray
 
     {% for name, method in {floor: "floor", ceil: "ceil", trunc: "trunc",
                             round: "round_away", rint: "round_even"} %}
-      def {{name.id}}
-        map { |value| apply_round(value) { |x| x.{{method.id}} } }
+      def {{ name.id }}
+        map { |value| apply_round(value) { |x| x.{{ method.id }} } }
       end
     {% end %}
 
@@ -123,8 +123,8 @@ module Narray
     end
 
     {% for name, comparison in {minimum: "<", maximum: ">"} %}
-      def self.{{name.id}}(a : Array(T), b : Array(T))
-        a.zip_map(b) { |x, y| x {{comparison.id}} y ? x : y }
+      def self.{{ name.id }}(a : Array(T), b : Array(T))
+        a.zip_map(b) { |x, y| x {{ comparison.id }} y ? x : y }
       end
     {% end %}
 
@@ -192,10 +192,14 @@ module Narray
       arg
     end
 
+    # Numo-compatible spelling.
+    # ameba:disable Naming/AccessorMethodName
     def set_real(other : Array(Float64)) : self
       store(zip_map(other) { |value, real| Complex.new(real, value.imag) })
     end
 
+    # Numo-compatible spelling.
+    # ameba:disable Naming/AccessorMethodName
     def set_imag(other : Array(Float64)) : self
       store(zip_map(other) { |value, imag| Complex.new(value.real, imag) })
     end
@@ -237,8 +241,8 @@ module Narray
     end
 
     {% for method, inf in {isposinf: "Float64::INFINITY", isneginf: "-Float64::INFINITY"} %}
-      def {{method.id}}
-        map { |value| has_infinity?(value, {{inf.id}}) }
+      def {{ method.id }}
+        map { |value| has_infinity?(value, {{ inf.id }}) }
       end
     {% end %}
 
@@ -308,15 +312,15 @@ module Narray
   end
 
   module Math
-    {% for name in %w(exp log log2 log10 sqrt) %}
-      def self.{{name.id}}(array : Array(Complex))
-        array.map { |value| ::Math.{{name.id}}(value) }
+    {% for name in %w[exp log log2 log10 sqrt] %}
+      def self.{{ name.id }}(array : Array(Complex))
+        array.map { |value| ::Math.{{ name.id }}(value) }
       end
     {% end %}
 
-    {% for name in %w(asinh acosh atanh expm1 exp2 log1p log2 cbrt erf erfc) %}
-      def self.{{name.id}}(array : Array)
-        array.map { |value| ::Math.{{name.id}}(value) }
+    {% for name in %w[asinh acosh atanh expm1 exp2 log1p log2 cbrt erf erfc] %}
+      def self.{{ name.id }}(array : Array)
+        array.map { |value| ::Math.{{ name.id }}(value) }
       end
     {% end %}
 
@@ -330,13 +334,13 @@ module Narray
       end
     end
 
-    {% for name in %w(atan2 hypot ldexp) %}
-      def self.{{name.id}}(a : Array, b : Array)
-        a.zip_map(b) { |x, y| ::Math.{{name.id}}(x, y) }
+    {% for name in %w[atan2 hypot ldexp] %}
+      def self.{{ name.id }}(a : Array, b : Array)
+        a.zip_map(b) { |x, y| ::Math.{{ name.id }}(x, y) }
       end
 
-      def self.{{name.id}}(a : Array, b : Number)
-        a.map { |x| ::Math.{{name.id}}(x, b) }
+      def self.{{ name.id }}(a : Array, b : Number)
+        a.map { |x| ::Math.{{ name.id }}(x, b) }
       end
     {% end %}
 

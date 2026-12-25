@@ -20,32 +20,32 @@ describe Narray do
 
       # Run NumPy code to get the expected determinants
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 3x3 matrices
-      a = np.array([
-          [1, 2, 3],
-          [4, 5, 6],
-          [7, 8, 9]
-      ])
+        # Create the same 3x3 matrices
+        a = np.array([
+            [1, 2, 3],
+            [4, 5, 6],
+            [7, 8, 9]
+        ])
 
-      b = np.array([
-          [2, -1, 0],
-          [-1, 2, -1],
-          [0, -1, 2]
-      ])
+        b = np.array([
+            [2, -1, 0],
+            [-1, 2, -1],
+            [0, -1, 2]
+        ])
 
-      # Compute determinants
-      det_a = np.linalg.det(a)
-      det_b = np.linalg.det(b)
+        # Compute determinants
+        det_a = np.linalg.det(a)
+        det_b = np.linalg.det(b)
 
-      # Print the determinants
-      print(f"{det_a:.10e} {det_b:.10e}")
-      PYTHON
+        # Print the determinants
+        print(f"{det_a:.10e} {det_b:.10e}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_dets = numpy_result.split.map { |val| val.to_f }
+      numpy_dets = numpy_result.split.map(&.to_f)
 
       # For singular matrix, NumPy returns a very small value close to 0
       # Our implementation returns exactly 0
@@ -240,28 +240,28 @@ describe Narray do
 
       # Run NumPy code to get the expected eigenvalues
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 3x3 symmetric matrix
-      a = np.array([
-          [2, 1, 0],
-          [1, 2, 1],
-          [0, 1, 2]
-      ])
+        # Create the same 3x3 symmetric matrix
+        a = np.array([
+            [2, 1, 0],
+            [1, 2, 1],
+            [0, 1, 2]
+        ])
 
-      # Compute eigenvalues and eigenvectors
-      eigenvalues = np.linalg.eigvalsh(a)
+        # Compute the eigenvalues of the symmetric matrix
+        eigenvalues = np.linalg.eigvalsh(a)
 
-      # Sort eigenvalues for consistent comparison
-      sorted_eigenvalues = np.sort(eigenvalues)
+        # Sort eigenvalues for consistent comparison
+        sorted_eigenvalues = np.sort(eigenvalues)
 
-      # Print the sorted eigenvalues
-      print(f"{sorted_eigenvalues[0]:.8f} {sorted_eigenvalues[1]:.8f} {sorted_eigenvalues[2]:.8f}")
-      PYTHON
+        # Print the sorted eigenvalues
+        print(f"{sorted_eigenvalues[0]:.8f} {sorted_eigenvalues[1]:.8f} {sorted_eigenvalues[2]:.8f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_eigenvalues = numpy_result.split.map { |val| val.to_f }
+      numpy_eigenvalues = numpy_result.split.map(&.to_f)
 
       # Sort Crystal eigenvalues for comparison
       sorted_eigenvalues = eigenvalues.data.sort
@@ -293,7 +293,7 @@ describe Narray do
           ])
 
           # Dot product should be close to 0
-          dot_product = v_i.data.zip(v_j.data).sum { |a, b| a * b }
+          dot_product = v_i.data.zip(v_j.data).sum { |left, right| left * right }
           dot_product.abs.should be_close(0.0, 0.01)
         end
       end
@@ -445,36 +445,36 @@ describe Narray do
 
       # Run NumPy code to get the expected singular values
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x3 matrix
-      a = np.array([
-          [1, 2, 3],
-          [4, 5, 6]
-      ])
+        # Create the same 2x3 matrix
+        a = np.array([
+            [1, 2, 3],
+            [4, 5, 6]
+        ])
 
-      # Compute SVD
-      u, s, vt = np.linalg.svd(a)
+        # Compute SVD
+        u, s, vt = np.linalg.svd(a)
 
-      # Print the singular values
-      print(f"{s[0]:.8f} {s[1]:.8f}")
+        # Print the singular values
+        print(f"{s[0]:.8f} {s[1]:.8f}")
 
-      # Create full matrices for reconstruction
-      s_matrix = np.zeros((2, 3))
-      s_matrix[0, 0] = s[0]
-      s_matrix[1, 1] = s[1]
+        # Create full matrices for reconstruction
+        s_matrix = np.zeros((2, 3))
+        s_matrix[0, 0] = s[0]
+        s_matrix[1, 1] = s[1]
 
-      # Reconstruct the original matrix
-      reconstructed = np.dot(np.dot(u, s_matrix), vt)
+        # Reconstruct the original matrix
+        reconstructed = np.dot(np.dot(u, s_matrix), vt)
 
-      # Calculate reconstruction error
-      error = np.linalg.norm(a - reconstructed)
-      print(f"{error:.10e}")
-      PYTHON
+        # Calculate reconstruction error
+        error = np.linalg.norm(a - reconstructed)
+        print(f"{error:.10e}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip.split("\n")
-      numpy_s_values = numpy_result[0].split.map { |val| val.to_f }
+      numpy_s_values = numpy_result[0].split.map(&.to_f)
       numpy_error = numpy_result[1].to_f
 
       # Compare singular values with NumPy results

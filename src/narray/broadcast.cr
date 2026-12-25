@@ -57,7 +57,7 @@ module Narray
         result_shape[result_ndim - 1 - i] = dim1
       else
         # Shapes are not compatible for broadcasting
-        return nil
+        return
       end
     end
 

@@ -8,21 +8,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply hyperbolic sine function
-      b = np.sinh(a)
+        # Apply hyperbolic sine function
+        b = np.sinh(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -40,21 +40,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply hyperbolic sine function
-      b = np.sinh(a)
+        # Apply hyperbolic sine function
+        b = np.sinh(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -72,21 +72,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply hyperbolic cosine function
-      b = np.cosh(a)
+        # Apply hyperbolic cosine function
+        b = np.cosh(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -104,21 +104,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply hyperbolic cosine function
-      b = np.cosh(a)
+        # Apply hyperbolic cosine function
+        b = np.cosh(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -136,21 +136,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply hyperbolic tangent function
-      b = np.tanh(a)
+        # Apply hyperbolic tangent function
+        b = np.tanh(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -168,21 +168,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [2.0, 3.0]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [2.0, 3.0]])
 
-      # Apply hyperbolic tangent function
-      b = np.tanh(a)
+        # Apply hyperbolic tangent function
+        b = np.tanh(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])

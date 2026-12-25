@@ -110,8 +110,8 @@ module Narray
                                    max_index: "group.flat_index(extremum_index(group, true, nan))",
                                    median:    "median_values(group)",
                                  } %}
-      def {{method.id}}(*, axis, keepdims : Bool = false, nan : Bool = false)
-        reduce_axis(axis, keepdims) { |group| {{expression.id}} }
+      def {{ method.id }}(*, axis, keepdims : Bool = false, nan : Bool = false)
+        reduce_axis(axis, keepdims) { |group| {{ expression.id }} }
       end
     {% end %}
 
@@ -174,7 +174,7 @@ module Narray
     private def compare_values(a : T, b : T) : Int32
       return nan_value?(b) ? 0 : 1 if nan_value?(a)
       return -1 if nan_value?(b)
-      (a <=> b).not_nil!
+      (a <=> b) || raise ArgumentError.new("Values are not comparable")
     end
 
     private def nan_value?(value : T) : Bool
@@ -333,7 +333,7 @@ module Narray
 
     private def reduce_axis(axis, keepdims : Bool, & : ReductionGroup(T) -> U) : Array(U) forall U
       axes = axis.is_a?(Int32) ? [axis] : axis.to_a
-      axes = axes.map { |dim| Layout.axis(dim, ndim) }.uniq.sort!
+      axes = axes.map { |dim| Layout.axis(dim, ndim) }.uniq!.sort!
       outer_axes = (0...ndim).reject { |dim| axes.includes?(dim) }
       outer_shape = outer_axes.map { |dim| shape[dim] }
       outer_size = Layout.size(outer_shape)

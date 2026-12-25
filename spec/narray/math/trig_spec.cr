@@ -8,21 +8,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
 
-      # Apply sine function
-      b = np.sin(a)
+        # Apply sine function
+        b = np.sin(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -40,21 +40,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
 
-      # Apply sine function
-      b = np.sin(a)
+        # Apply sine function
+        b = np.sin(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -72,21 +72,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
 
-      # Apply cosine function
-      b = np.cos(a)
+        # Apply cosine function
+        b = np.cos(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -104,21 +104,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, np.pi / 2], [np.pi, 3 * np.pi / 2]])
 
-      # Apply cosine function
-      b = np.cos(a)
+        # Apply cosine function
+        b = np.cos(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -136,21 +136,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, np.pi / 4], [np.pi / 2, np.pi]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, np.pi / 4], [np.pi / 2, np.pi]])
 
-      # Apply tangent function
-      b = np.tan(a)
+        # Apply tangent function
+        b = np.tan(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -168,21 +168,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, np.pi / 4], [np.pi / 2, np.pi]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, np.pi / 4], [np.pi / 2, np.pi]])
 
-      # Apply tangent function
-      b = np.tan(a)
+        # Apply tangent function
+        b = np.tan(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -200,21 +200,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 0.5], [1.0, -0.5]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 0.5], [1.0, -0.5]])
 
-      # Apply arcsine function
-      b = np.arcsin(a)
+        # Apply arcsine function
+        b = np.arcsin(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -232,21 +232,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 0.5], [1.0, -0.5]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 0.5], [1.0, -0.5]])
 
-      # Apply arcsine function
-      b = np.arcsin(a)
+        # Apply arcsine function
+        b = np.arcsin(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -264,21 +264,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 0.5], [1.0, -0.5]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 0.5], [1.0, -0.5]])
 
-      # Apply arccosine function
-      b = np.arccos(a)
+        # Apply arccosine function
+        b = np.arccos(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -296,21 +296,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 0.5], [1.0, -0.5]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 0.5], [1.0, -0.5]])
 
-      # Apply arccosine function
-      b = np.arccos(a)
+        # Apply arccosine function
+        b = np.arccos(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
@@ -328,21 +328,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [-1.0, 0.5]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [-1.0, 0.5]])
 
-      # Apply arctangent function
-      b = np.arctan(a)
+        # Apply arctangent function
+        b = np.arctan(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       b.shape.should eq([2, 2])
@@ -360,21 +360,21 @@ describe Narray::Math do
 
       # Run NumPy code to get the expected results
       numpy_code = <<-PYTHON
-      import numpy as np
+        import numpy as np
 
-      # Create the same 2x2 array
-      a = np.array([[0.0, 1.0], [-1.0, 0.5]])
+        # Create the same 2x2 array
+        a = np.array([[0.0, 1.0], [-1.0, 0.5]])
 
-      # Apply arctangent function
-      b = np.arctan(a)
+        # Apply arctangent function
+        b = np.arctan(a)
 
-      # Print the results
-      print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
-      PYTHON
+        # Print the results
+        print(f"{b[0,0]:.10f} {b[0,1]:.10f} {b[1,0]:.10f} {b[1,1]:.10f}")
+        PYTHON
 
       # Run the NumPy code and parse the results
       numpy_result = PythonHelper.run_python_code(numpy_code).strip
-      numpy_values = numpy_result.split.map { |val| val.to_f }
+      numpy_values = numpy_result.split.map(&.to_f)
 
       # Compare with NumPy results
       a.shape.should eq([2, 2])
