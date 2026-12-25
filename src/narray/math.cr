@@ -5,43 +5,37 @@ require "./math/exponential"
 
 class NArray(T)
   # Element-wise arithmetic. Array operands use trailing-dimension broadcasting.
-  # Scalar operands follow the same Crystal numeric rules as array elements.
-  {% for op, mutation in {"+": "add!", "-": "subtract!", "*": "multiply!", "/": "divide!"} %}
+  # Fixed-width integer addition, subtraction, and multiplication wrap in the result type.
+  {% for op, operation in {"+": "add", "-": "subtract", "*": "multiply", "/": "divide"} %}
+    {% element_op = op == "/" ? "quotient".id : "element_#{operation.id}".id %}
+
+    {% if op != "/" %}
+      private def {{ element_op }}(left : Int::Primitive, right : Int::Primitive)
+        left {{ "&#{op.id}".id }} right
+      end
+
+      private def {{ element_op }}(left, right)
+        left {{ op.id }} right
+      end
+    {% end %}
+
     def {{ op.id }}(other : NArray(U)) forall U
-      {% if op == "/" %}
-        zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
-      {% else %}
-        zip_arithmetic(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
-      {% end %}
+      zip_arithmetic(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
     end
 
     def {{ op.id }}(scalar : Number | Complex)
-      {% if op == "/" %}
-        map { |a| quotient(a, scalar) }
-      {% else %}
-        map { |a| a {{ op.id }} scalar }
-      {% end %}
+      map { |a| {{ element_op }}(a, scalar) }
     end
 
-    def {{ mutation.id }}(other : NArray(T)) : self
-      {% if op == "/" %}
-        zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| quotient(a, b) }
-      {% else %}
-        zip_update(other, {{ mutation.gsub(/!$/, "") }}) { |a, b| a {{ op.id }} b }
-      {% end %}
+    def {{ "#{operation.id}!".id }}(other : NArray(T)) : self
+      zip_update(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
     end
 
     # Updates the receiver using its element type. Integer arrays require a
     # scalar that can be represented by that type without losing its fraction.
-    def {{ mutation.id }}(scalar : Number | Complex) : self
+    def {{ "#{operation.id}!".id }}(scalar : Number | Complex) : self
       value = in_place_operand(scalar)
-      update_each do |a|
-        {% if op == "/" %}
-          quotient(a, value)
-        {% else %}
-          a {{ op.id }} value
-        {% end %}
-      end
+      update_each { |a| {{ element_op }}(a, value) }
     end
   {% end %}
 

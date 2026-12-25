@@ -50,6 +50,43 @@ describe NArray do
     end
   end
 
+  describe "fixed-width integer wrapping" do
+    it "wraps signed addition, subtraction, and multiplication at the type limits" do
+      sum = NArray(Int8)[Int8::MAX, Int8::MIN] + NArray(Int8)[1, -1]
+      sum.should be_a(NArray(Int8))
+      sum.data.should eq([Int8::MIN, Int8::MAX])
+      (NArray(Int8)[Int8::MIN] - 1).data.should eq([Int8::MAX])
+      (NArray(Int8)[64, Int8::MIN] * -2).data.should eq([Int8::MIN, 0_i8])
+    end
+
+    it "wraps unsigned results with scalar and broadcast array operands" do
+      sum = NArray(UInt8)[UInt8::MAX] + 1
+      sum.should be_a(NArray(UInt8))
+      sum.data.should eq([0_u8])
+      (NArray(UInt8)[0, 1] - NArray(UInt8)[1]).data.should eq([UInt8::MAX, 0_u8])
+      (NArray(UInt8)[128, UInt8::MAX] * NArray(UInt8)[2, 2]).data.should eq([0_u8, 254_u8])
+      (NArray(UInt128)[UInt128::MAX] + 1_u128).data.should eq([0_u128])
+    end
+
+    it "wraps signed and unsigned in-place operations" do
+      signed = NArray(Int8)[Int8::MAX]
+      signed.add!(NArray(Int8)[1]).should be(signed)
+      signed.data.should eq([Int8::MIN])
+      signed.subtract!(1).data.should eq([Int8::MAX])
+      signed.multiply!(2).data.should eq([-2_i8])
+
+      unsigned = NArray(UInt8)[0]
+      unsigned.subtract!(NArray(UInt8)[1]).should be(unsigned)
+      unsigned.data.should eq([UInt8::MAX])
+      unsigned.add!(1).data.should eq([0_u8])
+      unsigned[0] = 128_u8
+      unsigned.multiply!(NArray(UInt8)[2]).data.should eq([0_u8])
+
+      expect_raises(OverflowError) { unsigned.add!(256) }
+      unsigned.data.should eq([0_u8])
+    end
+  end
+
   describe "#%" do
     it "preserves Float32 remainders and the sign of zero" do
       result = NArray(Float32)[-3.5_f32, -4.0_f32] % 2.0_f32
