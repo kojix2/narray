@@ -115,6 +115,7 @@ a.sum(axis: <span class="n">1</span>).to_a      <span class="c"># =&gt; [6.0, 15
 a[a.gt(<span class="n">3</span>)].to_a          <span class="c"># =&gt; [4.0, 5.0, 6.0]</span>
 a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span></code></pre>
 <p>Use <code><a href="NArray.html">NArray</a>(T)</code> to choose the element type, or <code>NArray.new(shape, data)</code> to infer it from a Crystal array. <code>shape</code> and <code>data</code> return copies. Use <code>a[-1]</code> to read the last element or <code>a.view</code> to share element storage.</p>
+<p>Use <code>==</code> and <code>!=</code> for whole-array comparisons, and <code>eq</code> and <code>ne</code> for element-wise masks. A zero-dimensional NArray can also compare with a scalar.</p>
 <p>For more examples, see the <a href="examples/">sample programs</a>.</p>
 <h2><a id="tests" class="anchor" href="#tests">
   <svg class="octicon-link" aria-hidden="true">
