@@ -1,0 +1,105 @@
+require "../spec_helper"
+
+describe "Numo-style NArray operations" do
+  it "constructs and converts typed rectangular arrays and scalars" do
+    a = Narray::DFloat[[1, 2, 3], [4, 5, 6]]
+    a.shape.should eq([2, 3])
+    a.to_a(Array(Array(Float64))).should eq([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+    a.to_i.data.should eq([1, 2, 3, 4, 5, 6])
+    a.to_c[0].should eq(Complex.new(1))
+    Narray.asarray([[1, 2], [3, 4]]).shape.should eq([2, 2])
+    Narray::DFloat.cast(2).extract.should eq(2.0)
+    Narray[[1, 2], [3, 4]].data.should eq([1, 2, 3, 4])
+    Narray.cast(2).extract.should eq(2)
+    Narray.asarray(2).shape.should eq([1])
+    Narray::DFloat.asarray(Narray::DFloat.cast(2)).data.should eq([2.0])
+    Narray::DFloat[].shape.should eq([0])
+    Narray.zeros(2, 3).shape.should eq([2, 3])
+    Narray[1, 2.5].data.should eq([1.0, 2.5])
+    Narray::DFloat.zeros(2).fill(3).data.should eq([3.0, 3.0])
+    Narray::Array(Int32)[1..3].data.should eq([1, 2, 3])
+    Narray::Array(Int32).new(2, 2).seq(1, 2).data.should eq([1, 3, 5, 7])
+    Narray::Array(Int32).eye(2, 3, k: 1).data.should eq([0, 1, 0, 0, 0, 1])
+    Narray::DFloat.logspace(0, 2, 3).data.should eq([1.0, 10.0, 100.0])
+    Narray::DFloat.linspace(2, 4, 1).data.should eq([2.0])
+    Narray::DFloat.new.seq.extract.should eq(0.0)
+    Narray::Bit.ones(2, 2).data.should eq([true, true, true, true])
+    expect_raises(ArgumentError) { Narray::DFloat.cast([[1, 2], [3]]) }
+    expect_raises(ArgumentError) { Narray.zeros([-1, -1]) }
+  end
+
+  it "indexes and assigns scalars, ranges, index lists, and masks" do
+    a = Narray::Array(Int32)[[1, 2, 3], [4, 5, 6]]
+    a[-1].should eq(6)
+    a[-1, -2].should eq(5)
+    a[0, true].shape.should eq([3])
+    a[Narray::Array(Int32)[[0, 1], [3, 5]]].data.should eq([1, 2, 4, 6])
+    a.slice(0, true).shape.should eq([1, 3])
+    a[true, [2, 0]].data.should eq([3, 1, 6, 4])
+    a[..2].data.should eq([1, 2, 3])
+    a[2..].data.should eq([3, 4, 5, 6])
+    a[true, 3...3].shape.should eq([2, 0])
+    a[true, 2...1].shape.should eq([2, 0])
+    a.at_set(-1, -2, 7).data.should eq([1, 2, 3, 4, 7, 6])
+    a[0, 1] = 8
+    a[1..2] = 9
+    a[true, 1] = Narray::Array(Int32)[10, 20]
+    a[a.gt(10)] = 0
+    a.data.should eq([1, 10, 9, 4, 0, 6])
+    a[a.lt(5)].data.should eq([1, 4, 0])
+    view = a.view
+    view[Narray::Array(Int32)[0, 5]] = a[Narray::Array(Int32)[5, 0]]
+    a.data.should eq([6, 10, 9, 4, 0, 1])
+    expect_raises(IndexError) { a[true, ...-4] }
+  end
+
+  it "permutes and concatenates nonsquare arrays of rank three" do
+    a = Narray::Array(Int32).new(2, 3, 4).seq
+    a.transpose.shape.should eq([4, 3, 2])
+    a.transpose[3, 2, 1].should eq(23)
+    a.transpose(1, 2, 0)[2, 3, 1].should eq(23)
+    a.swapaxes(0, -1)[3, 2, 1].should eq(23)
+    a.transpose!(1, 0, 2).shape.should eq([3, 2, 4])
+    a.reshape(2, -1).shape.should eq([2, 12])
+    expect_raises(ArgumentError) { a.transpose(0, 0, 1) }
+    expect_raises(ArgumentError) { a.reshape!([-1, -1]) }
+    a.shape.should eq([3, 2, 4])
+
+    a = Narray::Array(Int32).new(2, 2, 3).seq
+    b = Narray::Array(Int32).new(2, 1, 3).seq(100)
+    c = Narray.concatenate([a, b], axis: -2)
+    c.shape.should eq([2, 3, 3])
+    c.data.should eq([0, 1, 2, 3, 4, 5, 100, 101, 102, 6, 7, 8, 9, 10, 11, 103, 104, 105])
+    c.concatenate(Narray::Array(Int32).zeros(2, 0, 3), axis: 1).data.should eq(c.data)
+    expect_raises(ArgumentError) { Narray.vstack([Narray::Array(Int32)[1, 2], Narray::Array(Int32)[3]]) }
+    Narray.dstack([Narray::Array(Int32)[1, 2], Narray::Array(Int32)[3, 4]]).shape.should eq([1, 2, 2])
+    Narray.column_stack([Narray::Array(Int32)[1, 2], Narray::Array(Int32)[3, 4]]).data.should eq([1, 3, 2, 4])
+  end
+
+  it "reorders and splits axes, including empty selections" do
+    a = Narray::Array(Int32)[[1, 2, 3], [4, 5, 6]]
+    a.rot90.data.should eq([3, 6, 2, 5, 1, 4])
+    a.flipud.data.should eq([4, 5, 6, 1, 2, 3])
+    a.fliplr.data.should eq([3, 2, 1, 6, 5, 4])
+    a.hsplit([0, 1, 3]).map(&.shape).should eq([[2, 0], [2, 1], [2, 2], [2, 0]])
+    a.repeat([0, 2, 1], axis: -1).data.should eq([2, 2, 3, 5, 5, 6])
+    a.repeat(2).data.should eq([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6])
+    a.tile(2, 1).data.should eq(a.data + a.data)
+    a.delete(-2, 1).data.should eq([1, 3, 4, 6])
+    a.insert(1, 0, axis: 0).data.should eq([1, 2, 3, 0, 0, 0, 4, 5, 6])
+    a.append(a, axis: 0).shape.should eq([4, 3])
+    a.diff(2).data.should eq([0, 0])
+    a.diff(3).shape.should eq([2, 0])
+    rows = [] of Array(Int32)
+    a.each_over_axis { |row| rows << row.data }
+    rows.should eq([[1, 2, 3], [4, 5, 6]])
+  end
+
+  it "accepts seeded random generators" do
+    a = Narray::DFloat.zeros(6).rand(Random.new(9))
+    b = Narray::DFloat.zeros(6).rand(Random.new(9))
+    a.data.should eq(b.data)
+    a.data.all? { |value| 0.0 <= value < 1.0 }.should be_true
+    a.rand_norm(random: Random.new(9)).data.all?(&.finite?).should be_true
+  end
+end

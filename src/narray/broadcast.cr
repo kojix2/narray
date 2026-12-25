@@ -99,23 +99,34 @@ module Narray
       raise ArgumentError.new("Cannot broadcast array with shape #{array.shape} to shape #{new_shape}")
     end
 
-    # Create a new array with the new shape
-    new_size = new_shape.product
-    new_data = ::Array(T).new(new_size) { T.zero }
+    new_size = Layout.size(new_shape)
+    new_data = ::Array(T).new(new_size)
+    if new_size > 0
+      # Copy the common trailing dimensions as contiguous runs.
+      source_axis = array.ndim - 1
+      target_axis = new_shape.size - 1
+      run = 1
+      while source_axis >= 0 && array.shape[source_axis] == new_shape[target_axis]
+        run *= new_shape[target_axis]
+        source_axis -= 1
+        target_axis -= 1
+      end
 
-    # Fill the new array with broadcasted values
-    # This is a bit complex because we need to handle arbitrary dimensions
-    # We'll use a helper method to calculate the source index for each target index
-    new_shape.product.times do |i|
-      # Convert flat index to multi-dimensional indices for the new shape
-      target_indices = flat_index_to_indices(i, new_shape)
+      shape = new_shape[0..target_axis] if target_axis >= 0
+      blocks = shape || [] of Int32
+      strides = ::Array(Int32).new(blocks.size, 0)
+      stride = run
+      while source_axis >= 0
+        length = array.shape[source_axis]
+        strides[target_axis] = length == 1 ? 0 : stride
+        stride *= length
+        source_axis -= 1
+        target_axis -= 1
+      end
 
-      # Calculate the corresponding source indices in the original array
-      source_indices = broadcast_indices(target_indices, array.shape)
-
-      # Get the value from the source array
-      source_flat_index = indices_to_flat_index(source_indices, array.shape)
-      new_data[i] = array.data[source_flat_index]
+      Layout.each_offset(blocks, strides) do |_, offset|
+        run.times { |i| new_data << array.data[offset + i] }
+      end
     end
 
     Array(T).new(new_shape, new_data)
@@ -140,71 +151,6 @@ module Narray
     end
 
     false
-  end
-
-  # Converts a flat index to multi-dimensional indices for a given shape.
-  #
-  # This method calculates the multi-dimensional indices corresponding to
-  # a flat index in the underlying data array.
-  private def self.flat_index_to_indices(flat_index : Int32, shape : ::Array(Int32)) : ::Array(Int32)
-    ndim = shape.size
-    indices = ::Array(Int32).new(ndim, 0)
-
-    remaining = flat_index
-    stride = 1
-
-    (ndim - 1).downto(0) do |dim|
-      size = shape[dim]
-      indices[dim] = (remaining // stride) % size
-      stride *= size
-    end
-
-    indices
-  end
-
-  # Converts multi-dimensional indices to a flat index for a given shape.
-  #
-  # This method calculates the flat index in the underlying data array
-  # corresponding to the given multi-dimensional indices.
-  private def self.indices_to_flat_index(indices : ::Array(Int32), shape : ::Array(Int32)) : Int32
-    flat_index = 0
-    stride = 1
-
-    (shape.size - 1).downto(0) do |dim|
-      flat_index += indices[dim] * stride
-      stride *= shape[dim]
-    end
-
-    flat_index
-  end
-
-  # Calculates the source indices in the original array for broadcasting.
-  #
-  # This method maps indices from the target shape to the source shape,
-  # handling broadcasting rules.
-  private def self.broadcast_indices(target_indices : ::Array(Int32), source_shape : ::Array(Int32)) : ::Array(Int32)
-    ndim_target = target_indices.size
-    ndim_source = source_shape.size
-
-    # The source indices will have the same number of dimensions as the source shape
-    source_indices = ::Array(Int32).new(ndim_source, 0)
-
-    # Fill in the source indices, handling broadcasting
-    (0...ndim_source).each do |i|
-      # Calculate the corresponding dimension in the target
-      target_dim = ndim_target - ndim_source + i
-
-      if target_dim >= 0
-        # If the source dimension is 1, the index is always 0 (broadcasting)
-        # Otherwise, use the target index
-        source_indices[i] = source_shape[i] == 1 ? 0 : target_indices[target_dim]
-      else
-        # This dimension doesn't exist in the target, so use 0
-        source_indices[i] = 0
-      end
-    end
-
-    source_indices
   end
 
   class Array(T)

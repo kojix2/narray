@@ -51,7 +51,7 @@ module Narray
     # Raises `ArgumentError` if the data size does not match the shape.
     def initialize(@shape : ::Array(Int32), @data : ::Array(T))
       # Validate that the data size matches the shape
-      expected_size = shape.product
+      expected_size = Layout.size(shape)
       if data.size != expected_size
         raise ArgumentError.new("Data size (#{data.size}) does not match shape #{shape} (expected #{expected_size})")
       end
@@ -89,21 +89,7 @@ module Narray
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
     def at(indices : ::Array(Int32)) : T
-      # Validate indices
-      if indices.size != ndim
-        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
-      end
-
-      # Check bounds
-      indices.each_with_index do |idx, dim|
-        if idx < 0 || idx >= shape[dim]
-          raise IndexError.new("Index #{idx} is out of bounds for dimension #{dim} with size #{shape[dim]}")
-        end
-      end
-
-      # Calculate the flat index
-      flat_idx = indices_to_flat_index(indices)
-      data[flat_idx]
+      data[coordinate_offset(indices)]
     end
 
     # Convenience method for accessing elements with variadic indices.
@@ -116,7 +102,7 @@ module Narray
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
     def at(*indices : Int32) : T
-      at(indices.to_a)
+      data[coordinate_offset(indices)]
     end
 
     # Sets the element at the given indices.
@@ -132,21 +118,7 @@ module Narray
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
     def at_set(indices : ::Array(Int32), value : T) : self
-      # Validate indices
-      if indices.size != ndim
-        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
-      end
-
-      # Check bounds
-      indices.each_with_index do |idx, dim|
-        if idx < 0 || idx >= shape[dim]
-          raise IndexError.new("Index #{idx} is out of bounds for dimension #{dim} with size #{shape[dim]}")
-        end
-      end
-
-      # Calculate the flat index and set the value
-      flat_idx = indices_to_flat_index(indices)
-      data[flat_idx] = value
+      data[coordinate_offset(indices)] = value
       self
     end
 
@@ -162,23 +134,14 @@ module Narray
     #
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
-    def at_set(*args : Int32) : self
-      # The last argument is the value, the rest are indices
-      if args.size < 2 # Need at least one index and a value
+    def at_set(arg, *remaining) : self
+      args = {arg, *remaining}
+      if args.size < 2
         raise ArgumentError.new("Wrong number of arguments (#{args.size} for at least 2)")
+      else
+        data[coordinate_offset(args[0...-1])] = self.class.convert(args.last)
+        self
       end
-
-      # Extract indices and value
-      value = args.last
-
-      # Create an array of indices
-      indices = ::Array(Int32).new(args.size - 1)
-      (0...args.size - 1).each do |i|
-        indices << args[i]
-      end
-
-      # Set the value
-      at_set(indices, value)
     end
 
     # Returns the element at the given indices.
@@ -212,225 +175,203 @@ module Narray
       at_set(indices, value)
     end
 
-    # Type alias for slice indices
-    alias SliceIndex = Int32 | Range(Int32, Int32) | Bool
+    alias SliceIndex = Int32 | Range(Int32?, Int32?) | Range(Int32, Int32) |
+                       Range(Nil, Int32) | Range(Int32, Nil) | Range(Nil, Nil) |
+                       ::Array(Int32) | Bool
 
-    # Returns a slice of the array based on the given indices.
-    #
-    # Each index can be:
-    # - An integer: selects a single element along that dimension
-    # - A range: selects a range of elements along that dimension
-    # - A boolean (true): selects all elements along that dimension
-    #
-    # ```
-    # arr = Narray.array([3, 4], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
-    # arr.slice([0..1, 1..2]) # => 2D array with elements at positions (0,1), (0,2), (1,1), (1,2)
-    # arr.slice([0, true])    # => 1D array with all elements in the first row
-    # arr.slice([true, 2])    # => 1D array with elements at column index 2
-    # ```
-    #
-    # Raises `IndexError` if the number of indices does not match the number of dimensions.
-    # Raises `IndexError` if any index is out of bounds.
-    def slice(indices : ::Array(SliceIndex)) : Array(T)
-      # Validate indices count
-      if indices.size != ndim
-        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
-      end
-
-      # Calculate the new shape and prepare for data extraction
-      new_shape = ::Array(Int32).new
-      ranges = ::Array(Range(Int32, Int32)).new
-
-      # Process each dimension
-      indices.each_with_index do |idx, dim|
-        dim_size = shape[dim]
-
-        case idx
-        when Int32
-          # Handle negative indices (counting from the end)
-          actual_idx = idx < 0 ? dim_size + idx : idx
-
-          # Validate bounds
-          if actual_idx < 0 || actual_idx >= dim_size
-            raise IndexError.new("Index #{idx} is out of bounds for dimension #{dim} with size #{dim_size}")
-          end
-
-          # For a single index, the dimension collapses (size 1)
-          new_shape << 1
-          ranges << (actual_idx..actual_idx)
-        when Range(Int32, Int32)
-          # Handle negative indices in range (counting from the end)
-          begin_idx = idx.begin < 0 ? dim_size + idx.begin : idx.begin
-          end_idx = idx.end < 0 ? dim_size + idx.end : idx.end
-
-          # Validate bounds
-          if begin_idx < 0 || begin_idx >= dim_size || end_idx < 0 || end_idx >= dim_size
-            raise IndexError.new("Range #{idx} is out of bounds for dimension #{dim} with size #{dim_size}")
-          end
-
-          # Create a new range with the adjusted indices
-          adjusted_range = idx.exclusive? ? (begin_idx...end_idx) : (begin_idx..end_idx)
-
-          # Calculate size of this dimension in the result
-          size = end_idx - begin_idx + (idx.exclusive? ? 0 : 1)
-          new_shape << size
-          ranges << adjusted_range
-        when Bool
-          if idx # true means select all
-            new_shape << dim_size
-            ranges << (0...dim_size)
-          else
-            raise ArgumentError.new("Boolean index must be true (false not supported)")
-          end
-        end
-      end
-
-      # Extract data for the slice
-      new_data = ::Array(T).new(new_shape.product)
-
-      # Generate all combinations of indices within the specified ranges
-      generate_indices_combinations(ranges) do |indices|
-        flat_idx = indices_to_flat_index(indices)
-        new_data << data[flat_idx]
-      end
-
-      # Create and return the new array
-      Array(T).new(new_shape, new_data)
+    # A single integer addresses the flat row-major data.
+    def [](index : Int32) : T
+      data[index]
     end
 
-    # Helper method to generate all combinations of indices within the given ranges
-    private def generate_indices_combinations(ranges : ::Array(Range(Int32, Int32)), current_indices = [] of Int32, dimension = 0, &block : ::Array(Int32) -> Nil)
-      if dimension == ranges.size
-        # When we've processed all dimensions, yield the current indices
-        yield current_indices.dup
+    def [](*indices : Int32) : T
+      at(*indices)
+    end
+
+    # Bracket slicing drops integer-indexed dimensions.
+    def [](*indices : SliceIndex) : Array(T)
+      if indices.size == 1
+        return Array(T).new([size], data).select_slice(indices, false)
+      end
+      select_slice(indices, false)
+    end
+
+    def [](indices : Array(Int32)) : Array(T)
+      Array(T).new(indices.shape.dup, indices.data.map { |index| data[index] })
+    end
+
+    def [] : Array(T)
+      view
+    end
+
+    def [](mask : Array(Bool)) : Array(T)
+      self.mask(mask)
+    end
+
+    def []=(index : Int32, value : T | Number | Complex | Bool)
+      data[index] = self.class.convert(value)
+    end
+
+    def []=(indices : Array(Int32), value : T | Array(T))
+      offsets = indices.data.map { |index| normalize_index(index, size) }
+      if value.is_a?(Array(T))
+        values = value.broadcast_to(indices.shape).data
+        values = values.dup if values.same?(data)
+        offsets.each_with_index { |offset, i| data[offset] = values[i] }
       else
-        # Process the current dimension
-        range = ranges[dimension]
-        range.each do |i|
-          current_indices << i
-          generate_indices_combinations(ranges, current_indices, dimension + 1, &block)
-          current_indices.pop
-        end
+        offsets.each { |offset| data[offset] = value }
       end
     end
 
-    # Sets a slice of the array to the given value.
-    #
-    # Each index can be:
-    # - An integer: selects a single element along that dimension
-    # - A range: selects a range of elements along that dimension
-    # - A boolean (true): selects all elements along that dimension
-    #
-    # ```
-    # arr = Narray.array([3, 4], (1..12).to_a)
-    # sub_arr = Narray.array([2, 2], [100, 200, 300, 400])
-    # arr.slice_set([0..1, 0..1], sub_arr) # Replace the top-left 2x2 submatrix
-    # ```
-    #
-    # Raises `IndexError` if the number of indices does not match the number of dimensions.
-    # Raises `IndexError` if any index is out of bounds.
-    # Raises `ArgumentError` if the shape of the value does not match the shape of the slice.
-    def slice_set(indices : ::Array(SliceIndex), value : Array(T)) : self
-      # Validate indices count
-      if indices.size != ndim
-        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
+    def []=(mask : Array(Bool), value : T | Number | Complex | Bool | Array(T))
+      if value.is_a?(Array(T))
+        mask_set(mask, value)
+      else
+        mask_set(mask, self.class.convert(value))
       end
-
-      # Calculate the new shape and prepare for data extraction
-      slice_shape = ::Array(Int32).new
-      ranges = ::Array(Range(Int32, Int32)).new
-
-      # Process each dimension
-      indices.each_with_index do |idx, dim|
-        dim_size = shape[dim]
-
-        case idx
-        when Int32
-          # Handle negative indices (counting from the end)
-          actual_idx = idx < 0 ? dim_size + idx : idx
-
-          # Validate bounds
-          if actual_idx < 0 || actual_idx >= dim_size
-            raise IndexError.new("Index #{idx} is out of bounds for dimension #{dim} with size #{dim_size}")
-          end
-
-          # For a single index, the dimension collapses (size 1)
-          slice_shape << 1
-          ranges << (actual_idx..actual_idx)
-        when Range(Int32, Int32)
-          # Handle negative indices in range (counting from the end)
-          begin_idx = idx.begin < 0 ? dim_size + idx.begin : idx.begin
-          end_idx = idx.end < 0 ? dim_size + idx.end : idx.end
-
-          # Validate bounds
-          if begin_idx < 0 || begin_idx >= dim_size || end_idx < 0 || end_idx >= dim_size
-            raise IndexError.new("Range #{idx} is out of bounds for dimension #{dim} with size #{dim_size}")
-          end
-
-          # Create a new range with the adjusted indices
-          adjusted_range = idx.exclusive? ? (begin_idx...end_idx) : (begin_idx..end_idx)
-
-          # Calculate size of this dimension in the result
-          size = end_idx - begin_idx + (idx.exclusive? ? 0 : 1)
-          slice_shape << size
-          ranges << adjusted_range
-        when Bool
-          if idx # true means select all
-            slice_shape << dim_size
-            ranges << (0...dim_size)
-          else
-            raise ArgumentError.new("Boolean index must be true (false not supported)")
-          end
-        end
-      end
-
-      # Validate that the value shape matches the slice shape
-      if value.shape != slice_shape
-        raise ArgumentError.new("Value shape #{value.shape} does not match slice shape #{slice_shape}")
-      end
-
-      # Set the values in the slice
-      value_index = 0
-      generate_indices_combinations(ranges) do |indices|
-        flat_idx = indices_to_flat_index(indices)
-        data[flat_idx] = value.data[value_index]
-        value_index += 1
-      end
-
-      self
     end
 
-    # Sets a slice of the array using bracket notation with slice indices.
-    #
-    # ```
-    # arr = Narray.array([3, 4], (1..12).to_a)
-    # sub_arr = Narray.array([2, 2], [100, 200, 300, 400])
-    # arr[[0..1, 0..1]] = sub_arr # Replace the top-left 2x2 submatrix
-    # ```
-    #
-    # See `#slice_set` for more details.
+    def []=(first, second, *rest)
+      args = {first, second, *rest}
+      indices = args[0...-1]
+      last = args.last
+      value = last.is_a?(Array(T)) ? last : self.class.convert(last)
+      if indices.all?(Int32) && value.is_a?(T)
+        data[coordinate_offset(indices)] = value
+      elsif indices.size == 1
+        assign_flat_slice(indices, value)
+      else
+        assign_slice(indices, value, false)
+      end
+    end
+
+    # Slicing retains integer-indexed dimensions with length one.
+    def slice(indices : ::Array(SliceIndex)) : Array(T)
+      select_slice(indices, true)
+    end
+
+    def slice(*indices : SliceIndex) : Array(T)
+      if indices.size == 1 && ndim != 1
+        return Array(T).new([size], data).select_slice(indices, true)
+      end
+      select_slice(indices, true)
+    end
+
+    def slice_set(indices : ::Array(SliceIndex), value : Array(T) | T) : self
+      assign_slice(indices, value, true)
+    end
+
     def []=(indices : ::Array(SliceIndex), value : Array(T))
       slice_set(indices, value)
     end
 
-    # Note: We intentionally do not provide a `[](indices : ::Array(SliceIndex))` method
-    # to avoid conflicts with the existing `[](indices : ::Array(Int32))` method.
-    # Use the `slice` method directly instead.
-
-    # Converts multi-dimensional indices to a flat index.
-    #
-    # This method calculates the flat index in the underlying data array
-    # corresponding to the given multi-dimensional indices.
-    private def indices_to_flat_index(indices : ::Array(Int32)) : Int32
-      flat_idx = 0
-      stride = 1
-
-      (ndim - 1).downto(0) do |dim|
-        flat_idx += indices[dim] * stride
-        stride *= shape[dim]
+    private def coordinate_offset(indices) : Int32
+      if indices.size != ndim
+        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
       end
+      offset = 0
+      indices.each_with_index do |index, dim|
+        raise ArgumentError.new("Coordinate indices must be integers") unless index.is_a?(Int32)
+        offset = offset * shape[dim] + normalize_index(index, shape[dim])
+      end
+      offset
+    end
 
-      flat_idx
+    private def normalize_index(index : Int32, length : Int32) : Int32
+      normalized = index < 0 ? index + length : index
+      unless 0 <= normalized < length
+        raise IndexError.new("Index #{index} is out of bounds for dimension with size #{length}")
+      end
+      normalized
+    end
+
+    private def selection(indices, keep_dims : Bool)
+      if indices.size != ndim
+        raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
+      end
+      result_shape = [] of Int32
+      axes = ::Array(Range(Int32, Int32) | ::Array(Int32)).new(ndim)
+      indices.each_with_index do |index, dim|
+        length = shape[dim]
+        selected = case index
+                   when Int32
+                     start = normalize_index(index, length)
+                     start...(start + 1)
+                   when Range
+                     first = index.begin
+                     last = index.end
+                     start = first ? (first < 0 ? first + length : first) : 0
+                     stop = last ? (last < 0 ? last + length : last) : length
+                     stop += 1 if last && !index.exclusive?
+                     unless 0 <= start <= length && 0 <= stop <= length && (!last || index.exclusive? || stop > 0)
+                       raise IndexError.new("Range #{index} is out of bounds for dimension with size #{length}")
+                     end
+                     start...{start, stop}.max
+                   when ::Array(Int32)
+                     index.map { |i| normalize_index(i, length) }
+                   when true
+                     0...length
+                   else
+                     raise ArgumentError.new("Boolean index must be true (false not supported)")
+                   end
+        axes << selected
+        result_shape << selected.size unless !keep_dims && index.is_a?(Int32)
+      end
+      {axes, result_shape}
+    end
+
+    private def each_selected_offset(axes, &)
+      lengths = axes.map(&.size)
+      return if lengths.includes?(0)
+
+      strides = Layout.strides(shape)
+      if axes.all?(Range)
+        start = axes.each_with_index.sum { |axis, dim| axis.as(Range).begin * strides[dim] }
+        Layout.each_offset(lengths, strides) { |flat, offset| yield flat, start + offset }
+      else
+        Layout.size(lengths).times do |flat|
+          index = flat
+          offset = 0
+          (axes.size - 1).downto(0) do |dim|
+            index, coordinate = index.divmod(lengths[dim])
+            axis = axes[dim]
+            source = axis.is_a?(Range) ? axis.begin + coordinate : axis[coordinate]
+            offset += source * strides[dim]
+          end
+          yield flat, offset
+        end
+      end
+    end
+
+    protected def select_slice(indices, keep_dims : Bool) : Array(T)
+      axes, result_shape = selection(indices, keep_dims)
+      result = ::Array(T).new(Layout.size(result_shape))
+      each_selected_offset(axes) { |_, offset| result << data[offset] }
+      Array(T).new(result_shape, result)
+    end
+
+    protected def assign_slice(indices, value : Array(T) | T, keep_dims : Bool) : self
+      axes, result_shape = selection(indices, keep_dims)
+      assign_selection(axes, result_shape, value, keep_dims)
+    end
+
+    private def assign_flat_slice(indices, value)
+      flat = Array(T).new([size], data)
+      flat.assign_slice(indices, value, false)
+    end
+
+    private def assign_selection(axes, result_shape, value : Array(T) | T, exact : Bool) : self
+      if value.is_a?(Array(T))
+        if exact && value.shape != result_shape
+          raise ArgumentError.new("Value shape #{value.shape} does not match slice shape #{result_shape}")
+        end
+        values = value.broadcast_to(result_shape).data
+        values = values.dup if values.same?(data)
+        each_selected_offset(axes) { |i, offset| data[offset] = values[i] }
+      else
+        each_selected_offset(axes) { |_, offset| data[offset] = value }
+      end
+      self
     end
 
     # Returns a string representation of the array.
@@ -535,7 +476,7 @@ module Narray
   #
   # See also: `Narray.ones`, `Narray.array`.
   def self.zeros(shape : ::Array(Int32))
-    data = ::Array(Float64).new(shape.product, 0.0)
+    data = ::Array(Float64).new(Layout.size(shape), 0.0)
     Array(Float64).new(shape, data)
   end
 
@@ -549,8 +490,7 @@ module Narray
   #
   # See also: `Narray.ones`, `Narray.array`.
   def self.zeros(shape : ::Array(Int32), type : T.class) forall T
-    data = ::Array(T).new(shape.product, T.zero)
-    Array(T).new(shape, data)
+    Array(T).zeros(shape)
   end
 
   # Creates a new array filled with ones.
@@ -565,7 +505,7 @@ module Narray
   #
   # See also: `Narray.zeros`, `Narray.array`.
   def self.ones(shape : ::Array(Int32))
-    data = ::Array(Float64).new(shape.product, 1.0)
+    data = ::Array(Float64).new(Layout.size(shape), 1.0)
     Array(Float64).new(shape, data)
   end
 
@@ -579,8 +519,7 @@ module Narray
   #
   # See also: `Narray.zeros`, `Narray.array`.
   def self.ones(shape : ::Array(Int32), type : T.class) forall T
-    data = ::Array(T).new(shape.product, T.new(1))
-    Array(T).new(shape, data)
+    Array(T).ones(shape)
   end
 
   # Creates a new array with evenly spaced values within a given interval.
@@ -596,7 +535,8 @@ module Narray
   # See also: `Narray.linspace`.
   def self.arange(start : Number, stop : Number, step = 1)
     # Calculate the number of elements
-    n = ((stop - start) / step).ceil.to_i
+    raise ArgumentError.new("Step cannot be zero") if step.zero?
+    n = {0, ((stop - start) / step).ceil.to_i}.max
 
     # Create the data array
     data = ::Array(Int32).new(n) do |i|
@@ -618,7 +558,8 @@ module Narray
   # See also: `Narray.linspace`.
   def self.arange(start : Number, stop : Number, step : Number, type : T.class) forall T
     # Calculate the number of elements
-    n = ((stop - start) / step).ceil.to_i
+    raise ArgumentError.new("Step cannot be zero") if step.zero?
+    n = {0, ((stop - start) / step).ceil.to_i}.max
 
     # Create the data array
     data = ::Array(T).new(n) do |i|
@@ -643,7 +584,7 @@ module Narray
   def self.linspace(start : Number, stop : Number, num = 50)
     # Create the data array
     data = ::Array(Float64).new(num) do |i|
-      start + (stop - start) * (i / (num - 1).to_f)
+      (num == 1 ? start.to_f64 : start + (stop - start) * (i / (num - 1).to_f))
     end
 
     # Create the array with shape [num]
@@ -661,7 +602,7 @@ module Narray
   def self.linspace(start : Number, stop : Number, num : Int32, type : T.class) forall T
     # Create the data array
     data = ::Array(T).new(num) do |i|
-      T.new(start + (stop - start) * (i / (num - 1).to_f))
+      T.new((num == 1 ? start.to_f64 : start + (stop - start) * (i / (num - 1).to_f)))
     end
 
     # Create the array with shape [num]
