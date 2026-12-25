@@ -1,4 +1,20 @@
 require "../spec_helper"
+
+private def verify_thin_svd(matrix : Narray::DFloat, u : Narray::DFloat, s : Narray::DFloat,
+                            vt : Narray::DFloat, *, reconstruction_tolerance : Float64)
+  rows, cols = matrix.shape
+  length = {rows, cols}.min
+  u.shape.should eq([rows, length])
+  s.shape.should eq([length])
+  vt.shape.should eq([length, cols])
+
+  identity = Narray::DFloat.eye(length)
+  (u.transpose.dot(u) - identity).abs.max.should be_close(0.0, 1e-12)
+  (vt.dot(vt.transpose) - identity).abs.max.should be_close(0.0, 1e-12)
+  reconstructed = u.dot(s.diag).dot(vt)
+  (reconstructed - matrix).abs.max.should be_close(0.0, reconstruction_tolerance)
+end
+
 require "file_utils"
 require "process"
 
@@ -541,6 +557,55 @@ describe Narray do
 
       # Compare reconstruction error with NumPy
       error.should be_close(numpy_error, 1e-8)
+    end
+
+    it "completes the orthonormal factors for rank-deficient tall and wide matrices" do
+      rank_one = Narray::DFloat[[1, 1, 0], [2, 2, 0], [-3, -3, 0], [0, 0, 0]]
+      rank_two = Narray::DFloat[[1, 2, 3], [0, 1, 1], [2, 0, 2], [3, 2, 5]]
+
+      [{rank_one, 1}, {rank_two, 2}].each do |matrix, rank|
+        [matrix, matrix.transpose].each do |input|
+          u, s, vt = Narray.svd(input)
+          s[rank - 1].should be > 1.0
+          s.data[rank..].each(&.should(be_close(0.0, 1e-12)))
+          verify_thin_svd(input, u, s, vt, reconstruction_tolerance: 1e-12)
+        end
+      end
+    end
+
+    it "retains small singular values when the whole matrix is small" do
+      input = Narray::DFloat[[2e-12, 0.0], [0.0, 1e-12]]
+      u, s, vt = Narray.svd(input)
+
+      s[0].should be_close(2e-12, 1e-26)
+      s[1].should be_close(1e-12, 1e-26)
+      verify_thin_svd(input, u, s, vt, reconstruction_tolerance: 1e-26)
+    end
+
+    it "retains a small singular value beside a much larger one" do
+      input = Narray::DFloat[[1.0, 1.0], [0.0, 1e-12]]
+      u, s, vt = Narray.svd(input)
+
+      s[0].should be_close(Math.sqrt(2.0), 1e-14)
+      s[1].should be_close(1e-12 / Math.sqrt(2.0), 1e-25)
+      verify_thin_svd(input, u, s, vt, reconstruction_tolerance: 1e-14)
+    end
+
+    it "returns orthonormal thin factors for zero matrices" do
+      [Narray::DFloat.zeros(4, 2), Narray::DFloat.zeros(2, 4)].each do |input|
+        u, s, vt = Narray.svd(input)
+
+        s.data.should eq([0.0, 0.0])
+        verify_thin_svd(input, u, s, vt, reconstruction_tolerance: 0.0)
+      end
+    end
+
+    it "converts integer data to floating point before decomposition" do
+      input = Narray::Array(Int32)[[50_000, 0], [0, 100_000], [0, 0]]
+      u, s, vt = Narray.svd(input)
+
+      s.data.should eq([100_000.0, 50_000.0])
+      verify_thin_svd(input.to_f, u, s, vt, reconstruction_tolerance: 1e-10)
     end
 
     it "raises an error for non-2D matrices" do

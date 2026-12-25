@@ -454,204 +454,179 @@ module Narray
     eig(a)
   end
 
-  # Computes the singular value decomposition (SVD) of a matrix.
+  # Computes the thin singular value decomposition `A = U * S.diag * VT`.
   #
-  # The SVD decomposes a matrix A into three matrices U, S, and V^T such that:
-  # A = U * S * V^T
-  #
-  # Where:
-  # - U is an orthogonal matrix containing the left singular vectors
-  # - S is a diagonal matrix containing the singular values
-  # - V^T is the transpose of an orthogonal matrix containing the right singular vectors
-  #
-  # This method returns a tuple containing (U, S, V^T).
-  #
-  # For a matrix of shape (m, n):
-  # - U has shape (m, min(m, n))
-  # - S has shape (min(m, n))
-  # - V^T has shape (min(m, n), n)
+  # For a matrix of shape `[m, n]` and `k = min(m, n)`, returns `U` of
+  # shape `[m, k]`, a vector `S` of length `k`, and `VT` of shape `[k, n]`.
+  # The columns of `U` and the rows of `VT` are orthonormal. Singular
+  # values are nonnegative and sorted in descending order.
   #
   # ```
-  # # 2x2 matrix
   # a = Narray.array([2, 2], [1, 2, 3, 4])
   # u, s, vt = Narray.svd(a)
-  #
-  # # Verify that U and V^T are orthogonal matrices
-  # # (U * U^T and V^T * V should be close to identity matrices)
-  #
-  # # Verify that A ≈ U * S * V^T
-  # # Create diagonal matrix from singular values
-  # s_diag = Narray.zeros([2, 2])
-  # 2.times do |i|
-  #   s_diag[[i, i]] = s[[i]]
-  # end
-  # reconstructed = Narray.dot(Narray.dot(u, s_diag), vt)
-  # # reconstructed should be close to the original matrix a
+  # reconstructed = u.dot(s.diag).dot(vt)
   # ```
   #
-  # Raises `ArgumentError` if the matrix is not 2-dimensional.
-  def self.svd(a : Array(T)) : Tuple(Array(Float64), Array(Float64), Array(Float64)) forall T
-    # Check if the matrix is 2D
+  # Raises `ArgumentError` if the matrix is not two-dimensional, contains
+  # nonfinite values, or the Jacobi iteration does not converge.
+  def self.svd(a : Array(T)) : Tuple(DFloat, DFloat, DFloat) forall T
     if a.ndim != 2
       raise ArgumentError.new("Matrix must be 2-dimensional for SVD calculation")
     end
 
     rows, cols = a.shape
-
-    # For 1x1 matrix, SVD is trivial
-    if rows == 1 && cols == 1
-      value = a[[0, 0]].to_f64.abs
-      u = array([1, 1], [1.0])
-      s = array([1], [value])
-      vt = array([1, 1], [a[[0, 0]] >= 0 ? 1.0 : -1.0])
-      return {u, s, vt}
+    length = {rows, cols}.min
+    if length == 0
+      return {DFloat.zeros(rows, 0), DFloat.zeros(0), DFloat.zeros(0, cols)}
     end
 
-    # For general matrices, we use the fact that the singular values of A
-    # are the square roots of the eigenvalues of A^T * A (or A * A^T)
-    # and the right singular vectors are the eigenvectors of A^T * A
-    # and the left singular vectors are the eigenvectors of A * A^T
+    matrix = a.to_f
+    raise ArgumentError.new("Matrix entries must be finite") unless matrix.data.all?(&.finite?)
 
-    # Choose the smaller dimension to compute eigendecomposition
-    if rows <= cols
-      # Compute A * A^T
-      aat = dot(a, a.transpose)
+    if rows == 1 && cols == 1
+      value = matrix.data.first
+      return {DFloat.eye(1), DFloat[value.abs], DFloat.full([1, 1], value < 0 ? -1.0 : 1.0)}
+    end
 
-      # Compute eigendecomposition of A * A^T
-      eigenvalues, eigenvectors = eig(aat)
+    scale = matrix.data.max_of(&.abs)
+    if scale.zero?
+      return {DFloat.eye(rows, length), DFloat.zeros(length), DFloat.eye(length, cols)}
+    end
 
-      # Sort eigenvalues and eigenvectors in descending order
-      indices = (0...rows).to_a.sort_by { |i| -eigenvalues[[i]] }
-
-      # Create U matrix from eigenvectors of A * A^T
-      u_data = ::Array(Float64).new(rows * rows, 0.0)
-      rows.times do |i|
-        idx = indices[i]
-        rows.times do |j|
-          u_data[j * rows + i] = eigenvectors[[j, idx]]
-        end
-      end
-      u = array([rows, rows], u_data)
-
-      # Create S matrix (diagonal matrix of singular values)
-      s_data = ::Array(Float64).new(rows, 0.0)
-      rows.times do |i|
-        s_data[i] = ::Math.sqrt(eigenvalues[[indices[i]]].abs)
-      end
-      s = array([rows], s_data)
-
-      # Compute V^T using the formula V^T = S^(-1) * U^T * A
-      # First, compute U^T * A
-      ut_a = dot(u.transpose, a)
-
-      # Then, divide each row by the corresponding singular value
-      vt_data = ::Array(Float64).new(rows * cols, 0.0)
-      rows.times do |i|
-        if s_data[i] > 1e-10
-          inv_s = 1.0 / s_data[i]
-          cols.times do |j|
-            vt_data[i * cols + j] = ut_a[[i, j]] * inv_s
-          end
-        end
-      end
-      vt = array([rows, cols], vt_data)
-
-      return {u, s, vt}
+    matrix.data.map! { |value| value / scale }
+    if rows >= cols
+      ut, s, vt = svd_column_jacobi(matrix.transpose, scale)
+      {ut.transpose, s, vt}
     else
-      # Compute A^T * A
-      ata = dot(a.transpose, a)
+      # Decompose A^T and exchange the two sets of singular vectors.
+      vt, s, ut = svd_column_jacobi(matrix, scale)
+      {ut.transpose, s, vt}
+    end
+  end
 
-      # Compute eigendecomposition of A^T * A
-      eigenvalues, eigenvectors = eig(ata)
+  # The working matrix stores columns as contiguous rows. Apply one-sided
+  # Jacobi rotations directly to those columns, preserving the accuracy of
+  # small singular values without forming a normal matrix.
+  private def self.svd_column_jacobi(transposed : DFloat, scale : Float64)
+    count, height = transposed.shape
+    right_transposed = DFloat.eye(count)
+    columns = svd_rows(transposed)
+    right_columns = svd_rows(right_transposed)
+    norms = columns.map { |column| svd_norm(column) }
+    tolerance = Float64::EPSILON * ::Math.sqrt(height.to_f64)
+    converged = (0...100).any? { !svd_jacobi_sweep(columns, right_columns, norms, tolerance) }
+    raise ArgumentError.new("SVD did not converge") unless converged
 
-      # Sort eigenvalues and eigenvectors in descending order
-      indices = (0...cols).to_a.sort_by { |i| -eigenvalues[[i]] }
+    columns.each_with_index do |column, i|
+      norm = norms[i]
+      column.map! { |value| value / norm } unless norm.zero?
+    end
+    svd_complete_basis(columns, norms) if norms.includes?(0.0)
 
-      # Create V matrix from eigenvectors of A^T * A
-      # and ensure orthogonality using Gram-Schmidt orthogonalization
-      v_data = ::Array(Float64).new(cols * cols, 0.0)
+    order = (0...count).to_a.sort_by! { |i| -norms[i] }
+    values = order.map { |i| norms[i] * scale }
+    {transposed.take(order, axis: 0), array([count], values), right_transposed.take(order, axis: 0)}
+  end
 
-      # First, extract eigenvectors in descending order of eigenvalues
-      eigenvectors_ordered = ::Array(::Array(Float64)).new(cols) { ::Array(Float64).new(cols, 0.0) }
-      cols.times do |i|
-        idx = indices[i]
-        cols.times do |j|
-          eigenvectors_ordered[i] ||= ::Array(Float64).new(cols, 0.0)
-          eigenvectors_ordered[i][j] = eigenvectors[[j, idx]]
+  private def self.svd_rows(matrix : DFloat) : ::Array(Slice(Float64))
+    count, width = matrix.shape
+    data = matrix.data.to_unsafe.to_slice(matrix.size)
+    ::Array(Slice(Float64)).new(count) { |i| data[i * width, width] }
+  end
+
+  private def self.svd_norm(column : Slice(Float64)) : Float64
+    scale = column.max_of(&.abs)
+    return 0.0 if scale.zero?
+
+    squares = column.sum do |value|
+      scaled = value / scale
+      scaled * scaled
+    end
+    scale * ::Math.sqrt(squares)
+  end
+
+  private def self.svd_jacobi_sweep(columns, right_columns, norms, tolerance : Float64) : Bool
+    rotated = false
+    columns.each_with_index do |left, i|
+      (i + 1...columns.size).each do |j|
+        right = columns[j]
+        left_norm, right_norm = norms[i], norms[j]
+        next if left_norm.zero? || right_norm.zero?
+
+        correlation = left.each_with_index.sum { |value, k| (value / left_norm) * (right[k] / right_norm) }
+        next if correlation.abs <= tolerance
+
+        tangent = svd_jacobi_tangent(left_norm, right_norm, correlation)
+        if tangent.zero?
+          # A correlated column with an unrepresentable rotation is below
+          # the working precision relative to its partner.
+          smaller = left_norm < right_norm ? i : j
+          columns[smaller].fill(0.0)
+          norms[smaller] = 0.0
+        else
+          cosine = 1.0 / ::Math.hypot(1.0, tangent)
+          sine = tangent * cosine
+          svd_rotate_columns(left, right, cosine, sine)
+          svd_rotate_columns(right_columns[i], right_columns[j], cosine, sine)
+          norms[i] = svd_norm(left)
+          norms[j] = svd_norm(right)
         end
+        rotated = true
       end
+    end
+    rotated
+  end
 
-      # Apply Gram-Schmidt orthogonalization to ensure orthogonality
-      orthogonalized = ::Array(::Array(Float64)).new(cols) { ::Array(Float64).new(cols, 0.0) }
+  private def self.svd_jacobi_tangent(left_norm, right_norm, correlation) : Float64
+    ratio = {left_norm, right_norm}.min / {left_norm, right_norm}.max
+    coupling = correlation * ratio
+    return 0.0 if coupling.zero?
 
-      cols.times do |i|
-        # Start with the original vector
-        orthogonalized[i] = eigenvectors_ordered[i].dup
+    difference = (1.0 - ratio * ratio) / 2.0
+    magnitude = coupling.abs / (difference + ::Math.hypot(difference, coupling))
+    ::Math.copysign(magnitude, left_norm > right_norm ? -correlation : correlation)
+  end
 
-        # Subtract projections onto previous orthogonal vectors
-        (0...i).each do |j|
-          # Calculate dot product
-          dot_product = 0.0
-          cols.times do |k|
-            dot_product += orthogonalized[j][k] * eigenvectors_ordered[i][k]
-          end
+  private def self.svd_rotate_columns(left, right, cosine, sine)
+    left.each_with_index do |first, i|
+      second = right[i]
+      left[i] = cosine * first - sine * second
+      right[i] = sine * first + cosine * second
+    end
+  end
 
-          # Subtract projection
-          cols.times do |k|
-            orthogonalized[i][k] -= dot_product * orthogonalized[j][k]
-          end
-        end
+  # Zero singular values leave their left vectors undetermined. Project
+  # canonical basis vectors onto the complement of the current basis.
+  private def self.svd_complete_basis(columns, norms)
+    height = columns.first.size
+    basis = [] of Slice(Float64)
+    leverage = ::Array(Float64).new(height, 0.0)
+    columns.each_with_index do |column, i|
+      next if norms[i].zero?
+      basis << column
+      column.each_with_index { |value, row| leverage[row] += value * value }
+    end
 
-        # Normalize the vector
-        norm = 0.0
-        cols.times do |j|
-          norm += orthogonalized[i][j] * orthogonalized[i][j]
-        end
-        norm = ::Math.sqrt(norm)
+    columns.each_with_index do |column, i|
+      next unless norms[i].zero?
+      pivot = (0...height).min_by { |row| leverage[row] }
+      column.fill(0.0)
+      column[pivot] = 1.0
+      svd_project_complement(column, basis)
+      norm = svd_norm(column)
+      column.map! { |value| value / norm }
+      basis << column
+      column.each_with_index { |value, row| leverage[row] += value * value }
+    end
+  end
 
-        if norm > 1e-10
-          cols.times do |j|
-            orthogonalized[i][j] /= norm
-          end
-        end
+  private def self.svd_project_complement(column, basis)
+    # A second projection removes the component left by roundoff.
+    2.times do
+      basis.each do |vector|
+        projection = column.each_with_index.sum { |value, i| value * vector[i] }
+        column.each_with_index { |value, i| column[i] = value - projection * vector[i] }
       end
-
-      # Fill v_data with orthogonalized eigenvectors
-      cols.times do |i|
-        cols.times do |j|
-          v_data[j * cols + i] = orthogonalized[i][j]
-        end
-      end
-
-      v = array([cols, cols], v_data)
-
-      # Create S matrix (diagonal matrix of singular values)
-      s_data = ::Array(Float64).new(cols, 0.0)
-      cols.times do |i|
-        s_data[i] = ::Math.sqrt(eigenvalues[[indices[i]]].abs)
-      end
-      s = array([cols], s_data)
-
-      # Compute U using the formula U = A * V * S^(-1)
-      # First, compute A * V
-      a_v = dot(a, v)
-
-      # Then, divide each column by the corresponding singular value
-      u_data = ::Array(Float64).new(rows * cols, 0.0)
-      cols.times do |j|
-        if s_data[j] > 1e-10
-          inv_s = 1.0 / s_data[j]
-          rows.times do |i|
-            u_data[i * cols + j] = a_v[[i, j]] * inv_s
-          end
-        end
-      end
-      u = array([rows, cols], u_data)
-
-      # Compute V^T
-      vt = v.transpose
-
-      return {u, s, vt}
     end
   end
 end
