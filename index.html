@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.20.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
 <meta name="crystal_docs.project_version" content="main">
 <meta name="crystal_docs.project_name" content="narray">
 
@@ -77,8 +77,33 @@
       
     </li>
   
+  <li class=" " data-id="narray/Narray/Bit" data-name="narray::bit">
+      <a href="Narray/Bit.html">Bit</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/Narray/DComplex" data-name="narray::dcomplex">
+      <a href="Narray/DComplex.html">DComplex</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/Narray/DFloat" data-name="narray::dfloat">
+      <a href="Narray/DFloat.html">DFloat</a>
+      
+    </li>
+  
   <li class=" " data-id="narray/Narray/Math" data-name="narray::math">
       <a href="Narray/Math.html">Math</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/Narray/NMath" data-name="narray::nmath">
+      <a href="Narray/NMath.html">NMath</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/Narray/SFloat" data-name="narray::sfloat">
+      <a href="Narray/SFloat.html">SFloat</a>
       
     </li>
   
@@ -136,6 +161,33 @@
     <use href="#octicon-link"/>
   </svg>
 </a>Usage</h2>
+<h3><a id="numo-style-api" class="anchor" href="#numo-style-api">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Numo-style API</h3>
+<p>Use <code><a href="Narray/Array.html">Narray::Array</a>(T)</code> with a Crystal element type. The aliases <code>SFloat</code>, <code>DFloat</code>, <code>DComplex</code>, and <code>Bit</code> use <code>Float32</code>, <code>Float64</code>, <code>Complex</code>, and <code>Bool</code>, respectively.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+a <span class="o">=</span> <span class="t">Narray</span><span class="t">::</span><span class="t">DFloat</span>[[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+b <span class="o">=</span> <span class="t">Narray</span><span class="t">::</span><span class="t">Array</span>(<span class="t">Int32</span>).new(<span class="n">2</span>, <span class="n">3</span>).seq
+a[<span class="n">1</span>, <span class="n">true</span>].to_a                        <span class="c"># =&gt; [4.0, 5.0, 6.0]</span>
+a.slice(<span class="n">1</span>, <span class="n">true</span>).shape                 <span class="c"># =&gt; [1, 3]</span>
+a.sum(axis: <span class="n">-1</span>).to_a                   <span class="c"># =&gt; [6.0, 15.0]</span>
+a.mean(axis: <span class="n">0</span>, keepdims: <span class="n">true</span>).shape  <span class="c"># =&gt; [1, 3]</span>
+a.dot(a.transpose).to_a                <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span>
+a[a.gt(<span class="n">3.0</span>)].to_a                      <span class="c"># =&gt; [4.0, 5.0, 6.0]</span></code></pre>
+<p>The API includes typed creation and casts, indexed and mask assignment, shape manipulation (<code>repeat</code>, <code>tile</code>, <code>split</code>, <code>diff</code>), axis reductions and sorting, triangular and diagonal operations, covariance, and element-wise functions in <code><a href="Narray/NMath.html">Narray::NMath</a></code>. Reductions without an axis return a scalar. Passing an axis returns an NArray, including a rank-zero array when all dimensions are reduced. Use <code>extract</code> to read a rank-zero array, such as the result of a vector dot product. <code>std</code> uses population standard deviation, while <code>stddev</code> and <code>var</code> default to sample statistics.</p>
+<p>Crystal conventions and storage choices affect a few APIs.</p>
+<ul>
+<li><code>to_a</code> returns a flat Crystal array. Pass the desired nested type, such as <code>Array(Array(Float64))</code>, to reconstruct nested arrays.</li>
+<li><code>a[[row, col]]</code> keeps the coordinate form. Use <code>a[row, col]</code> for the same lookup or <code>a.take(indices, axis: ...)</code> to gather indices along an axis.</li>
+<li><code>view</code> shares contiguous storage. Slicing, reshape, diagonal extraction, and transpose return contiguous copies. Use bracket assignment, <code>fill</code>, or explicit mutation methods such as <code>add!</code> and <code>reshape!</code> to update an array.</li>
+<li><code>==</code> produces an element-wise mask. Use <code>same_values?</code> to compare shape and data as a single boolean.</li>
+<li>Binary I/O uses <code>Bytes</code> and an explicit <code>IO::ByteFormat</code>. A <code>Bit</code> stores one Crystal <code>Bool</code> per element. Complex arrays use Crystal's double-precision <code>Complex</code>.</li>
+<li>Pass a seeded Crystal <code>Random</code> to <code>rand</code> or <code>rand_norm</code> for repeatable sampling.</li>
+</ul>
+<p>The API follows the corresponding numerical operations in <a href="https://github.com/yoshoku/numo-narray-alt">numo-narray-alt</a>. Crystal's generic types, contiguous storage, explicit mutation, and byte formats serve the roles of Ruby-specific type dispatch, strided views, in-place flags, and binary state.</p>
 <h3><a id="creating-arrays" class="anchor" href="#creating-arrays">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
@@ -171,7 +223,7 @@ puts arr[[<span class="n">1</span>, <span class="n">2</span>]]                  
 
 <span class="c"># Slicing arrays</span>
 sub_arr <span class="o">=</span> arr.slice([<span class="n">0</span>..<span class="n">1</span>, <span class="n">1</span>..<span class="n">2</span>])       <span class="c"># Slice with range indices</span>
-row <span class="o">=</span> arr.slice([<span class="n">0</span>, <span class="n">true</span>])              <span class="c"># Select entire row (true selects all elements)</span>
+row <span class="o">=</span> arr.slice([<span class="n">0</span>, <span class="n">true</span>])              <span class="c"># Select entire row with its axis retained</span>
 col <span class="o">=</span> arr.slice([<span class="n">true</span>, <span class="n">1</span>])              <span class="c"># Select entire column</span>
 last_row <span class="o">=</span> arr.slice([<span class="n">-1</span>, <span class="n">true</span>])        <span class="c"># Select last row (negative indices count from the end)</span>
 sub_matrix <span class="o">=</span> arr.slice([<span class="n">-2</span>..<span class="n">-1</span>, <span class="n">0</span>..<span class="n">1</span>])  <span class="c"># Select last two rows and first two columns</span>
@@ -180,9 +232,9 @@ sub_matrix <span class="o">=</span> arr.slice([<span class="n">-2</span>..<span 
 new_data <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">100</span>, <span class="n">200</span>, <span class="n">300</span>, <span class="n">400</span>])
 arr.slice_set([<span class="n">0</span>..<span class="n">1</span>, <span class="n">0</span>..<span class="n">1</span>], new_data)   <span class="c"># Replace top-left 2x2 submatrix</span>
 arr[[<span class="n">0</span>..<span class="n">1</span>, <span class="n">0</span>..<span class="n">1</span>]] <span class="o">=</span> new_data            <span class="c"># Same operation using bracket notation</span>
-row_data <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">4</span>], [<span class="n">100</span>, <span class="n">200</span>, <span class="n">300</span>, <span class="n">400</span>])
+row_data <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">3</span>], [<span class="n">100</span>, <span class="n">200</span>, <span class="n">300</span>])
 arr.slice_set([<span class="n">0</span>, <span class="n">true</span>], row_data)      <span class="c"># Replace entire first row</span>
-col_data <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">3</span>, <span class="n">1</span>], [<span class="n">500</span>, <span class="n">600</span>, <span class="n">700</span>])
+col_data <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">2</span>, <span class="n">1</span>], [<span class="n">500</span>, <span class="n">600</span>])
 arr.slice_set([<span class="n">true</span>, <span class="n">1</span>], col_data)      <span class="c"># Replace entire second column</span>
 arr.slice_set([<span class="n">-1</span>, <span class="n">true</span>], row_data)     <span class="c"># Replace last row (negative index)</span>
 single_element <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">1</span>], [<span class="n">999</span>])
@@ -264,13 +316,13 @@ broadcast_mask <span class="o">=</span> c.gt(d)          <span class="c"># 2D bo
     <use href="#octicon-link"/>
   </svg>
 </a>Broadcasting Operations</h3>
-<pre><code class="language-crystal">row <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">3</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>])   <span class="c"># 1D array with shape [3]</span>
+<pre><code class="language-crystal">row <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">3</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>])   <span class="c"># Row with shape [1, 3]</span>
 column <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">3</span>, <span class="n">1</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]) <span class="c"># 2D array with shape [3, 1]</span>
 result <span class="o">=</span> row <span class="o">+</span> column                   <span class="c"># Broadcasting: result has shape [3, 3]</span>
 
 <span class="c"># You can also broadcast in-place operations</span>
 a <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>])
-b <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">2</span>], [<span class="n">10</span>, <span class="n">20</span>])      <span class="c"># 1D array with shape [2]</span>
+b <span class="o">=</span> <span class="t">Narray</span>.array([<span class="n">1</span>, <span class="n">2</span>], [<span class="n">10</span>, <span class="n">20</span>])      <span class="c"># Row with shape [1, 2]</span>
 a.add!(b)                               <span class="c"># Broadcasting: a becomes [[11, 22], [13, 24]]</span>
 
 <span class="c"># Matrix operations</span>
@@ -337,7 +389,6 @@ puts a.std                              <span class="c"># Standard deviation</sp
 <li>🔄 Implementation of advanced features
 <ul>
 <li>Fourier transforms</li>
-<li>Random number generation</li>
 <li>Interpolation, extrapolation</li>
 </ul>
 </li>
