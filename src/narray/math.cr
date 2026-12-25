@@ -76,31 +76,35 @@ class NArray(T)
     zip_values(other, result_shape, elements, other.elements) { |a, b| yield a, b }
   end
 
+  private macro promoted_integer_type(operand_types)
+    {% signed_types = [Int8, Int16, Int32, Int64, Int128] %}
+    {% unsigned_types = [UInt8, UInt16, UInt32, UInt64, UInt128] %}
+    {% operands = operand_types.map(&.resolve) %}
+    {% signed_rank = -1 %}
+    {% unsigned_rank = -1 %}
+    {% for type, rank in signed_types %}
+      {% signed_rank = rank if operands.includes?(type.resolve) %}
+    {% end %}
+    {% for type, rank in unsigned_types %}
+      {% unsigned_rank = rank if operands.includes?(type.resolve) %}
+    {% end %}
+
+    # A signed type needs an extra bit to cover an unsigned operand's range.
+    # Signed/UInt128 pairs use Int128 and compute modulo 2**128.
+    {% if signed_rank < 0 %}
+      {{ unsigned_types[unsigned_rank] }}
+    {% elsif signed_rank > unsigned_rank %}
+      {{ signed_types[signed_rank] }}
+    {% elsif unsigned_rank < signed_types.size - 1 %}
+      {{ signed_types[unsigned_rank + 1] }}
+    {% else %}
+      Int128
+    {% end %}
+  end
+
   private def zip_promoted_arithmetic(other : NArray(U), operation : String, &) forall U
     {% if T <= Int::Primitive && U <= Int::Primitive %}
-      {% signed_types = [Int8, Int16, Int32, Int64, Int128] %}
-      {% unsigned_types = [UInt8, UInt16, UInt32, UInt64, UInt128] %}
-      {% operands = T.union_types + U.union_types %}
-      {% signed_rank = -1 %}
-      {% unsigned_rank = -1 %}
-      {% for type, rank in signed_types %}
-        {% signed_rank = rank if operands.includes?(type.resolve) %}
-      {% end %}
-      {% for type, rank in unsigned_types %}
-        {% unsigned_rank = rank if operands.includes?(type.resolve) %}
-      {% end %}
-
-      # A signed type needs an extra bit to cover an unsigned operand's range.
-      # Signed/UInt128 pairs use Int128 and compute modulo 2**128.
-      result_type = {% if signed_rank < 0 %}
-                      {{ unsigned_types[unsigned_rank] }}
-                    {% elsif signed_rank > unsigned_rank %}
-                      {{ signed_types[signed_rank] }}
-                    {% elsif unsigned_rank < signed_types.size - 1 %}
-                      {{ signed_types[unsigned_rank + 1] }}
-                    {% else %}
-                      Int128
-                    {% end %}
+      result_type = promoted_integer_type({{ T.union_types + U.union_types }})
       zip_arithmetic(other, operation) { |a, b| yield result_type.new!(a), result_type.new!(b) }
     {% else %}
       zip_arithmetic(other, operation) { |a, b| yield a, b }
@@ -212,11 +216,13 @@ class NArray(T)
   end
 
   def mulsum(other : NArray(U), *, nan : Bool = false) forall U
-    (self * other).sum(nan: nan)
+    product = self * other
+    product.sum_values(product.elements, nan)
   end
 
   def mulsum(other : NArray(U), *, axis, keepdims : Bool = false, nan : Bool = false) forall U
-    (self * other).sum(axis: axis, keepdims: keepdims, nan: nan)
+    product = self * other
+    product.reduce_axis(axis, keepdims) { |group| product.sum_values(group, nan) }
   end
 
   def inner(other : NArray(U), *, axis : Int32 = -1) forall U
@@ -249,7 +255,19 @@ class NArray(T)
 
   # Matrix multiplication with vector contraction and broadcasting of batch axes.
   # A vector-vector product returns a zero-dimensional array.
-  def self.dot(a : NArray(T), b : NArray(T)) : NArray(T) forall T
+  def self.dot(a : NArray(T), b : NArray(U)) forall T, U
+    {% if T <= Int::Primitive && U <= Int::Primitive %}
+      dot_with_type(a, b, promoted_integer_type({{ T.union_types + U.union_types }}))
+    {% elsif T == U %}
+      dot_with_type(a, b, T)
+    {% elsif T == Complex || U == Complex %}
+      dot_with_type(a.cast_to(Complex), b.cast_to(Complex), Complex)
+    {% else %}
+      dot_with_type(a.cast_to(Float64), b.cast_to(Float64), Float64)
+    {% end %}
+  end
+
+  private def self.dot_with_type(a : NArray(T), b : NArray(U), result_type : V.class) : NArray(V) forall T, U, V
     return a * b if a.ndim == 0 || b.ndim == 0
     a_vector = a.ndim == 1
     b_vector = b.ndim == 1
@@ -268,7 +286,7 @@ class NArray(T)
     output_shape << rows unless a_vector
     output_shape << cols unless b_vector
     count = Layout.size(output_shape)
-    return NArray(T).from_storage(output_shape, ::Array(T).new(count, T.zero)) if count == 0 || length == 0
+    return NArray(V).from_storage(output_shape, ::Array(V).new(count, V.zero)) if count == 0 || length == 0
 
     left = a_vector ? a.reshape([1, length]) : a
     right = b_vector ? b.reshape([length, 1]) : b
@@ -280,8 +298,8 @@ class NArray(T)
 
     # Accumulate across contiguous rows of the right operand and the output.
     # Each output element visits the contraction dimension in increasing order.
-    data = ::Array(T).new(count, T.zero)
-    a_data, b_data, output = {% if T <= Int::Primitive || T <= Float || T == Complex %}
+    data = ::Array(V).new(count, V.zero)
+    a_data, b_data, output = {% if V <= Int::Primitive || V <= Float || V == Complex %}
                                {left.elements.to_unsafe, right.elements.to_unsafe, data.to_unsafe}
                              {% else %}
                                {left.elements, right.elements, data}
@@ -294,19 +312,18 @@ class NArray(T)
         length.times do |k|
           value = a_data[a_offset + k]
           b_row = Layout.row(b_data, (matrix * length + k) * cols)
-          cols.times { |col| out_row[col] += value * b_row[col] }
+          {% if V <= Int::Primitive %}
+            factor = V.new!(value)
+            cols.times do |col|
+              out_row[col] = out_row[col] &+ (factor &* V.new!(b_row[col]))
+            end
+          {% else %}
+            cols.times { |col| out_row[col] += value * b_row[col] }
+          {% end %}
         end
       end
     end
-    NArray(T).from_storage(output_shape, data)
-  end
-
-  def self.dot(a : NArray(T), b : NArray(U)) forall T, U
-    {% if T == Complex || U == Complex %}
-      dot(a.cast_to(Complex), b.cast_to(Complex))
-    {% else %}
-      dot(a.cast_to(Float64), b.cast_to(Float64))
-    {% end %}
+    NArray(V).from_storage(output_shape, data)
   end
 
   def self.matmul(a : NArray, b : NArray)

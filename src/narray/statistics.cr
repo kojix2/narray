@@ -20,10 +20,10 @@ class NArray(T)
   end
 
   def sum(*, nan : Bool = false)
-    sum_values(elements, nan)
+    sum_reduction(elements, nan)
   end
 
-  def prod(*, nan : Bool = false) : T
+  def prod(*, nan : Bool = false)
     prod_values(elements, nan)
   end
 
@@ -94,7 +94,7 @@ class NArray(T)
   end
 
   {% for method, expression in {
-                                 sum:       "sum_values(group, nan)",
+                                 sum:       "sum_reduction(group, nan)",
                                  prod:      "prod_values(group, nan)",
                                  mean:      "mean_values(group, nan)",
                                  kahan_sum: "kahan_sum_values(group, nan)",
@@ -134,12 +134,22 @@ class NArray(T)
     reduce_axis(axis, keepdims) { |group| percentile_values(group, fraction, nan) }
   end
 
-  def cumsum(*, axis : Int32? = nil, nan : Bool = false) : NArray(T)
-    cumulative(axis, T.zero, nan) { |acc, value| acc + value }
+  def cumsum(*, axis : Int32? = nil, nan : Bool = false)
+    {% if T <= Int::Primitive && T.union? %}
+      type = promoted_integer_type({{ T.union_types }})
+      map { |value| type.new!(value) }.cumsum(axis: axis, nan: nan)
+    {% else %}
+      cumulative(axis, T.zero, nan) { |acc, value| element_add(acc, value) }
+    {% end %}
   end
 
-  def cumprod(*, axis : Int32? = nil, nan : Bool = false) : NArray(T)
-    cumulative(axis, T.new(1), nan) { |acc, value| acc * value }
+  def cumprod(*, axis : Int32? = nil, nan : Bool = false)
+    {% if T <= Int::Primitive && T.union? %}
+      type = promoted_integer_type({{ T.union_types }})
+      map { |value| type.new!(value) }.cumprod(axis: axis, nan: nan)
+    {% else %}
+      cumulative(axis, T.new(1), nan) { |acc, value| element_multiply(acc, value) }
+    {% end %}
   end
 
   def sort(*, axis : Int32? = nil) : NArray(T)
@@ -185,7 +195,15 @@ class NArray(T)
     {% end %}
   end
 
-  private def sum_values(values, nan : Bool)
+  private def sum_reduction(values, nan : Bool)
+    {% if T <= Int::Primitive %}
+      reduce_fixed_integers(values, 0) { |sum, value| sum &+ value }
+    {% else %}
+      sum_values(values, nan)
+    {% end %}
+  end
+
+  protected def sum_values(values, nan : Bool)
     {% if T == Bool %}
       values.count(true)
     {% else %}
@@ -194,8 +212,22 @@ class NArray(T)
     {% end %}
   end
 
-  private def prod_values(values, nan : Bool) : T
-    values.reduce(T.new(1)) { |prod, value| nan && nan_value?(value) ? prod : prod * value }
+  private def prod_values(values, nan : Bool)
+    {% if T <= Int::Primitive %}
+      reduce_fixed_integers(values, 1) { |prod, value| prod &* value }
+    {% else %}
+      values.reduce(T.new(1)) { |prod, value| nan && nan_value?(value) ? prod : prod * value }
+    {% end %}
+  end
+
+  # Numo accumulates in 64 bits. Keep the full width of a Crystal 128-bit input.
+  private def reduce_fixed_integers(values, initial : Int32, &)
+    type = {% if T <= Int::Unsigned %}
+             promoted_integer_type({{ T.union_types + [UInt64] }})
+           {% else %}
+             promoted_integer_type({{ T.union_types + [Int64] }})
+           {% end %}
+    values.reduce(type.new(initial)) { |acc, value| yield acc, type.new!(value) }
   end
 
   private def mean_values(values, nan : Bool)
@@ -329,7 +361,7 @@ class NArray(T)
     {% end %}
   end
 
-  private def reduce_axis(axis, keepdims : Bool, &)
+  protected def reduce_axis(axis, keepdims : Bool, &)
     reduce_axis_values(elements, axis, keepdims) { |group| yield group }
   end
 
