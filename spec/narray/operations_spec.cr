@@ -452,22 +452,45 @@ describe NArray do
     end
 
     describe "Array comparison operations with operators" do
-      it "compares arrays with == operator" do
-        a = NArray.new([3], [1, 2, 3])
-        b = NArray.new([3], [1, 3, 3])
-        mask = a == b
+      it "compares the shape and values of entire arrays" do
+        a = NArray(Int32)[1, 2]
+        equal = NArray(Float64)[1, 2]
+        different_values = NArray(Int32)[1, 3]
+        different_shape = NArray.new([1, 2], [1, 2])
 
-        mask.shape.should eq([3])
-        mask.data.should eq([true, false, true])
+        matches : Bool = a == equal
+        matches.should be_true
+        (a != equal).should be_false
+        (a == different_values).should be_false
+        (a != different_values).should be_true
+        (a == different_shape).should be_false
+        (a != different_shape).should be_true
       end
 
-      it "compares arrays with != operator" do
-        a = NArray.new([3], [1, 2, 3])
-        b = NArray.new([3], [1, 3, 3])
-        mask = a != b
+      it "casts scalars to the element type when comparing zero-dimensional arrays" do
+        scalar = NArray(Int32).cast(1)
 
-        mask.shape.should eq([3])
-        mask.data.should eq([false, true, false])
+        (scalar == 1).should be_true
+        (scalar != 1).should be_false
+        (scalar == 1.9).should be_true
+        (scalar == 2).should be_false
+        (scalar != 2).should be_true
+        (scalar == NArray(Int32)[1]).should be_false
+      end
+
+      it "treats scalars and one-element vectors as different shapes" do
+        vector = NArray(Int32)[1]
+
+        (vector == 1).should be_false
+        (vector != 1).should be_true
+      end
+
+      it "treats NaN as unequal in structural comparisons" do
+        scalar = NArray(Float64).cast(Float64::NAN)
+
+        (scalar == Float64::NAN).should be_false
+        (scalar != Float64::NAN).should be_true
+        (scalar == scalar.copy).should be_false
       end
 
       it "compares arrays with > operator" do
@@ -506,11 +529,9 @@ describe NArray do
         mask.data.should eq([false, true, true])
       end
 
-      it "compares arrays with scalars using operators" do
+      it "compares arrays with scalars using ordering operators" do
         arr = NArray.new([5], [1, 2, 3, 4, 5])
 
-        (arr == 3).data.should eq([false, false, true, false, false])
-        (arr != 3).data.should eq([true, true, false, true, true])
         (arr > 3).data.should eq([false, false, false, true, true])
         (arr >= 3).data.should eq([false, false, true, true, true])
         (arr < 3).data.should eq([true, true, false, false, false])

@@ -31,6 +31,8 @@ a.dot(a.transpose).to_a  # => [14.0, 32.0, 32.0, 77.0]
 
 Use `NArray(T)` to choose the element type, or `NArray.new(shape, data)` to infer it from a Crystal array. `shape` and `data` return copies. Use `a[-1]` to read the last element or `a.view` to share element storage.
 
+Use `==` and `!=` for whole-array comparisons, and `eq` and `ne` for element-wise masks. A zero-dimensional NArray can also compare with a scalar.
+
 For more examples, see the [sample programs](examples/).
 
 ## Tests

@@ -677,14 +677,9 @@ class NArray(T)
 
   # Operator overloads for comparison operations
 
-  # Equality operator (==)
-  def ==(other : NArray(T)) : NArray(Bool)
-    eq(other)
-  end
-
-  # Inequality operator (!=)
-  def !=(other : NArray(T)) : NArray(Bool)
-    ne(other)
+  # Compares shapes and all corresponding elements. Use `eq` for an element-wise mask.
+  def ==(other : NArray) : Bool
+    same_values?(other)
   end
 
   # Greater than operator (>)
@@ -707,14 +702,16 @@ class NArray(T)
     le(other)
   end
 
-  # Equality operator (==) with scalar
-  def ==(value other : T | Number | Complex | Bool) : NArray(Bool)
-    eq(other)
-  end
+  # Compares a zero-dimensional array with a scalar. Numeric arrays cast the
+  # scalar to their element type before comparison.
+  def ==(value other : T | Number | Complex | Bool) : Bool
+    return false unless ndim == 0
 
-  # Inequality operator (!=) with scalar
-  def !=(value other : T | Number | Complex | Bool) : NArray(Bool)
-    ne(other)
+    {% if !T.union? && (T <= Number || T == Complex || T == Bool) %}
+      @data[0] == self.class.convert(other)
+    {% else %}
+      @data[0] == other
+    {% end %}
   end
 
   # Greater than operator (>) with scalar

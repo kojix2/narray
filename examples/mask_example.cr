@@ -46,10 +46,9 @@ eq_mask = a.eq(b)
 puts "\nElements where a equals b:"
 puts eq_mask.inspect
 
-# Same using operator syntax
-eq_mask2 = a == b
-puts "\nElements where a equals b (using operator syntax):"
-puts eq_mask2.inspect
+# Compare the entire arrays
+puts "\nDo a and b have the same shape and values?"
+puts(a == b)
 
 # Use the mask to select elements
 common_elements = a.mask(eq_mask)
