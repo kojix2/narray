@@ -15,10 +15,10 @@ module Narray
 
       # Apply sin to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.sin(arr.data[i].to_f)
+        new_data[i] = ::Math.sin(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the sine of each element in the array in-place.
@@ -31,7 +31,7 @@ module Narray
     def self.sin!(arr : Array(T)) : Array(T) forall T
       # Apply sin to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.sin(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.sin(arr.elements[i].to_f))
       end
 
       arr
@@ -51,10 +51,10 @@ module Narray
 
       # Apply cos to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.cos(arr.data[i].to_f)
+        new_data[i] = ::Math.cos(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the cosine of each element in the array in-place.
@@ -67,7 +67,7 @@ module Narray
     def self.cos!(arr : Array(T)) : Array(T) forall T
       # Apply cos to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.cos(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.cos(arr.elements[i].to_f))
       end
 
       arr
@@ -87,10 +87,10 @@ module Narray
 
       # Apply tan to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.tan(arr.data[i].to_f)
+        new_data[i] = ::Math.tan(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the tangent of each element in the array in-place.
@@ -103,7 +103,7 @@ module Narray
     def self.tan!(arr : Array(T)) : Array(T) forall T
       # Apply tan to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.tan(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.tan(arr.elements[i].to_f))
       end
 
       arr
@@ -123,10 +123,10 @@ module Narray
 
       # Apply asin to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.asin(arr.data[i].to_f)
+        new_data[i] = ::Math.asin(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the arc sine (inverse sine) of each element in the array in-place.
@@ -139,7 +139,7 @@ module Narray
     def self.asin!(arr : Array(T)) : Array(T) forall T
       # Apply asin to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.asin(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.asin(arr.elements[i].to_f))
       end
 
       arr
@@ -159,10 +159,10 @@ module Narray
 
       # Apply acos to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.acos(arr.data[i].to_f)
+        new_data[i] = ::Math.acos(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the arc cosine (inverse cosine) of each element in the array in-place.
@@ -175,7 +175,7 @@ module Narray
     def self.acos!(arr : Array(T)) : Array(T) forall T
       # Apply acos to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.acos(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.acos(arr.elements[i].to_f))
       end
 
       arr
@@ -195,10 +195,10 @@ module Narray
 
       # Apply atan to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.atan(arr.data[i].to_f)
+        new_data[i] = ::Math.atan(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the arc tangent (inverse tangent) of each element in the array in-place.
@@ -211,7 +211,7 @@ module Narray
     def self.atan!(arr : Array(T)) : Array(T) forall T
       # Apply atan to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.atan(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.atan(arr.elements[i].to_f))
       end
 
       arr

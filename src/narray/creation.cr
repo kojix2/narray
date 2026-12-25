@@ -17,11 +17,11 @@ module Narray
     end
 
     def self.[] : Array(T)
-      new([0], [] of T)
+      from_storage([0], [] of T)
     end
 
     def self.new_like(other : Array)
-      zeros(other.shape)
+      zeros(other.dimensions)
     end
 
     def self.zeros(shape : ::Array(Int32))
@@ -43,7 +43,8 @@ module Narray
     {% end %}
 
     def self.full(shape : ::Array(Int32), value : T)
-      new(shape.dup, ::Array(T).new(Layout.size(shape), value))
+      dimensions = shape.dup
+      from_storage(dimensions, ::Array(T).new(Layout.size(dimensions), value))
     end
 
     def self.eye(rows : Int32, cols : Int32 = rows, k : Int32 = 0)
@@ -68,7 +69,7 @@ module Narray
 
     def self.cast(source : ::Array)
       values = [] of T
-      new(collect_elements(source, values), values)
+      from_storage(collect_elements(source, values), values)
     end
 
     def self.cast(source : Range)
@@ -80,7 +81,7 @@ module Narray
     end
 
     def self.cast(value)
-      new([] of Int32, [convert(value)])
+      from_storage([] of Int32, [convert(value)])
     end
 
     def self.asarray(source : Array(T)) : Array(T)
@@ -173,16 +174,16 @@ module Narray
     end
 
     def empty?
-      data.empty?
+      @data.empty?
     end
 
     def copy : Array(T)
-      Array(T).new(shape.dup, data.dup)
+      Array(T).from_storage(@shape.dup, @data.dup)
     end
 
     # Shares the contiguous storage with this array.
     def view : Array(T)
-      Array(T).new(shape.dup, data)
+      Array(T).from_storage(@shape.dup, @data)
     end
 
     def dup : Array(T)
@@ -190,28 +191,28 @@ module Narray
     end
 
     def new_narray
-      self.class.zeros(shape)
+      self.class.zeros(@shape)
     end
 
     def new_zeros
-      self.class.zeros(shape)
+      self.class.zeros(@shape)
     end
 
     def new_ones
-      self.class.ones(shape)
+      self.class.ones(@shape)
     end
 
     def new_fill(value : T | Number | Complex | Bool)
-      self.class.full(shape, self.class.convert(value))
+      self.class.full(@shape, self.class.convert(value))
     end
 
     def fill(value : T | Number | Complex | Bool) : self
-      data.fill(self.class.convert(value))
+      @data.fill(self.class.convert(value))
       self
     end
 
     def store(other : Array(T)) : self
-      data.replace(other.broadcast_to(shape).data) unless same?(other)
+      @data.replace(other.broadcast_to(@shape).elements) unless same?(other)
       self
     end
 
@@ -220,7 +221,7 @@ module Narray
     end
 
     def seq(start : Number = 0, step : Number = 1) : self
-      size.times { |i| data[i] = self.class.convert(start + step * i) }
+      size.times { |i| @data[i] = self.class.convert(start + step * i) }
       self
     end
 
@@ -229,7 +230,7 @@ module Narray
     end
 
     def logseq(start : Number = 0, step : Number = 1, base : Number = 10) : self
-      size.times { |i| data[i] = self.class.convert(base ** (start + step * i)) }
+      size.times { |i| @data[i] = self.class.convert(base ** (start + step * i)) }
       self
     end
 
@@ -248,14 +249,14 @@ module Narray
         raise ArgumentError.new("Invalid random range") if !low.finite? || !high.finite? || high < low
         width = high - low
         {% if T == Complex %}
-          size.times { |i| data[i] = Complex.new(low + width * random.rand, low + width * random.rand) }
+          size.times { |i| @data[i] = Complex.new(low + width * random.rand, low + width * random.rand) }
         {% else %}
-          size.times { |i| data[i] = T.new(low + width * random.rand) }
+          size.times { |i| @data[i] = T.new(low + width * random.rand) }
         {% end %}
       {% elsif T <= Int %}
-        size.times { |i| data[i] = T.new(random.rand(range)) }
+        size.times { |i| @data[i] = T.new(random.rand(range)) }
       {% else %}
-        size.times { |i| data[i] = random.rand(2) == 1 }
+        size.times { |i| @data[i] = random.rand(2) == 1 }
       {% end %}
       self
     end
@@ -277,13 +278,13 @@ module Narray
         real = stddev * radius * ::Math.cos(angle)
         imag = stddev * radius * ::Math.sin(angle)
         {% if T == Complex %}
-          data[i] = Complex.new(mean + real, imag)
+          @data[i] = Complex.new(mean + real, imag)
           i += 1
         {% else %}
-          data[i] = self.class.convert(mean + real)
+          @data[i] = self.class.convert(mean + real)
           i += 1
           if i < size
-            data[i] = self.class.convert(mean + imag)
+            @data[i] = self.class.convert(mean + imag)
             i += 1
           end
         {% end %}
@@ -294,7 +295,7 @@ module Narray
     def eye(k : Int32 = 0) : self
       raise ArgumentError.new("eye requires at least two dimensions") if ndim < 2
       fill({% if T == Bool %} false {% else %} T.zero {% end %})
-      rows, cols = shape[-2], shape[-1]
+      rows, cols = @shape[-2], @shape[-1]
       return self if empty? || k <= -rows || k >= cols
       row = k < 0 ? -k : 0
       col = k > 0 ? k : 0
@@ -303,31 +304,31 @@ module Narray
       stride = rows * cols
       (size // stride).times do |matrix|
         offset = matrix * stride + row * cols + col
-        width.times { |i| data[offset + i * (cols + 1)] = value }
+        width.times { |i| @data[offset + i * (cols + 1)] = value }
       end
       self
     end
 
     def extract : T
       raise ArgumentError.new("Expected a scalar array") unless ndim == 0
-      data.first
+      @data.first
     end
 
     def each(& : T ->) : Nil
-      data.each { |value| yield value }
+      @data.each { |value| yield value }
     end
 
     def map(& : T -> U) : Array(U) forall U
-      Array(U).new(shape.dup, data.map { |value| yield value })
+      Array(U).from_storage(@shape.dup, @data.map { |value| yield value })
     end
 
     def map_with_index(& : T, Int32 -> U) : Array(U) forall U
-      Array(U).new(shape.dup, data.map_with_index { |value, i| yield value, i })
+      Array(U).from_storage(@shape.dup, @data.map_with_index { |value, i| yield value, i })
     end
 
     # Like Array#to_a, returns a flat array in iteration order.
     def to_a : ::Array(T)
-      data.dup
+      data
     end
 
     # Builds nested Crystal arrays of the requested type, such as Array(Array(Float64)).
@@ -347,15 +348,15 @@ module Narray
     end
 
     private def nested_array(type : ::Array(U).class, axis : Int32, offset : Int32) : ::Array(U) forall U
-      length = shape[axis]? || raise ArgumentError.new("Requested nesting exceeds the array rank")
+      length = @shape[axis]? || raise ArgumentError.new("Requested nesting exceeds the array rank")
       return [] of U if length == 0
-      stride = Layout.size(shape[(axis + 1)..])
+      stride = Layout.size(@shape[(axis + 1)..])
       ::Array(U).new(length) { |i| nested_array(U, axis + 1, offset + i * stride) }
     end
 
     private def nested_array(type : T.class, axis : Int32, offset : Int32) : T
       raise ArgumentError.new("Requested nesting does not match the array rank") unless axis == ndim
-      data[offset]
+      @data[offset]
     end
   end
 

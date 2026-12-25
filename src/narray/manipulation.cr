@@ -13,7 +13,7 @@ module Narray
     end
 
     def expand_dims(axis : Int32 = 0) : Array(T)
-      dimensions = shape.dup
+      dimensions = @shape.dup
       dimensions.insert(Layout.axis(axis, ndim + 1), 1)
       reshape(dimensions)
     end
@@ -41,15 +41,15 @@ module Narray
     def reverse(axes : ::Array(Int32)) : Array(T)
       axes = axes.map { |axis| Layout.axis(axis, ndim) }.uniq!
       return copy if empty?
-      strides = Layout.strides(shape)
+      strides = Layout.strides(@shape)
       start = 0
       axes.each do |axis|
-        start += (shape[axis] - 1) * strides[axis]
+        start += (@shape[axis] - 1) * strides[axis]
         strides[axis] = -strides[axis]
       end
       result = ::Array(T).new(size)
-      Layout.each_offset(shape, strides) { |_, offset| result << data[start + offset] }
-      Array(T).new(shape.dup, result)
+      Layout.each_offset(@shape, strides) { |_, offset| result << @data[start + offset] }
+      Array(T).from_storage(@shape.dup, result)
     end
 
     def flipud : Array(T)
@@ -75,7 +75,7 @@ module Narray
     def each_over_axis(axis : Int32 = 0, & : Array(T) ->) : Nil
       axis = Layout.axis(axis, ndim)
       indices = ::Array(SliceIndex).new(ndim, true)
-      shape[axis].times do |i|
+      @shape[axis].times do |i|
         indices[axis] = i
         yield select_slice(indices, false)
       end
@@ -100,12 +100,12 @@ module Narray
     end
 
     def append(value : T) : Array(T)
-      flatten.concatenate(Array(T).new([1], [value]))
+      flatten.concatenate(Array(T).from_storage([1], [value]))
     end
 
     def split(sections : Int32, *, axis : Int32 = 0) : ::Array(Array(T))
       axis = Layout.axis(axis, ndim)
-      length = shape[axis]
+      length = @shape[axis]
       if sections <= 0 || length % sections != 0
         raise ArgumentError.new("Axis length #{length} cannot be split into #{sections} equal sections")
       end
@@ -115,7 +115,7 @@ module Narray
 
     def split(indices : ::Array(Int32), *, axis : Int32 = 0) : ::Array(Array(T))
       axis = Layout.axis(axis, ndim)
-      length = shape[axis]
+      length = @shape[axis]
       boundaries = [0]
       indices.each do |i|
         i += length if i < 0
@@ -154,7 +154,7 @@ module Narray
     def delete(indices : Int32 | ::Array(Int32) | Range, axis : Int32? = nil) : Array(T)
       return flatten.delete(indices, 0) if axis.nil?
       axis = Layout.axis(axis, ndim)
-      length = shape[axis]
+      length = @shape[axis]
       values = indices.is_a?(Int32) ? [indices] : indices.to_a
       removed = values.map { |i| normalize_index(i, length) }.to_set
       take((0...length).reject { |i| removed.includes?(i) }, axis: axis)
@@ -163,7 +163,7 @@ module Narray
     def insert(index : Int32, values : Array(T), *, axis : Int32? = nil) : Array(T)
       return flatten.insert(index, values.flatten, axis: 0) if axis.nil?
       axis = Layout.axis(axis, ndim)
-      length = shape[axis]
+      length = @shape[axis]
       index += length if index < 0
       raise IndexError.new("Insertion index is out of bounds") unless 0 <= index <= length
       if values.ndim == ndim - 1
@@ -174,8 +174,8 @@ module Narray
     end
 
     def insert(index : Int32, value : T, *, axis : Int32? = nil) : Array(T)
-      return flatten.insert(index, Array(T).new([1], [value]), axis: 0) if axis.nil?
-      dimensions = shape.dup
+      return flatten.insert(index, Array(T).from_storage([1], [value]), axis: 0) if axis.nil?
+      dimensions = @shape.dup
       dimensions[Layout.axis(axis, ndim)] = 1
       insert(index, self.class.full(dimensions, value), axis: axis)
     end
@@ -184,17 +184,17 @@ module Narray
       raise ArgumentError.new("Repeat count must be nonnegative") if count < 0
       if axis.nil?
         length = Layout.size([size, count])
-        return Array(T).new([length], ::Array(T).new(length) { |i| data[i // count] })
+        return Array(T).from_storage([length], ::Array(T).new(length) { |i| @data[i // count] })
       end
       axis = Layout.axis(axis, ndim)
-      length = Layout.size([shape[axis], count])
+      length = Layout.size([@shape[axis], count])
       take(::Array(Int32).new(length) { |i| i // count }, axis: axis)
     end
 
     def repeat(counts : ::Array(Int32), *, axis : Int32? = nil) : Array(T)
       return flatten.repeat(counts, axis: 0) if axis.nil?
       axis = Layout.axis(axis, ndim)
-      if counts.size != shape[axis] || counts.any?(&.<(0))
+      if counts.size != @shape[axis] || counts.any?(&.<(0))
         raise ArgumentError.new("Repeat counts must be nonnegative and match the axis length")
       end
       indices = ::Array(Int32).new(counts.sum)
@@ -208,12 +208,12 @@ module Narray
 
     def tile(repetitions : ::Array(Int32)) : Array(T)
       dimensions = {ndim, repetitions.size}.max
-      source = ::Array(Int32).new(dimensions - ndim, 1).concat(shape)
+      source = ::Array(Int32).new(dimensions - ndim, 1).concat(@shape)
       reps = ::Array(Int32).new(dimensions - repetitions.size, 1).concat(repetitions)
       raise ArgumentError.new("Tile counts must be nonnegative") if reps.any?(&.<(0))
       target = source.map_with_index { |length, axis| Layout.size([length, reps[axis]]) }
       length = Layout.size(target)
-      return Array(T).new(target, [] of T) if length == 0
+      return Array(T).from_storage(target, [] of T) if length == 0
 
       strides = Layout.strides(source)
       result = ::Array(T).new(length) do |flat|
@@ -222,17 +222,17 @@ module Narray
           flat, index = flat.divmod(target[axis])
           offset += (index % source[axis]) * strides[axis]
         end
-        data[offset]
+        @data[offset]
       end
-      Array(T).new(target, result)
+      Array(T).from_storage(target, result)
     end
 
     def diff(n : Int32 = 1, axis : Int32 = -1) : Array(T)
       raise ArgumentError.new("Difference order must be nonnegative") if n < 0
       return copy if n == 0
       axis = Layout.axis(axis, ndim)
-      dimensions = shape.dup
-      return Array(T).new(dimensions.tap { |dims| dims[axis] = 0 }, [] of T) if n >= shape[axis]
+      dimensions = @shape.dup
+      return Array(T).from_storage(dimensions.tap { |dims| dims[axis] = 0 }, [] of T) if n >= @shape[axis]
 
       result = self
       n.times do
@@ -240,12 +240,12 @@ module Narray
         lengths = dimensions.dup
         values = ::Array(T).new(Layout.size(lengths))
         unless result.empty?
-          strides = Layout.strides(result.shape)
+          strides = Layout.strides(result.dimensions)
           Layout.each_offset(lengths, strides) do |_, offset|
-            values << result.data[offset + strides[axis]] - result.data[offset]
+            values << result.elements[offset + strides[axis]] - result.elements[offset]
           end
         end
-        result = Array(T).new(lengths, values)
+        result = Array(T).from_storage(lengths, values)
       end
       result
     end

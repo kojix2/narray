@@ -50,7 +50,7 @@ module Narray
       raise ArgumentError.new("Matrix must be 2-dimensional for determinant calculation")
     end
 
-    rows, cols = a.shape
+    rows, cols = a.dimensions
     if rows != cols
       raise ArgumentError.new("Matrix must be square for determinant calculation")
     end
@@ -171,7 +171,7 @@ module Narray
       raise ArgumentError.new("Matrix must be 2-dimensional for inverse calculation")
     end
 
-    rows, cols = a.shape
+    rows, cols = a.dimensions
     if rows != cols
       raise ArgumentError.new("Matrix must be square for inverse calculation")
     end
@@ -182,7 +182,7 @@ module Narray
       if val.abs < 1e-10
         raise ArgumentError.new("Matrix is singular, cannot compute inverse")
       end
-      return array([1, 1], [1.0 / val])
+      return DFloat.from_storage([1, 1], [1.0 / val])
     end
 
     # For 2x2 matrix, use the formula directly
@@ -200,7 +200,7 @@ module Narray
 
       inv_det = 1.0 / det
 
-      return array([2, 2], [
+      return DFloat.from_storage([2, 2], [
         a11 * inv_det, -a01 * inv_det,
         -a10 * inv_det, a00 * inv_det,
       ])
@@ -270,7 +270,7 @@ module Narray
       end
     end
 
-    array([n, n], result_data)
+    DFloat.from_storage([n, n], result_data)
   end
 
   # Alias for inverse.
@@ -324,7 +324,7 @@ module Narray
       raise ArgumentError.new("Matrix must be 2-dimensional for eigenvalue calculation")
     end
 
-    rows, cols = a.shape
+    rows, cols = a.dimensions
     if rows != cols
       raise ArgumentError.new("Matrix must be square for eigenvalue calculation")
     end
@@ -338,7 +338,7 @@ module Narray
   end
 
   private def self.eigen_2x2(a : Array(T)) forall T
-    a00, a01, a10, a11 = a.data.map(&.to_f64)
+    a00, a01, a10, a11 = a.elements.map(&.to_f64)
     if a01.zero? && a10.zero?
       if a00 >= a11
         return {DFloat[a00, a11], DFloat.eye(2)}
@@ -370,8 +370,8 @@ module Narray
   # Jacobi rotations diagonalize a real symmetric matrix and accumulate
   # the corresponding orthonormal eigenvectors as columns.
   private def self.symmetric_eigen(matrix : DFloat)
-    size = matrix.shape[0]
-    data = matrix.data
+    size = matrix.dimensions[0]
+    data = matrix.elements
     raise ArgumentError.new("Matrix entries must be finite") unless data.all?(&.finite?)
     size.times do |row|
       (row + 1...size).each do |col|
@@ -390,12 +390,12 @@ module Narray
 
     data.map! { |value| value / scale }
     tolerance = Float64::EPSILON * size
-    converged = (0...100).any? { !jacobi_sweep(data, vectors.data, size, tolerance) }
+    converged = (0...100).any? { !jacobi_sweep(data, vectors.elements, size, tolerance) }
     raise ArgumentError.new("Symmetric eigensolver did not converge") unless converged
 
     order = (0...size).to_a.sort_by! { |i| data[i * size + i] }
     values = order.map { |i| data[i * size + i] * scale }
-    {array([size], values), vectors.take(order, axis: 1)}
+    {DFloat.from_storage([size], values), vectors.take(order, axis: 1)}
   end
 
   private def self.jacobi_sweep(matrix : ::Array(Float64), vectors : ::Array(Float64), size : Int32, tolerance : Float64)
@@ -474,26 +474,26 @@ module Narray
       raise ArgumentError.new("Matrix must be 2-dimensional for SVD calculation")
     end
 
-    rows, cols = a.shape
+    rows, cols = a.dimensions
     length = {rows, cols}.min
     if length == 0
       return {DFloat.zeros(rows, 0), DFloat.zeros(0), DFloat.zeros(0, cols)}
     end
 
     matrix = a.to_f
-    raise ArgumentError.new("Matrix entries must be finite") unless matrix.data.all?(&.finite?)
+    raise ArgumentError.new("Matrix entries must be finite") unless matrix.elements.all?(&.finite?)
 
     if rows == 1 && cols == 1
-      value = matrix.data.first
+      value = matrix.elements.first
       return {DFloat.eye(1), DFloat[value.abs], DFloat.full([1, 1], value < 0 ? -1.0 : 1.0)}
     end
 
-    scale = matrix.data.max_of(&.abs)
+    scale = matrix.elements.max_of(&.abs)
     if scale.zero?
       return {DFloat.eye(rows, length), DFloat.zeros(length), DFloat.eye(length, cols)}
     end
 
-    matrix.data.map! { |value| value / scale }
+    matrix.elements.map! { |value| value / scale }
     if rows >= cols
       ut, s, vt = svd_column_jacobi(matrix.transpose, scale)
       {ut.transpose, s, vt}
@@ -508,7 +508,7 @@ module Narray
   # Jacobi rotations directly to those columns, preserving the accuracy of
   # small singular values without forming a normal matrix.
   private def self.svd_column_jacobi(transposed : DFloat, scale : Float64)
-    count, height = transposed.shape
+    count, height = transposed.dimensions
     right_transposed = DFloat.eye(count)
     columns = svd_rows(transposed)
     right_columns = svd_rows(right_transposed)
@@ -525,12 +525,12 @@ module Narray
 
     order = (0...count).to_a.sort_by! { |i| -norms[i] }
     values = order.map { |i| norms[i] * scale }
-    {transposed.take(order, axis: 0), array([count], values), right_transposed.take(order, axis: 0)}
+    {transposed.take(order, axis: 0), DFloat.from_storage([count], values), right_transposed.take(order, axis: 0)}
   end
 
   private def self.svd_rows(matrix : DFloat) : ::Array(Slice(Float64))
-    count, width = matrix.shape
-    data = matrix.data.to_unsafe.to_slice(matrix.size)
+    count, width = matrix.dimensions
+    data = matrix.elements.to_unsafe.to_slice(matrix.size)
     ::Array(Slice(Float64)).new(count) { |i| data[i * width, width] }
   end
 

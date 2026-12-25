@@ -15,10 +15,10 @@ module Narray
 
       # Apply sinh to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.sinh(arr.data[i].to_f)
+        new_data[i] = ::Math.sinh(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the hyperbolic sine of each element in the array in-place.
@@ -31,7 +31,7 @@ module Narray
     def self.sinh!(arr : Array(T)) : Array(T) forall T
       # Apply sinh to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.sinh(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.sinh(arr.elements[i].to_f))
       end
 
       arr
@@ -51,10 +51,10 @@ module Narray
 
       # Apply cosh to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.cosh(arr.data[i].to_f)
+        new_data[i] = ::Math.cosh(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the hyperbolic cosine of each element in the array in-place.
@@ -67,7 +67,7 @@ module Narray
     def self.cosh!(arr : Array(T)) : Array(T) forall T
       # Apply cosh to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.cosh(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.cosh(arr.elements[i].to_f))
       end
 
       arr
@@ -87,10 +87,10 @@ module Narray
 
       # Apply tanh to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.tanh(arr.data[i].to_f)
+        new_data[i] = ::Math.tanh(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the hyperbolic tangent of each element in the array in-place.
@@ -103,7 +103,7 @@ module Narray
     def self.tanh!(arr : Array(T)) : Array(T) forall T
       # Apply tanh to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.tanh(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.tanh(arr.elements[i].to_f))
       end
 
       arr

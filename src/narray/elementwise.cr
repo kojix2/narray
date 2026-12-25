@@ -175,7 +175,7 @@ module Narray
       {% if T == Complex %}
         map(&.imag)
       {% else %}
-        self.class.zeros(shape)
+        self.class.zeros(@shape)
       {% end %}
     end
 
@@ -204,11 +204,11 @@ module Narray
     end
 
     def real=(value : Number)
-      data.map! { |element| Complex.new(value, element.imag) }
+      @data.map! { |element| Complex.new(value, element.imag) }
     end
 
     def imag=(value : Number)
-      data.map! { |element| Complex.new(element.real, value) }
+      @data.map! { |element| Complex.new(element.real, value) }
     end
 
     def real=(value : Array(Float64))

@@ -6,7 +6,7 @@ module Narray
         raise ArgumentError.new("Binary size is not divisible by element size")
       end
       count = bytes.size // width
-      dimensions = shape || [count]
+      dimensions = shape ? shape.dup : [count]
       unless Layout.size(dimensions) == count
         raise ArgumentError.new("Binary size does not match the requested shape")
       end
@@ -21,7 +21,7 @@ module Narray
           input.read_bytes(T, format)
         {% end %}
       end
-      new(dimensions.dup, data)
+      from_storage(dimensions, data)
     end
 
     def self.from_binary(bytes : String, shape : ::Array(Int32)? = nil, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian)
@@ -30,7 +30,7 @@ module Narray
 
     def to_binary(*, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : Bytes
       output = IO::Memory.new
-      data.each do |value|
+      @data.each do |value|
         {% if T == Bool %}
           output.write_byte(value ? 1_u8 : 0_u8)
         {% elsif T == Complex %}
@@ -44,7 +44,7 @@ module Narray
     end
 
     def store_binary(bytes : Bytes | String, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : self
-      store(self.class.from_binary(bytes, shape, format: format))
+      store(self.class.from_binary(bytes, @shape, format: format))
     end
 
     def self.from_string(source : String, *, delimiter : Regex = /\s+/, rows : Regex = /[;\n]+/)
@@ -83,7 +83,7 @@ module Narray
     end
 
     def fortran_contiguous? : Bool
-      shape.count(&.>(1)) <= 1 || empty?
+      @shape.count(&.>(1)) <= 1 || empty?
     end
   end
 end

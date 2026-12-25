@@ -83,6 +83,66 @@ describe Narray do
         Narray.array([2, 2], [1, 2, 3])
       end
     end
+
+    it "keeps its shape and data when the input arrays are resized" do
+      shape = [2, 2]
+      data = [1, 2, 3, 4]
+      arr = Narray.array(shape, data)
+
+      shape << 3
+      data.pop
+      data[0] = 9
+
+      arr.shape.should eq([2, 2])
+      arr.size.should eq(4)
+      arr.transpose.data.should eq([1, 3, 2, 4])
+    end
+  end
+
+  it "returns shape and data snapshots that can be resized independently" do
+    arr = Narray.array([2, 2], [1, 2, 3, 4])
+    shape = arr.shape
+    data = arr.data
+
+    shape.clear
+    data.pop
+    data[0] = 9
+    arr[1] = 8
+
+    arr.shape.should eq([2, 2])
+    arr.size.should eq(4)
+    arr.data.should eq([1, 8, 3, 4])
+    arr.at(1, 1).should eq(4)
+  end
+
+  it "keeps a broadcast result independent of the requested shape array" do
+    shape = [2, 2]
+    arr = Narray.broadcast(Narray[1, 2], shape)
+
+    shape.pop
+
+    arr.shape.should eq([2, 2])
+    arr.size.should eq(4)
+    arr.data.should eq([1, 2, 1, 2])
+  end
+
+  it "shares element updates through a view while protecting both arrays from external resizing" do
+    arr = Narray.array([2, 2], [1, 2, 3, 4])
+    view = arr.view
+
+    view.shape.pop
+    view.data.clear
+    view.at_set(0, 1, 9)
+
+    arr.shape.should eq([2, 2])
+    arr.data.should eq([1, 9, 3, 4])
+    view.shape.should eq([2, 2])
+    view.size.should eq(4)
+
+    arr.reshape!(4)
+    arr.store(Narray[5, 6, 7, 8])
+    view.shape.should eq([2, 2])
+    view.data.should eq([5, 6, 7, 8])
   end
 
   describe "#[]" do

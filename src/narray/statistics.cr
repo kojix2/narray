@@ -22,23 +22,23 @@ module Narray
 
   class Array(T)
     def sum(*, nan : Bool = false)
-      sum_values(data, nan)
+      sum_values(@data, nan)
     end
 
     def prod(*, nan : Bool = false) : T
-      prod_values(data, nan)
+      prod_values(@data, nan)
     end
 
     def mean(*, nan : Bool = false)
-      mean_values(data, nan)
+      mean_values(@data, nan)
     end
 
     def kahan_sum(*, nan : Bool = false)
-      kahan_sum_values(data, nan)
+      kahan_sum_values(@data, nan)
     end
 
     def var(*, ddof : Int32 = 1, nan : Bool = false) : Float64
-      variance(data, ddof, nan)
+      variance(@data, ddof, nan)
     end
 
     def stddev(*, ddof : Int32 = 1, nan : Bool = false) : Float64
@@ -51,15 +51,15 @@ module Narray
     end
 
     def rms(*, nan : Bool = false) : Float64
-      rms_values(data, nan)
+      rms_values(@data, nan)
     end
 
     def min(*, nan : Bool = false) : T
-      data[extremum_index(data, false, nan)]
+      @data[extremum_index(@data, false, nan)]
     end
 
     def max(*, nan : Bool = false) : T
-      data[extremum_index(data, true, nan)]
+      @data[extremum_index(@data, true, nan)]
     end
 
     def minmax(*, nan : Bool = false) : Tuple(T, T)
@@ -72,11 +72,11 @@ module Narray
     end
 
     def argmin(*, nan : Bool = false) : Int32
-      extremum_index(data, false, nan)
+      extremum_index(@data, false, nan)
     end
 
     def argmax(*, nan : Bool = false) : Int32
-      extremum_index(data, true, nan)
+      extremum_index(@data, true, nan)
     end
 
     def min_index(*, nan : Bool = false) : Int32
@@ -88,11 +88,11 @@ module Narray
     end
 
     def percentile(q : Number, *, nan : Bool = false) : Float64
-      percentile_values(data, percentile_fraction(q), nan)
+      percentile_values(@data, percentile_fraction(q), nan)
     end
 
     def median(*, nan : Bool = false) : T
-      median_values(data)
+      median_values(@data)
     end
 
     {% for method, expression in {
@@ -145,15 +145,15 @@ module Narray
     end
 
     def sort(*, axis : Int32? = nil) : Array(T)
-      return Array(T).new(shape.dup, data.sort { |a, b| compare_values(a, b) }) unless axis
+      return Array(T).from_storage(@shape.dup, @data.sort { |a, b| compare_values(a, b) }) unless axis
       each_axis_group(axis, T) { |group| group.to_a.sort { |a, b| compare_values(a, b) } }
     end
 
     def sort_index(*, axis : Int32? = nil) : Array(Int32)
       unless axis
         indices = (0...size).to_a
-        indices.sort! { |a, b| compare_values(data[a], data[b]) }
-        return Array(Int32).new(shape.dup, indices)
+        indices.sort! { |a, b| compare_values(@data[a], @data[b]) }
+        return Array(Int32).from_storage(@shape.dup, indices)
       end
       each_axis_group(axis, Int32) do |group|
         sorted_indices(group).map { |i| group.flat_index(i) }
@@ -335,14 +335,14 @@ module Narray
       axes = axis.is_a?(Int32) ? [axis] : axis.to_a
       axes = axes.map { |dim| Layout.axis(dim, ndim) }.uniq!.sort!
       outer_axes = (0...ndim).reject { |dim| axes.includes?(dim) }
-      outer_shape = outer_axes.map { |dim| shape[dim] }
+      outer_shape = outer_axes.map { |dim| @shape[dim] }
       outer_size = Layout.size(outer_shape)
-      dimensions = keepdims ? shape.map_with_index { |length, i| axes.includes?(i) ? 1 : length } : outer_shape
+      dimensions = keepdims ? @shape.map_with_index { |length, i| axes.includes?(i) ? 1 : length } : outer_shape
       output = ::Array(U).new(outer_size)
 
       if outer_size > 0
-        strides = empty? ? ::Array(Int32).new(ndim, 0) : Layout.strides(shape)
-        inner_shape = axes.map { |dim| shape[dim] }
+        strides = empty? ? ::Array(Int32).new(ndim, 0) : Layout.strides(@shape)
+        inner_shape = axes.map { |dim| @shape[dim] }
         inner_size = Layout.size(inner_shape)
         inner_stride = axes.size == 1 ? strides[axes.first] : 1
         offsets = nil
@@ -351,34 +351,34 @@ module Narray
           Layout.each_offset(inner_shape, axes.map { |dim| strides[dim] }) { |_, offset| offsets << offset }
         end
         Layout.each_offset(outer_shape, outer_axes.map { |dim| strides[dim] }) do |_, start|
-          output << yield ReductionGroup(T).new(data, start, inner_size, inner_stride, offsets)
+          output << yield ReductionGroup(T).new(@data, start, inner_size, inner_stride, offsets)
         end
       end
-      Array(U).new(dimensions, output)
+      Array(U).from_storage(dimensions, output)
     end
 
     private def each_axis_group(axis : Int32, type : U.class, & : ReductionGroup(T) -> ::Array(U)) : Array(U) forall U
       axis = Layout.axis(axis, ndim)
-      length = shape[axis]
-      return Array(U).new(shape.dup, [] of U) if empty?
-      stride = shape[(axis + 1)..].product
+      length = @shape[axis]
+      return Array(U).from_storage(@shape.dup, [] of U) if empty?
+      stride = @shape[(axis + 1)..].product
       width = length * stride
-      initial = {% if U == T %} data.first {% else %} U.zero {% end %}
+      initial = {% if U == T %} @data.first {% else %} U.zero {% end %}
       output = ::Array(U).new(size, initial)
       (size // width).times do |block|
         stride.times do |i|
           start = block * width + i
-          group = yield ReductionGroup(T).new(data, start, length, stride)
+          group = yield ReductionGroup(T).new(@data, start, length, stride)
           group.each_with_index { |value, j| output[start + j * stride] = value }
         end
       end
-      Array(U).new(shape.dup, output)
+      Array(U).from_storage(@shape.dup, output)
     end
 
     private def cumulative(axis : Int32?, initial : T, nan : Bool, &) : Array(T)
       if axis.nil?
-        result = cumulative_values(data, initial, nan) { |acc, value| yield acc, value }
-        return Array(T).new(shape.dup, result)
+        result = cumulative_values(@data, initial, nan) { |acc, value| yield acc, value }
+        return Array(T).from_storage(@shape.dup, result)
       end
       each_axis_group(axis, T) do |group|
         cumulative_values(group, initial, nan) { |acc, value| yield acc, value }

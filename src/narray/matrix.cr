@@ -4,34 +4,34 @@ module Narray
       raise ArgumentError.new("Expected two diagonal axes") unless axis.size == 2
       a, b = Layout.axis(axis[0], ndim), Layout.axis(axis[1], ndim)
       raise ArgumentError.new("Diagonal axes must be distinct") if a == b
-      row, col, length = Layout.diagonal(shape[a], shape[b], offset)
+      row, col, length = Layout.diagonal(@shape[a], @shape[b], offset)
       axes = (0...ndim).reject { |dim| dim == a || dim == b }
-      batch = axes.map { |dim| shape[dim] }
+      batch = axes.map { |dim| @shape[dim] }
       result_shape = batch + [length]
       count = Layout.size(result_shape)
       result = ::Array(T).new(count)
       if count > 0
-        strides = Layout.strides(shape)
+        strides = Layout.strides(@shape)
         start = row * strides[a] + col * strides[b]
         step = strides[a] + strides[b]
         Layout.each_offset(batch, axes.map { |dim| strides[dim] }) do |_, index|
-          length.times { |i| result << data[index + start + i * step] }
+          length.times { |i| result << @data[index + start + i * step] }
         end
       end
-      Array(T).new(result_shape, result)
+      Array(T).from_storage(result_shape, result)
     end
 
     def diag(k : Int32 = 0) : Array(T)
-      length = shape.last? || raise ArgumentError.new("diag requires an array of rank one or greater")
+      length = @shape.last? || raise ArgumentError.new("diag requires an array of rank one or greater")
       width = (length.to_i64 + k.to_i64.abs).to_i32
-      result = self.class.zeros(shape[...-1] + [width, width])
+      result = self.class.zeros(@shape[...-1] + [width, width])
       return result if empty?
       row, col, _ = Layout.diagonal(width, width, k)
       step = width + 1
       start = row * width + col
       (size // length).times do |matrix|
         base = matrix * width * width + start
-        length.times { |i| result.data[base + i * step] = data[matrix * length + i] }
+        length.times { |i| result.elements[base + i * step] = @data[matrix * length + i] }
       end
       result
     end
@@ -53,7 +53,7 @@ module Narray
           (size // span).times do |matrix|
             rows.times do |row|
               cols.times do |col|
-                data[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
+                @data[matrix * span + row * cols + col] = zero unless row.to_i64 + k {{ comparison.id }} col
               end
             end
           end
@@ -71,7 +71,7 @@ module Narray
 
     private def matrix_dimensions
       raise ArgumentError.new("Expected at least two dimensions") if ndim < 2
-      {shape[-2], shape[-1]}
+      {@shape[-2], @shape[-1]}
     end
 
     # Rows are variables and columns are observations.
@@ -86,7 +86,7 @@ module Narray
                        other ? Narray.vstack([to_f, other.to_f]) : Narray.vstack([to_f])
                      {% end %}
 
-      length = observations.shape[1]
+      length = observations.dimensions[1]
       frequency = fweights.try { |values| covariance_weights(values.to_f, length, true) }
       analytic = aweights.try { |values| covariance_weights(values.to_f, length, false) }
       weights = frequency && analytic ? frequency * analytic : frequency || analytic
@@ -100,12 +100,12 @@ module Narray
         centered.dot((centered * weights).transpose.conj) / {normalization, 0.0}.max
       else
         centered = observations - observations.mean(axis: -1, keepdims: true)
-        centered.dot(centered.transpose.conj) / {observations.shape[1] - ddof, 0}.max
+        centered.dot(centered.transpose.conj) / {observations.dimensions[1] - ddof, 0}.max
       end
     end
 
     private def covariance_weights(weights : DFloat, length : Int32, integral : Bool)
-      unless weights.shape == [length] && weights.data.all? { |value| value.finite? && value >= 0 && (!integral || value == value.floor) }
+      unless weights.dimensions == [length] && weights.elements.all? { |value| value.finite? && value >= 0 && (!integral || value == value.floor) }
         raise ArgumentError.new("Invalid covariance weights")
       end
       weights
@@ -116,7 +116,7 @@ module Narray
     Layout.size([rows, cols])
     row, col, length = Layout.diagonal(rows, cols, k)
     values = ::Array(Int32).new(length) { |i| (row + i) * cols + col + i }
-    Array(Int32).new([length], values)
+    Array(Int32).from_storage([length], values)
   end
 
   def self.tril_indices(rows : Int32, cols : Int32 = rows, k : Int32 = 0)
@@ -136,6 +136,6 @@ module Narray
       last = upper ? cols : (pivot + 1).clamp(0, cols).to_i
       (first...last).each { |col| values << row * cols + col }
     end
-    Array(Int32).new([values.size], values)
+    Array(Int32).from_storage([values.size], values)
   end
 end

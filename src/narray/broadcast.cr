@@ -90,13 +90,15 @@ module Narray
   # See also: `Narray.broadcast_shapes`, `Array#broadcast_to`.
   def self.broadcast(array : Array(T), new_shape : ::Array(Int32)) : Array(T) forall T
     # If shapes are already the same, return the original array
-    if array.shape == new_shape
+    if array.dimensions == new_shape
       return array
     end
 
+    new_shape = new_shape.dup
+
     # Check if broadcasting is possible
-    unless can_broadcast?(array.shape, new_shape)
-      raise ArgumentError.new("Cannot broadcast array with shape #{array.shape} to shape #{new_shape}")
+    unless can_broadcast?(array.dimensions, new_shape)
+      raise ArgumentError.new("Cannot broadcast array with shape #{array.dimensions} to shape #{new_shape}")
     end
 
     new_size = Layout.size(new_shape)
@@ -106,7 +108,7 @@ module Narray
       source_axis = array.ndim - 1
       target_axis = new_shape.size - 1
       run = 1
-      while source_axis >= 0 && array.shape[source_axis] == new_shape[target_axis]
+      while source_axis >= 0 && array.dimensions[source_axis] == new_shape[target_axis]
         run *= new_shape[target_axis]
         source_axis -= 1
         target_axis -= 1
@@ -117,7 +119,7 @@ module Narray
       strides = ::Array(Int32).new(blocks.size, 0)
       stride = run
       while source_axis >= 0
-        length = array.shape[source_axis]
+        length = array.dimensions[source_axis]
         strides[target_axis] = length == 1 ? 0 : stride
         stride *= length
         source_axis -= 1
@@ -125,11 +127,11 @@ module Narray
       end
 
       Layout.each_offset(blocks, strides) do |_, offset|
-        run.times { |i| new_data << array.data[offset + i] }
+        run.times { |i| new_data << array.elements[offset + i] }
       end
     end
 
-    Array(T).new(new_shape, new_data)
+    Array(T).from_storage(new_shape, new_data)
   end
 
   # Checks if a shape can be broadcast to another shape.

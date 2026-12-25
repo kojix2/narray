@@ -30,7 +30,7 @@ module Narray
     #
     # See also: `Array#reshape!`.
     def reshape(new_shape : ::Array(Int32)) : Array(T)
-      Array(T).new(Layout.reshape(new_shape, size), data.dup)
+      Array(T).from_storage(Layout.reshape(new_shape, size), @data.dup)
     end
 
     # Reshapes the array to the new shape in-place.
@@ -96,16 +96,16 @@ module Narray
         raise ArgumentError.new("Transpose axes must be a permutation of the dimensions")
       end
 
-      unless size == Layout.size(shape)
+      unless size == Layout.size(@shape)
         raise ArgumentError.new("Array data does not match its shape")
       end
       return copy if axes.each_with_index.all? { |axis, index| axis == index }
 
-      result_shape = axes.map { |axis| shape[axis] }
-      return Array(T).new(result_shape, [] of T) if empty?
+      result_shape = axes.map { |axis| @shape[axis] }
+      return Array(T).from_storage(result_shape, [] of T) if empty?
 
-      input = data.to_unsafe
-      strides = Layout.strides(shape)
+      input = @data.to_unsafe
+      strides = Layout.strides(@shape)
       result = ::Array(T).build(size) do |output|
         if axes.last == ndim - 1
           copy_transpose_runs(input, output, axes, result_shape, strides)
@@ -114,7 +114,7 @@ module Narray
         end
         size
       end
-      Array(T).new(result_shape, result)
+      Array(T).from_storage(result_shape, result)
     end
 
     private def copy_transpose_runs(input, output, axes, result_shape, input_strides)
@@ -122,7 +122,7 @@ module Narray
       outer_rank = ndim
       while outer_rank > 0 && axes[outer_rank - 1] == outer_rank - 1
         outer_rank -= 1
-        width *= shape[outer_rank]
+        width *= @shape[outer_rank]
       end
 
       outer_shape = result_shape.first(outer_rank)
@@ -144,7 +144,7 @@ module Narray
       outer_shape = positions.map { |position| result_shape[position] }
       source_steps = positions.map { |position| input_strides[axes[position]] }
       output_steps = positions.map { |position| output_strides[position] }
-      width, height = shape[input_inner], shape[output_inner]
+      width, height = @shape[input_inner], @shape[output_inner]
       input_stride, output_stride = input_strides[output_inner], output_strides[input_inner_position]
 
       Layout.each_offset(outer_shape, source_steps) do |plane, input_offset|
@@ -205,8 +205,8 @@ module Narray
 
     def transpose!(axes : ::Array(Int32)) : self
       result = transpose(axes)
-      @shape = result.shape
-      @data = result.data
+      @shape = result.dimensions
+      @data = result.elements
       self
     end
   end
@@ -230,25 +230,25 @@ module Narray
     # See also: `Array#mask_set`, `Array#mask(&block)`.
     def mask(mask : Array(Bool)) : Array(T)
       # Validate that the mask shape matches the array shape
-      if mask.shape != shape
-        raise ArgumentError.new("Mask shape #{mask.shape} does not match array shape #{shape}")
+      if mask.dimensions != @shape
+        raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
       end
 
       # Count the number of true values in the mask
-      true_count = mask.data.count { |v| v }
+      true_count = mask.elements.count { |v| v }
 
       # Create a new array to hold the masked values
       new_data = ::Array(T).new(true_count)
 
       # Copy the values where the mask is true
       size.times do |i|
-        if mask.data[i]
-          new_data << data[i]
+        if mask.elements[i]
+          new_data << @data[i]
         end
       end
 
       # Return a new 1D array with the masked values
-      Array(T).new([true_count], new_data)
+      Array(T).from_storage([true_count], new_data)
     end
 
     # Returns a new array containing only the elements that satisfy the given condition.
@@ -267,10 +267,10 @@ module Narray
     def mask(&block : T -> Bool) : Array(T)
       # Create a boolean mask based on the block
       mask_data = ::Array(Bool).new(size)
-      data.each do |value|
+      @data.each do |value|
         mask_data << block.call(value)
       end
-      mask_array = Array(Bool).new(shape.dup, mask_data)
+      mask_array = Array(Bool).from_storage(@shape.dup, mask_data)
 
       # Use the mask method to get the result
       mask(mask_array)
@@ -293,13 +293,13 @@ module Narray
     # See also: `Array#mask`, `Array#mask_set(&block)`.
     def mask_set(mask : Array(Bool), value : T) : self
       # Validate that the mask shape matches the array shape
-      if mask.shape != shape
-        raise ArgumentError.new("Mask shape #{mask.shape} does not match array shape #{shape}")
+      if mask.dimensions != @shape
+        raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
       end
 
       # Update the values where the mask is true
       size.times do |i|
-        if mask.data[i]
+        if mask.elements[i]
           @data[i] = value
         end
       end
@@ -327,12 +327,12 @@ module Narray
     # See also: `Array#mask`, `Array#mask_set(mask, value)`.
     def mask_set(mask : Array(Bool), values : Array(T)) : self
       # Validate that the mask shape matches the array shape
-      if mask.shape != shape
-        raise ArgumentError.new("Mask shape #{mask.shape} does not match array shape #{shape}")
+      if mask.dimensions != @shape
+        raise ArgumentError.new("Mask shape #{mask.dimensions} does not match array shape #{@shape}")
       end
 
       # Count the number of true values in the mask
-      true_count = mask.data.count { |v| v }
+      true_count = mask.elements.count { |v| v }
 
       # Validate that the values array has the correct number of elements
       if values.size != true_count
@@ -342,8 +342,8 @@ module Narray
       # Update the values where the mask is true
       value_index = 0
       size.times do |i|
-        if mask.data[i]
-          @data[i] = values.data[value_index]
+        if mask.elements[i]
+          @data[i] = values.elements[value_index]
           value_index += 1
         end
       end
@@ -366,10 +366,10 @@ module Narray
     def mask_set(value : T, &block : T -> Bool) : self
       # Create a boolean mask based on the block
       mask_data = ::Array(Bool).new(size)
-      data.each do |val|
+      @data.each do |val|
         mask_data << block.call(val)
       end
-      mask_array = Array(Bool).new(shape.dup, mask_data)
+      mask_array = Array(Bool).from_storage(@shape.dup, mask_data)
 
       # Use the mask_set method to update the values
       mask_set(mask_array, value)
@@ -412,31 +412,31 @@ module Narray
   # See also: `Narray.vstack`, `Narray.hstack`.
   def self.concatenate(arrays : ::Array(Array(T)), axis = 0) : Array(T) forall T
     raise ArgumentError.new("Cannot concatenate an empty list") if arrays.empty?
-    first_shape = arrays.first.shape
+    first_shape = arrays.first.dimensions
     axis = Layout.axis(axis, first_shape.size)
     arrays.each do |array|
-      unless array.ndim == first_shape.size && first_shape.each_with_index.all? { |length, dim| dim == axis || array.shape[dim] == length }
+      unless array.ndim == first_shape.size && first_shape.each_with_index.all? { |length, dim| dim == axis || array.dimensions[dim] == length }
         raise ArgumentError.new("All arrays must have the same shape except for the concatenation axis")
       end
     end
 
     result_shape = first_shape.dup
-    result_shape[axis] = arrays.sum(&.shape[axis])
+    result_shape[axis] = arrays.sum(&.dimensions[axis])
     count = Layout.size(result_shape)
     result = ::Array(T).new(count)
     if count > 0
       inner = first_shape[(axis + 1)..].product
       outer = first_shape[...axis].product
-      widths = arrays.map { |array| array.shape[axis] * inner }
+      widths = arrays.map { |array| array.dimensions[axis] * inner }
       outer.times do |block|
         arrays.each_with_index do |array, i|
           width = widths[i]
           offset = block * width
-          width.times { |j| result << array.data[offset + j] }
+          width.times { |j| result << array.elements[offset + j] }
         end
       end
     end
-    Array(T).new(result_shape, result)
+    Array(T).from_storage(result_shape, result)
   end
 
   # Stacks arrays vertically (along the first axis).

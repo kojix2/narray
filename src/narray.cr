@@ -25,21 +25,33 @@ module Narray
   # It provides methods for accessing and manipulating array elements, as well as
   # various mathematical operations.
   class Array(T)
-    # The shape of the array (dimensions).
-    #
-    # Returns an array of integers representing the size of each dimension.
-    # For example, a 2x3 array would have a shape of [2, 3].
-    getter shape : ::Array(Int32)
+    private enum Storage
+      Internal
+    end
 
-    # The underlying data storage.
-    #
-    # Returns a flat array containing all elements of the multi-dimensional array.
-    # Elements are stored in row-major order (C-style).
-    getter data : ::Array(T)
+    # Returns a copy of the dimensions, such as [2, 3] for a 2x3 array.
+    def shape : ::Array(Int32)
+      @shape.dup
+    end
+
+    # Returns a flat, shallow copy of the elements in row-major order (C-style).
+    # Use `[]=` or `at_set` to change elements of this array.
+    def data : ::Array(T)
+      @data.dup
+    end
+
+    protected def dimensions : ::Array(Int32)
+      @shape
+    end
+
+    protected def elements : ::Array(T)
+      @data
+    end
 
     # Creates a new NArray with the given shape and data.
     #
-    # The data array must have the same number of elements as the product of the shape dimensions.
+    # Copies both input arrays. The data array must have the same number of
+    # elements as the product of the shape dimensions.
     # Elements are stored in row-major order (C-style).
     #
     # ```
@@ -49,11 +61,19 @@ module Narray
     # ```
     #
     # Raises `ArgumentError` if the data size does not match the shape.
-    def initialize(@shape : ::Array(Int32), @data : ::Array(T))
-      # Validate that the data size matches the shape
-      expected_size = Layout.size(shape)
-      if data.size != expected_size
-        raise ArgumentError.new("Data size (#{data.size}) does not match shape #{shape} (expected #{expected_size})")
+    def initialize(shape : ::Array(Int32), data : ::Array(T))
+      initialize(shape.dup, data.dup, Storage::Internal)
+    end
+
+    # Takes an internal shape and element buffer. Views can share the element buffer.
+    protected def self.from_storage(shape : ::Array(Int32), data : ::Array(T)) : Array(T)
+      new(shape, data, Storage::Internal)
+    end
+
+    private def initialize(@shape : ::Array(Int32), @data : ::Array(T), _storage : Storage)
+      expected_size = Layout.size(@shape)
+      if @data.size != expected_size
+        raise ArgumentError.new("Data size (#{@data.size}) does not match shape #{@shape} (expected #{expected_size})")
       end
     end
 
@@ -64,7 +84,7 @@ module Narray
     # arr.ndim # => 2
     # ```
     def ndim : Int32
-      shape.size
+      @shape.size
     end
 
     # Returns the total number of elements in the array.
@@ -74,7 +94,7 @@ module Narray
     # arr.size # => 6
     # ```
     def size : Int32
-      data.size
+      @data.size
     end
 
     # Returns the element at the given indices.
@@ -89,7 +109,7 @@ module Narray
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
     def at(indices : ::Array(Int32)) : T
-      data[coordinate_offset(indices)]
+      @data[coordinate_offset(indices)]
     end
 
     # Convenience method for accessing elements with variadic indices.
@@ -102,7 +122,7 @@ module Narray
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
     def at(*indices : Int32) : T
-      data[coordinate_offset(indices)]
+      @data[coordinate_offset(indices)]
     end
 
     # Gathers broadcasted coordinate arrays, one for each axis.
@@ -113,7 +133,7 @@ module Narray
 
       offsets = Array(Int32).cast(0)
       indices.each_with_index do |coordinate, axis|
-        length = shape[axis]
+        length = @shape[axis]
         offsets = offsets.zip_map(coordinate) do |offset, index|
           offset * length + normalize_index(index, length)
         end
@@ -134,7 +154,7 @@ module Narray
     # Raises `IndexError` if the number of indices does not match the number of dimensions.
     # Raises `IndexError` if any index is out of bounds.
     def at_set(indices : ::Array(Int32), value : T) : self
-      data[coordinate_offset(indices)] = value
+      @data[coordinate_offset(indices)] = value
       self
     end
 
@@ -155,7 +175,7 @@ module Narray
       if args.size < 2
         raise ArgumentError.new("Wrong number of arguments (#{args.size} for at least 2)")
       else
-        data[coordinate_offset(args[0...-1])] = self.class.convert(args.last)
+        @data[coordinate_offset(args[0...-1])] = self.class.convert(args.last)
         self
       end
     end
@@ -197,7 +217,7 @@ module Narray
 
     # A single integer addresses the flat row-major data.
     def [](index : Int32) : T
-      data[index]
+      @data[index]
     end
 
     def [](*indices : Int32) : T
@@ -207,13 +227,13 @@ module Narray
     # Bracket slicing drops integer-indexed dimensions.
     def [](*indices : SliceIndex) : Array(T)
       if indices.size == 1
-        return Array(T).new([size], data).select_slice(indices, false)
+        return Array(T).from_storage([size], @data).select_slice(indices, false)
       end
       select_slice(indices, false)
     end
 
     def [](indices : Array(Int32)) : Array(T)
-      Array(T).new(indices.shape.dup, indices.data.map { |index| data[index] })
+      Array(T).from_storage(indices.dimensions.dup, indices.elements.map { |index| @data[index] })
     end
 
     def [] : Array(T)
@@ -225,17 +245,17 @@ module Narray
     end
 
     def []=(index : Int32, value : T | Number | Complex | Bool)
-      data[index] = self.class.convert(value)
+      @data[index] = self.class.convert(value)
     end
 
     def []=(indices : Array(Int32), value : T | Array(T))
-      offsets = indices.data.map { |index| normalize_index(index, size) }
+      offsets = indices.elements.map { |index| normalize_index(index, size) }
       if value.is_a?(Array(T))
-        values = value.broadcast_to(indices.shape).data
-        values = values.dup if values.same?(data)
-        offsets.each_with_index { |offset, i| data[offset] = values[i] }
+        values = value.broadcast_to(indices.dimensions).elements
+        values = values.dup if values.same?(@data)
+        offsets.each_with_index { |offset, i| @data[offset] = values[i] }
       else
-        offsets.each { |offset| data[offset] = value }
+        offsets.each { |offset| @data[offset] = value }
       end
     end
 
@@ -253,7 +273,7 @@ module Narray
       last = args.last
       value = last.is_a?(Array(T)) ? last : self.class.convert(last)
       if indices.all?(Int32) && value.is_a?(T)
-        data[coordinate_offset(indices)] = value
+        @data[coordinate_offset(indices)] = value
       elsif indices.size == 1
         assign_flat_slice(indices, value)
       else
@@ -268,7 +288,7 @@ module Narray
 
     def slice(*indices : SliceIndex) : Array(T)
       if indices.size == 1 && ndim != 1
-        return Array(T).new([size], data).select_slice(indices, true)
+        return Array(T).from_storage([size], @data).select_slice(indices, true)
       end
       select_slice(indices, true)
     end
@@ -288,7 +308,7 @@ module Narray
       offset = 0
       indices.each_with_index do |index, dim|
         raise ArgumentError.new("Coordinate indices must be integers") unless index.is_a?(Int32)
-        offset = offset * shape[dim] + normalize_index(index, shape[dim])
+        offset = offset * @shape[dim] + normalize_index(index, @shape[dim])
       end
       offset
     end
@@ -308,7 +328,7 @@ module Narray
       result_shape = [] of Int32
       axes = ::Array(Range(Int32, Int32) | ::Array(Int32)).new(ndim)
       indices.each_with_index do |index, dim|
-        selected = axis_selection(index, shape[dim])
+        selected = axis_selection(index, @shape[dim])
         axes << selected
         result_shape << selected.size if keep_dims || !index.is_a?(Int32)
       end
@@ -347,7 +367,7 @@ module Narray
       lengths = axes.map(&.size)
       return if lengths.includes?(0)
 
-      strides = Layout.strides(shape)
+      strides = Layout.strides(@shape)
       if axes.all?(Range)
         start = axes.each_with_index.sum { |axis, dim| axis.as(Range).begin * strides[dim] }
         Layout.each_offset(lengths, strides) { |flat, offset| yield flat, start + offset }
@@ -369,22 +389,22 @@ module Narray
     protected def select_slice(indices, keep_dims : Bool) : Array(T)
       axes, result_shape = selection(indices, keep_dims)
       count = Layout.size(result_shape)
-      return Array(T).new(result_shape, [] of T) if count == 0
+      return Array(T).from_storage(result_shape, [] of T) if count == 0
 
       result = if axes.all?(Range)
                  copy_selected_ranges(axes, count)
                else
                  values = ::Array(T).new(count)
-                 each_selected_offset(axes) { |_, offset| values << data[offset] }
+                 each_selected_offset(axes) { |_, offset| values << @data[offset] }
                  values
                end
-      Array(T).new(result_shape, result)
+      Array(T).from_storage(result_shape, result)
     end
 
     private def copy_selected_ranges(axes, count : Int32) : ::Array(T)
       ranges = axes.map(&.as(Range(Int32, Int32)))
       lengths = ranges.map(&.size)
-      strides = Layout.strides(shape)
+      strides = Layout.strides(@shape)
       start = ranges.each_with_index.sum { |range, dim| range.begin * strides[dim] }
 
       # Complete trailing axes join the first partial axis into one
@@ -395,10 +415,10 @@ module Narray
         outer_rank -= 1
         length = lengths[outer_rank]
         width *= length
-        break if length != shape[outer_rank]
+        break if length != @shape[outer_rank]
       end
 
-      input = data.to_unsafe.to_slice(size)
+      input = @data.to_unsafe.to_slice(size)
       ::Array(T).build(count) do |output|
         Layout.each_offset(lengths.first(outer_rank), strides.first(outer_rank)) do |row, offset|
           input[start + offset, width].copy_to(output + row * width, width)
@@ -413,20 +433,20 @@ module Narray
     end
 
     private def assign_flat_slice(indices, value)
-      flat = Array(T).new([size], data)
+      flat = Array(T).from_storage([size], @data)
       flat.assign_slice(indices, value, false)
     end
 
     private def assign_selection(axes, result_shape, value : Array(T) | T, exact : Bool) : self
       if value.is_a?(Array(T))
-        if exact && value.shape != result_shape
-          raise ArgumentError.new("Value shape #{value.shape} does not match slice shape #{result_shape}")
+        if exact && value.dimensions != result_shape
+          raise ArgumentError.new("Value shape #{value.dimensions} does not match slice shape #{result_shape}")
         end
-        values = value.broadcast_to(result_shape).data
-        values = values.dup if values.same?(data)
-        each_selected_offset(axes) { |i, offset| data[offset] = values[i] }
+        values = value.broadcast_to(result_shape).elements
+        values = values.dup if values.same?(@data)
+        each_selected_offset(axes) { |i, offset| @data[offset] = values[i] }
       else
-        each_selected_offset(axes) { |_, offset| data[offset] = value }
+        each_selected_offset(axes) { |_, offset| @data[offset] = value }
       end
       self
     end
@@ -439,9 +459,9 @@ module Narray
     # ```
     def to_s(io : IO)
       io << "Narray.array("
-      io << shape.inspect
+      io << @shape.inspect
       io << ", "
-      io << data.inspect
+      io << @data.inspect
       io << ")"
     end
 
@@ -461,7 +481,7 @@ module Narray
 
       # Print shape
       io << "shape="
-      io << shape.inspect
+      io << @shape.inspect
       io << ", "
 
       # Print dimensions
@@ -479,11 +499,11 @@ module Narray
 
       # For large arrays, only show a subset of the data
       if size <= 20
-        io << data.inspect
+        io << @data.inspect
       else
         # Show first 10 and last 10 elements
-        first_elements = data[0...10]
-        last_elements = data[(size - 10)...size]
+        first_elements = @data[0...10]
+        last_elements = @data[(size - 10)...size]
 
         io << "["
         first_elements.each_with_index do |elem, i|
@@ -533,8 +553,7 @@ module Narray
   #
   # See also: `Narray.ones`, `Narray.array`.
   def self.zeros(shape : ::Array(Int32))
-    data = ::Array(Float64).new(Layout.size(shape), 0.0)
-    Array(Float64).new(shape, data)
+    Array(Float64).zeros(shape)
   end
 
   # Creates a new array filled with zeros with the specified type.
@@ -562,8 +581,7 @@ module Narray
   #
   # See also: `Narray.zeros`, `Narray.array`.
   def self.ones(shape : ::Array(Int32))
-    data = ::Array(Float64).new(Layout.size(shape), 1.0)
-    Array(Float64).new(shape, data)
+    Array(Float64).ones(shape)
   end
 
   # Creates a new array filled with ones with the specified type.
@@ -601,7 +619,7 @@ module Narray
     end
 
     # Create the array with shape [n]
-    Array(Int32).new([n], data)
+    Array(Int32).from_storage([n], data)
   end
 
   # Creates a new array with evenly spaced values within a given interval with the specified type.
@@ -624,7 +642,7 @@ module Narray
     end
 
     # Create the array with shape [n]
-    Array(T).new([n], data)
+    Array(T).from_storage([n], data)
   end
 
   # Creates a new array with evenly spaced values over a specified interval.
@@ -645,7 +663,7 @@ module Narray
     end
 
     # Create the array with shape [num]
-    Array(Float64).new([num], data)
+    Array(Float64).from_storage([num], data)
   end
 
   # Creates a new array with evenly spaced values over a specified interval with the specified type.
@@ -663,6 +681,6 @@ module Narray
     end
 
     # Create the array with shape [num]
-    Array(T).new([num], data)
+    Array(T).from_storage([num], data)
   end
 end

@@ -15,10 +15,10 @@ module Narray
 
       # Apply exp to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.exp(arr.data[i].to_f)
+        new_data[i] = ::Math.exp(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the exponential of each element in the array in-place.
@@ -31,7 +31,7 @@ module Narray
     def self.exp!(arr : Array(T)) : Array(T) forall T
       # Apply exp to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.exp(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.exp(arr.elements[i].to_f))
       end
 
       arr
@@ -51,10 +51,10 @@ module Narray
 
       # Apply log to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.log(arr.data[i].to_f)
+        new_data[i] = ::Math.log(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the natural logarithm of each element in the array in-place.
@@ -67,7 +67,7 @@ module Narray
     def self.log!(arr : Array(T)) : Array(T) forall T
       # Apply log to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.log(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.log(arr.elements[i].to_f))
       end
 
       arr
@@ -87,10 +87,10 @@ module Narray
 
       # Apply log10 to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.log10(arr.data[i].to_f)
+        new_data[i] = ::Math.log10(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the base-10 logarithm of each element in the array in-place.
@@ -103,7 +103,7 @@ module Narray
     def self.log10!(arr : Array(T)) : Array(T) forall T
       # Apply log10 to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.log10(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.log10(arr.elements[i].to_f))
       end
 
       arr
@@ -123,10 +123,10 @@ module Narray
 
       # Apply sqrt to each element
       arr.size.times do |i|
-        new_data[i] = ::Math.sqrt(arr.data[i].to_f)
+        new_data[i] = ::Math.sqrt(arr.elements[i].to_f)
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Computes the square root of each element in the array in-place.
@@ -139,7 +139,7 @@ module Narray
     def self.sqrt!(arr : Array(T)) : Array(T) forall T
       # Apply sqrt to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(::Math.sqrt(arr.data[i].to_f))
+        arr.elements[i] = T.new(::Math.sqrt(arr.elements[i].to_f))
       end
 
       arr
@@ -159,10 +159,10 @@ module Narray
 
       # Apply power to each element
       arr.size.times do |i|
-        new_data[i] = arr.data[i].to_f ** power
+        new_data[i] = arr.elements[i].to_f ** power
       end
 
-      Array(Float64).new(arr.shape.dup, new_data)
+      Array(Float64).from_storage(arr.dimensions.dup, new_data)
     end
 
     # Raises each element of the array to the specified power in-place.
@@ -175,7 +175,7 @@ module Narray
     def self.pow!(arr : Array(T), power : Number) : Array(T) forall T
       # Apply power to each element in-place
       arr.size.times do |i|
-        arr.data[i] = T.new(arr.data[i].to_f ** power)
+        arr.elements[i] = T.new(arr.elements[i].to_f ** power)
       end
 
       arr

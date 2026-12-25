@@ -51,6 +51,7 @@ The API includes typed creation and casts, indexed and mask assignment, shape ma
 Crystal conventions and storage choices affect a few APIs.
 
 - `to_a` returns a flat Crystal array. Pass the desired nested type, such as `Array(Array(Float64))`, to reconstruct nested arrays.
+- `Narray.array(shape, data)` copies its input arrays. The `shape` and `data` accessors return snapshots, so resizing or assigning into those Crystal arrays leaves the NArray unchanged.
 - `a[[row, col]]` keeps the coordinate form. Use `a[row, col]` for the same lookup or `a.take(indices, axis: ...)` to gather indices along an axis.
 - `view` shares contiguous storage. Slicing, reshape, diagonal extraction, and transpose return contiguous copies. Use bracket assignment, `fill`, or explicit mutation methods such as `add!` and `reshape!` to update an array.
 - `==` produces an element-wise mask. Use `same_values?` to compare shape and data as a single boolean.

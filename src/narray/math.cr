@@ -77,13 +77,13 @@ module Narray
 
     # Broadcasts two arrays and applies a block to each pair of elements.
     def zip_map(other : Array(U), & : T, U -> V) : Array(V) forall U, V
-      result_shape = zip_shape(other.shape, "combine")
-      zip_values(other, result_shape, data, other.data) { |a, b| yield a, b }
+      result_shape = zip_shape(other.dimensions, "combine")
+      zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
     end
 
     private def zip_arithmetic(other : Array(U), operation : String, & : T, U -> V) : Array(V) forall U, V
-      result_shape = zip_shape(other.shape, operation)
-      unless size == Layout.size(shape) && other.size == Layout.size(other.shape)
+      result_shape = zip_shape(other.dimensions, operation)
+      unless size == Layout.size(@shape) && other.size == Layout.size(other.dimensions)
         raise ArgumentError.new("Array data does not match its shape")
       end
 
@@ -91,29 +91,29 @@ module Narray
               (U <= Int::Primitive || U <= Float || U == Complex) %}
         # Primitive arithmetic cannot resize the input buffers. Verify their
         # lengths once so the compiler can vectorize the arithmetic loops.
-        zip_values(other, result_shape, data.to_unsafe, other.data.to_unsafe) { |a, b| yield a, b }
+        zip_values(other, result_shape, @data.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
       {% else %}
-        zip_values(other, result_shape, data, other.data) { |a, b| yield a, b }
+        zip_values(other, result_shape, @data, other.elements) { |a, b| yield a, b }
       {% end %}
     end
 
     private def zip_shape(other_shape : ::Array(Int32), operation : String)
-      return shape.dup if shape == other_shape
-      Narray.broadcast_shapes(shape, other_shape) ||
-        raise ArgumentError.new("Cannot #{operation} arrays with incompatible shapes: #{shape} and #{other_shape}")
+      return @shape.dup if @shape == other_shape
+      Narray.broadcast_shapes(@shape, other_shape) ||
+        raise ArgumentError.new("Cannot #{operation} arrays with incompatible shapes: #{@shape} and #{other_shape}")
     end
 
     private def zip_values(other : Array(U), result_shape : ::Array(Int32), left, right, & : T, U -> V) : Array(V) forall U, V
       count = Layout.size(result_shape)
-      return Array(V).new(result_shape, [] of V) if count == 0
+      return Array(V).from_storage(result_shape, [] of V) if count == 0
 
-      if shape == other.shape
+      if @shape == other.dimensions
         result = ::Array(V).new(count) { |i| yield left[i], right[i] }
-        return Array(V).new(result_shape, result)
+        return Array(V).from_storage(result_shape, result)
       end
 
-      left_strides = Layout.broadcast_strides(shape, result_shape)
-      right_strides = Layout.broadcast_strides(other.shape, result_shape)
+      left_strides = Layout.broadcast_strides(@shape, result_shape)
+      right_strides = Layout.broadcast_strides(other.dimensions, result_shape)
       result = ::Array(V).build(count) do |buffer|
         Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
           output_row = buffer + start
@@ -136,32 +136,32 @@ module Narray
         end
         count
       end
-      Array(V).new(result_shape, result)
+      Array(V).from_storage(result_shape, result)
     end
 
     private def update_each(& : T -> T) : self
       {% if T <= Float || T == Complex %}
-        data.map! { |value| yield value }
+        @data.map! { |value| yield value }
       {% else %}
-        data.replace(data.map { |value| yield value })
+        @data.replace(@data.map { |value| yield value })
       {% end %}
       self
     end
 
     private def zip_update(other : Array(T), operation : String, & : T, T -> T) : self
       {% if T <= Float || T == Complex %}
-        if shape == other.shape
-          data.each_with_index { |value, i| data[i] = yield value, other.data[i] }
+        if @shape == other.dimensions
+          @data.each_with_index { |value, i| @data[i] = yield value, other.elements[i] }
           return self
         end
       {% end %}
 
       result = zip_arithmetic(other, operation) { |a, b| yield a, b }
-      if shape == result.shape
-        data.replace(result.data)
+      if @shape == result.dimensions
+        @data.replace(result.elements)
       else
-        @shape = result.shape
-        @data = result.data
+        @shape = result.dimensions
+        @data = result.elements
       end
       self
     end
@@ -202,8 +202,8 @@ module Narray
 
     def kron(other : Array(U)) forall U
       rank = {ndim, other.ndim}.max
-      left = ::Array(Int32).new(rank - ndim, 1).concat(shape)
-      right = ::Array(Int32).new(rank - other.ndim, 1).concat(other.shape)
+      left = ::Array(Int32).new(rank - ndim, 1).concat(@shape)
+      right = ::Array(Int32).new(rank - other.ndim, 1).concat(other.dimensions)
       a = left.flat_map { |length| [length, 1] }
       b = right.flat_map { |length| [1, length] }
       dimensions = left.map_with_index { |length, dim| Layout.size([length, right[dim]]) }
@@ -217,28 +217,28 @@ module Narray
     return a * b if a.ndim == 0 || b.ndim == 0
     a_vector = a.ndim == 1
     b_vector = b.ndim == 1
-    rows = a_vector ? 1 : a.shape[-2]
-    length = a.shape[-1]
-    cols = b_vector ? 1 : b.shape[-1]
-    unless length == (b_vector ? b.shape[0] : b.shape[-2])
-      raise ArgumentError.new("Inner dimensions must match: #{a.shape} and #{b.shape}")
+    rows = a_vector ? 1 : a.dimensions[-2]
+    length = a.dimensions[-1]
+    cols = b_vector ? 1 : b.dimensions[-1]
+    unless length == (b_vector ? b.dimensions[0] : b.dimensions[-2])
+      raise ArgumentError.new("Inner dimensions must match: #{a.dimensions} and #{b.dimensions}")
     end
 
-    a_batch = a_vector ? [] of Int32 : a.shape[...-2]
-    b_batch = b_vector ? [] of Int32 : b.shape[...-2]
+    a_batch = a_vector ? [] of Int32 : a.dimensions[...-2]
+    b_batch = b_vector ? [] of Int32 : b.dimensions[...-2]
     batch = broadcast_shapes(a_batch, b_batch) ||
             raise ArgumentError.new("Incompatible matrix batch shapes: #{a_batch} and #{b_batch}")
     output_shape = batch.dup
     output_shape << rows unless a_vector
     output_shape << cols unless b_vector
     count = Layout.size(output_shape)
-    return Array(T).new(output_shape, ::Array(T).new(count, T.zero)) if count == 0 || length == 0
+    return Array(T).from_storage(output_shape, ::Array(T).new(count, T.zero)) if count == 0 || length == 0
 
     left = a_vector ? a.reshape([1, length]) : a
     right = b_vector ? b.reshape([length, 1]) : b
     left = left.broadcast_to(batch + [rows, length])
     right = right.broadcast_to(batch + [length, cols])
-    unless left.size == Layout.size(left.shape) && right.size == Layout.size(right.shape)
+    unless left.size == Layout.size(left.dimensions) && right.size == Layout.size(right.dimensions)
       raise ArgumentError.new("Matrix data does not match its shape")
     end
 
@@ -246,9 +246,9 @@ module Narray
     # Each output element visits the contraction dimension in increasing order.
     data = ::Array(T).new(count, T.zero)
     a_data, b_data, output = {% if T <= Int::Primitive || T <= Float || T == Complex %}
-                               {left.data.to_unsafe, right.data.to_unsafe, data.to_unsafe}
+                               {left.elements.to_unsafe, right.elements.to_unsafe, data.to_unsafe}
                              {% else %}
-                               {left.data, right.data, data}
+                               {left.elements, right.elements, data}
                              {% end %}
     (count // (rows * cols)).times do |matrix|
       rows.times do |row|
@@ -262,7 +262,7 @@ module Narray
         end
       end
     end
-    Array(T).new(output_shape, data)
+    Array(T).from_storage(output_shape, data)
   end
 
   def self.dot(a : Array(T), b : Array(U)) forall T, U
