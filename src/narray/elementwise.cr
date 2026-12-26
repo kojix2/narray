@@ -74,7 +74,7 @@ class NArray(T)
   def abs
     {% if T <= Int::Signed && !T.union? %}
       {% if T == Int32 && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-        if stream_int32_unary?
+        if stream_unary?
           return map_bulk_unary { |output, input, count| stream_int32_abs(output, input, count) }
         end
       {% end %}

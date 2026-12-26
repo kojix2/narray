@@ -54,6 +54,27 @@ describe "Built-in unary operations on projected arrays" do
     expect_raises(OverflowError) { original.transpose.abs }
   end
 
+  it "preserves large floating-point scalar additions on transposed arrays" do
+    {% for precision in [32, 64] %}
+      width = 513
+      examples = [Float{{precision}}::NAN, Float{{precision}}::INFINITY, -Float{{precision}}::INFINITY,
+                  -0_f{{precision}}, 0_f{{precision}}, 32_f{{precision}}, -7.5_f{{precision}}]
+      scalar = -0_f{{precision}}
+      source = NArray(Float{{precision}}).new([width, width],
+        Array.new(width * width) { |i| examples[i % examples.size] })
+      expected = source.transpose.data.map { |value| value + scalar }
+      actual = source.transpose + scalar
+      actual.shape.should eq([width, width])
+      actual.data.zip(expected).each do |value, reference|
+        if reference.nan?
+          value.nan?.should be_true
+        else
+          value.unsafe_as(UInt{{precision}}).should eq(reference.unsafe_as(UInt{{precision}}))
+        end
+      end
+    {% end %}
+  end
+
   it "keeps logical order for transposed float casts and scalar arithmetic" do
     input = NArray(Int32).new([7, 11]).seq(-38).transpose
     cast = input.to_f
