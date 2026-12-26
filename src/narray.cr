@@ -95,10 +95,26 @@ class NArray(T)
     end
   end
 
+  private struct ConstantData(U)
+    getter size : Int32
+    getter value : U
+
+    def initialize(@size : Int32, @value : U)
+    end
+
+    def materialize : Slice(U) | PackedBits
+      {% if U == Bool %}
+        PackedBits.new(size, value)
+      {% else %}
+        Slice(U).new(size, value)
+      {% end %}
+    end
+  end
+
   # Explicit views share this owner. A shape or layout snapshot has its own
   # owner so that writes can detach without affecting other snapshots.
   private class Buffer(U)
-    def initialize(@data : Slice(U) | PackedBits | Projection(U), @shared = false)
+    def initialize(@data : Slice(U) | PackedBits | Projection(U) | ConstantData(U), @shared = false)
     end
 
     def size : Int32
@@ -107,7 +123,14 @@ class NArray(T)
 
     def data : Slice(U) | PackedBits
       source = @data
-      source.is_a?(Projection(U)) ? source.contiguous : source
+      case source
+      when Projection(U)
+        source.contiguous
+      when ConstantData(U)
+        @data = source.materialize
+      else
+        source
+      end
     end
 
     def projection : Projection(U)?
@@ -116,7 +139,7 @@ class NArray(T)
 
     def copy_data : Slice(U) | PackedBits
       source = @data
-      if source.is_a?(Projection(U))
+      if source.is_a?(Projection(U)) || source.is_a?(ConstantData(U))
         source.materialize
       elsif source.is_a?(Slice(U))
         NArray(U).build_storage(source.size) { |output| source.copy_to(output, source.size) }
@@ -147,6 +170,7 @@ class NArray(T)
     def unsafe_fetch(index : Int32) : U
       source = @data
       return source.unsafe_fetch(index) if source.is_a?(Projection(U))
+      return source.value if source.is_a?(ConstantData(U))
       {% if U == Bool %}
         source.as(PackedBits).unsafe_fetch(index)
       {% else %}

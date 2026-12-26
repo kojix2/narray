@@ -256,6 +256,27 @@ describe NArray do
     packed[0, 0].should be_false
   end
 
+  describe ".zeros" do
+    it "preserves zero storage semantics across materializing and shared operations" do
+      array = NArray(Float64).zeros(60, 19)
+      view = array.view
+      snapshot = array.reshape(array.size)
+      view[59, 18].should eq(0.0)
+      array[59, 18] = 17.0
+      view[59, 18].should eq(17.0)
+      snapshot.sum.should eq(0.0)
+      copy = snapshot.copy
+      copy[0] = 4.0
+      snapshot[0].should eq(0.0)
+      array.transpose[18, 59].should eq(17.0)
+
+      packed = NArray(Bool).zeros(100, 333)
+      packed.count_true.should eq(0)
+      packed[99, 332] = true
+      packed.count_true.should eq(1)
+    end
+  end
+
   describe ".concatenate" do
     it "concatenates 1D arrays along axis 0" do
       a = NArray.new([3], [1, 2, 3])

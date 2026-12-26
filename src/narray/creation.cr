@@ -24,7 +24,22 @@ class NArray(T)
   end
 
   def self.zeros(shape : ::Array(Int32))
-    full(shape, {% if T == Bool %} false {% else %} T.zero {% end %})
+    {% if (T <= Number::Primitive && !T.union?) || T == Bool %}
+      dimensions = shape.dup
+      count = Layout.size(dimensions)
+      bytes = {% if T == Bool %} (count.to_i64 + 7) // 8 {% else %} count.to_i64 * sizeof(T) {% end %}
+      zero = {% if T == Bool %} false {% else %} T.zero {% end %}
+      if bytes >= 4096
+        return from_storage(dimensions, Buffer(T).new(ConstantData(T).new(count, zero)))
+      end
+      {% if T == Bool %}
+        from_storage(dimensions, PackedBits.new(count, zero))
+      {% else %}
+        from_storage(dimensions, Slice(T).new(count, zero))
+      {% end %}
+    {% else %}
+      full(shape, T.zero)
+    {% end %}
   end
 
   def self.ones(shape : ::Array(Int32))
