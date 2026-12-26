@@ -277,6 +277,19 @@ describe NArray do
     end
   end
 
+  it "packs floating equality in logical order and preserves IEEE comparisons in the tail" do
+    special = [Float32::NAN, -0_f32, 0_f32, Float32::INFINITY, -Float32::INFINITY, 5_f32]
+    first = Array.new(33 * 37) { |i| special[i % special.size] }
+    second = Array.new(33 * 37) { |i| special[(i + (i % 11 == 0 ? 1 : 0)) % special.size] }
+    left = NArray(Float32).new([33, 37], first).transpose
+    right = NArray(Float32).new([33, 37], second).transpose
+    mask = left.eq(right)
+    expected = left.data.zip(right.data).map { |a, b| a == b }
+    mask.shape.should eq([37, 33])
+    mask.data.should eq(expected)
+    mask.count_true.should eq(expected.count(true))
+  end
+
   describe ".concatenate" do
     it "concatenates 1D arrays along axis 0" do
       a = NArray.new([3], [1, 2, 3])
