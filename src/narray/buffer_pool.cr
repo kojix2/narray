@@ -3,14 +3,11 @@ class NArray(T)
   # keeps its chunk alive through its data pointer, even after rollover.
   private class BufferPool
     @@medium = new(8 * 1024 * 1024)
-    @@large = new(32 * 1024 * 1024)
 
     def self.allocate(length : Int) : UInt8*
       case length
       when 256 * 1024..1024 * 1024
         @@medium.allocate(length.to_i32)
-      when 1024 * 1024..8 * 1024 * 1024
-        @@large.allocate(length.to_i32)
       else
         GC.malloc_atomic(length).as(UInt8*)
       end
