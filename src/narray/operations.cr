@@ -365,19 +365,19 @@ class NArray(T)
     outer = first_shape[...axis].product
     runs = arrays.map { |array| {array.elements, array.dimensions[axis] * inner} }
     result = {% if T == Bool %}
-               PackedBits.build_stream(count) do |writer|
-                 each_concatenation_run(runs, outer) do |source, offset, width|
-                   width.times { |index| writer.push(source.unsafe_fetch(offset + index)) }
-                 end
+               output = PackedBits.new(count)
+               written = 0
+               each_concatenation_run(runs, outer) do |source, offset, width|
+                 output.copy_run_from(source, offset, written, width)
+                 written += width
                end
+               output
              {% else %}
-               ::Array(T).build(count) do |buffer|
-                 output = buffer
+               NArray(T).build_storage(count) do |output|
                  each_concatenation_run(runs, outer) do |source, offset, width|
                    output.copy_from(source.to_unsafe + offset, width)
                    output += width
                  end
-                 count
                end
              {% end %}
     NArray(T).from_storage(result_shape, result)
