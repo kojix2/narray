@@ -1,5 +1,5 @@
 require "../src/narray"
-require "stumpy_png"
+require "crimage"
 
 # Image parameters
 WIDTH          = 800
@@ -60,7 +60,7 @@ end
 def color_map(iteration)
   if iteration == MAX_ITERATIONS
     # Points in the Mandelbrot set are black
-    StumpyPNG::RGBA.from_rgb(0, 0, 0)
+    CrImage::Color::RGBA.from_rgb(0, 0, 0)
   else
     # Diverging points are colored based on iteration count
     # Generate cyclic colors in HSV color space
@@ -80,17 +80,17 @@ def color_map(iteration)
 
     case h_i
     when 0
-      StumpyPNG::RGBA.from_rgb(v, t, p)
+      CrImage::Color::RGBA.from_rgb(v, t, p)
     when 1
-      StumpyPNG::RGBA.from_rgb(q, v, p)
+      CrImage::Color::RGBA.from_rgb(q, v, p)
     when 2
-      StumpyPNG::RGBA.from_rgb(p, v, t)
+      CrImage::Color::RGBA.from_rgb(p, v, t)
     when 3
-      StumpyPNG::RGBA.from_rgb(p, q, v)
+      CrImage::Color::RGBA.from_rgb(p, q, v)
     when 4
-      StumpyPNG::RGBA.from_rgb(t, p, v)
+      CrImage::Color::RGBA.from_rgb(t, p, v)
     else
-      StumpyPNG::RGBA.from_rgb(v, p, q)
+      CrImage::Color::RGBA.from_rgb(v, p, q)
     end
   end
 end
@@ -103,18 +103,18 @@ puts "Computation completed in #{(end_time - start_time).total_seconds} seconds"
 
 # Generate the image
 puts "Generating image..."
-canvas = StumpyPNG::Canvas.new(WIDTH, HEIGHT)
+canvas = CrImage.rgba64(WIDTH, HEIGHT)
 
 # Convert results to image
 HEIGHT.times do |y|
   WIDTH.times do |x|
     iteration = mandelbrot_data[[y, x]].to_i
-    canvas[x, y] = color_map(iteration)
+    canvas.set(x, y, color_map(iteration))
   end
 end
 
 # Save as PNG image
 output_file = "mandelbrot_narray.png"
-StumpyPNG.write(canvas, output_file)
+CrImage::PNG.write(output_file, canvas)
 
 puts "Mandelbrot set image has been generated as '#{output_file}'"
