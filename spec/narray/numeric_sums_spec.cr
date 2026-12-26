@@ -10,6 +10,13 @@ describe "Primitive matrix sums" do
     matrix.sum.should eq(6_f32)
   end
 
+  it "preserves summation order across independent floating-point rows and their tail" do
+    values = Array.new(5 * 64) { |i| (i // 64).to_f32 }
+    values[0], values[1], values[2] = 16_777_216_f32, 1_f32, -16_777_216_f32
+    matrix = NArray(Float32).new([5, 64], values)
+    matrix.sum(axis: 1).data.should eq([0_f32, 64_f32, 128_f32, 192_f32, 256_f32])
+  end
+
   it "preserves accumulator types, numeric wrapping, and empty-axis results" do
     matrix = NArray(Int32)[[Int32::MAX, -3], [2, 5]]
     matrix.sum(axis: 0).data.should eq([2_147_483_649_i64, 2_i64])

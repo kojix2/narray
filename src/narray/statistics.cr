@@ -54,6 +54,14 @@ class NArray(T)
 
     if axis == 1
       shape = keepdims ? [rows, 1] : [rows]
+      {% if T == Float32 || T == Float64 %}
+        if rows >= 4 && columns >= 64
+          storage = NArray(U).build_storage(rows) do |output|
+            sum_float_rows(source, output, rows, columns)
+          end
+          return NArray(U).from_storage(shape, storage)
+        end
+      {% end %}
       NArray(U).build(shape, rows) do |row|
         sum_contiguous(source + row * columns, columns, U)
       end
@@ -73,6 +81,31 @@ class NArray(T)
         end
       end
       NArray(U).from_storage(shape, storage)
+    end
+  end
+
+  # Accumulate neighboring rows independently while preserving the order of
+  # the additions in each row.
+  private def sum_float_rows(input : Pointer(T), output : Pointer(U), rows : Int32, columns : Int32) : Nil forall U
+    row = 0
+    while row <= rows - 4
+      {% for i in 0..3 %}
+        input_{{i}} = input + (row + {{i}}) * columns
+        sum_{{i}} = U.zero
+      {% end %}
+      columns.times do |column|
+        {% for i in 0..3 %}
+          sum_{{i}} += input_{{i}}[column]
+        {% end %}
+      end
+      {% for i in 0..3 %}
+        output[row + {{i}}] = sum_{{i}}
+      {% end %}
+      row += 4
+    end
+    while row < rows
+      output[row] = sum_contiguous(input + row * columns, columns, U)
+      row += 1
     end
   end
 
