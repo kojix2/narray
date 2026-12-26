@@ -37,7 +37,7 @@ For more examples, see the [sample programs](examples/).
 
 ## Optional BLAS acceleration
 
-On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for `Float32`, `Float64`, and `Complex` inner products and matrix multiplication through `dot` and `matmul`. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.
+On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for `Float32`, `Float64`, and `Complex` inner products and matrix multiplication through `dot` and `matmul`. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.
 
 `NArray.blas_library` reports the loaded library, or `nil` if none is available. Set `NARRAY_BLAS` before starting the program to override discovery.
 

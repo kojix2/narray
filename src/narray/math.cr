@@ -382,14 +382,33 @@ class NArray(T)
     b_batch = b_vector ? [] of Int32 : b.dimensions[...-2]
     batch = broadcast_shapes(a_batch, b_batch) ||
             raise ArgumentError.new("Incompatible matrix batch shapes: #{a_batch} and #{b_batch}")
+    a_matches_batch = a_batch == batch
+    b_matches_batch = b_batch == batch
     output_shape = batch.dup
     output_shape << rows unless a_vector
     output_shape << cols unless b_vector
     count = Layout.size(output_shape)
     return NArray(V).from_storage(output_shape, ::Array(V).new(count, V.zero)) if count == 0 || length == 0
 
+    {% if T == V && U == V && (V == Float32 || V == Float64) &&
+            flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+      {% width = V == Float32 ? 8 : 4 %}
+      wide_tiles = (rows & 3) == 0 && cols % {{width * 2}} == 0
+      tiled = rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{width}} == 0)) && CpuFeatures::AVX2
+    {% end %}
+
     {% if T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
-      if kernel = BLAS.gemm(V)
+      kernel = BLAS.gemm(V)
+      {% if (V == Float32 || V == Float64) &&
+              flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        if kernel && tiled && a_matches_batch && b_matches_batch && !a.buffer.projection && !b.buffer.projection
+          # The register-tiled kernel reads dense operands directly. Favor it
+          # when one product fits in L1 and needs no packing or broadcasting.
+          cells = rows.to_i64 * length + length.to_i64 * cols + rows.to_i64 * cols
+          kernel = nil if cells * sizeof(V) <= CpuFeatures::L1_DATA_CACHE_SIZE
+        end
+      {% end %}
+      if kernel
         unless a.size == Layout.size(a.dimensions) && b.size == Layout.size(b.dimensions)
           raise ArgumentError.new("Matrix data does not match its shape")
         end
@@ -399,6 +418,14 @@ class NArray(T)
           if batch.empty?
             BLAS.multiply(kernel, rows, cols, length, left_data, left_stride, left_transpose,
               right_data, right_stride, right_transpose, output)
+          elsif a_matches_batch && b_matches_batch
+            left_cells = rows * length
+            right_cells = length * cols
+            output_cells = rows * cols
+            (count // output_cells).times do |i|
+              BLAS.multiply(kernel, rows, cols, length, left_data + i * left_cells, left_stride, left_transpose,
+                right_data + i * right_cells, right_stride, right_transpose, output + i * output_cells)
+            end
           else
             left_batches = Layout.broadcast_strides(a_batch, batch)
             right_batches = Layout.broadcast_strides(b_batch, batch)
@@ -418,17 +445,15 @@ class NArray(T)
 
     left = a_vector ? a.reshape([1, length]) : a
     right = b_vector ? b.reshape([length, 1]) : b
-    left = left.broadcast_to(batch + [rows, length])
-    right = right.broadcast_to(batch + [length, cols])
+    left = left.broadcast_to(batch + [rows, length]) unless a_matches_batch
+    right = right.broadcast_to(batch + [length, cols]) unless b_matches_batch
     unless left.size == Layout.size(left.dimensions) && right.size == Layout.size(right.dimensions)
       raise ArgumentError.new("Matrix data does not match its shape")
     end
 
     {% if T == V && U == V && (V == Float32 || V == Float64) &&
             flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-      {% width = V == Float32 ? 8 : 4 %}
-      wide_tiles = (rows & 3) == 0 && cols % {{width * 2}} == 0
-      if rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{width}} == 0)) && CpuFeatures::AVX2
+      if tiled
         a_data = left.elements.to_unsafe
         b_data = right.elements.to_unsafe
         output = NArray(V).build_storage(count) do |target|

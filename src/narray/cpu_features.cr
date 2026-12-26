@@ -26,6 +26,26 @@ class NArray(T)
       end
 
       AVX2 = avx2_available?
+
+      private def self.l1_data_cache_size : Int64
+        if cpuid(0x80000000_u32)[0] >= 0x80000005_u32
+          # AMD extended cache information reports L1D capacity in KiB.
+          kib = cpuid(0x80000005_u32)[2] >> 24
+          return kib.to_i64 * 1024 if kib > 0
+        end
+
+        return 0_i64 if cpuid(0_u32)[0] < 4
+        eax, ebx, ecx = cpuid(4_u32)
+        return 0_i64 unless (eax & 31) == 1 && ((eax >> 5) & 7) == 1
+
+        # Deterministic cache parameters: line size, partitions, ways and sets.
+        line_size = (ebx & 0xfff) + 1
+        partitions = ((ebx >> 12) & 0x3ff) + 1
+        ways = (ebx >> 22) + 1
+        line_size.to_i64 * partitions * ways * (ecx.to_i64 + 1)
+      end
+
+      L1_DATA_CACHE_SIZE = l1_data_cache_size
     end
   {% end %}
 end

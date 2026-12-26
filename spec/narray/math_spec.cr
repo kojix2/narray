@@ -529,6 +529,19 @@ describe NArray do
                              3_f32, 4_f32, 4_f32, 3_f32, 6_f32, 12_f32])
     end
 
+    it "multiplies independent dense rectangular matrices in a batch" do
+      a = NArray(Float64).ones(3, 20, 13)
+      b = NArray(Float64).new([3, 13, 24], Array(Float64).new(3 * 13 * 24) do |i|
+        (i // (13 * 24) + i % 24).to_f64
+      end)
+      result = a.matmul(b)
+
+      result.shape.should eq([3, 20, 24])
+      result.data.should eq(Array(Float64).new(3 * 20 * 24) do |i|
+        13.0 * (i // (20 * 24) + i % 24)
+      end)
+    end
+
     it "multiplies complex numbers without conjugating a transposed operand" do
       i = Complex.new(0, 1)
       a = NArray.new([1, 2], [i, Complex.new(2)])
