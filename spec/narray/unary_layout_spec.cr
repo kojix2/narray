@@ -36,6 +36,16 @@ describe "Built-in unary operations on projected arrays" do
     result.data.should eq(NArray::Math.sin(contiguous).data)
   end
 
+  it "keeps logical order for transposed float casts and scalar arithmetic" do
+    input = NArray(Int32).new([7, 11]).seq(-38).transpose
+    cast = input.to_f
+    cast.shape.should eq([11, 7])
+    cast.data.should eq(input.copy.data.map(&.to_f64))
+    (input + 9).data.should eq(input.copy.data.map { |value| value + 9 })
+    cast[0, 0] = 100.0
+    input[0, 0].should eq(-38)
+  end
+
   it "handles scalar and empty layouts" do
     scalar = NArray(Float64).new([] of Int32, [-1.0])
     scalar.abs.shape.should eq([] of Int32)

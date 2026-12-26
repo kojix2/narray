@@ -2,6 +2,11 @@ class NArray(T)
   private module Layout
     struct Strided
       getter size : Int32
+      getter start : Int32
+
+      def transposed_matrix? : Bool
+        @shape.size == 2 && @strides[0] == 1 && @strides[1] == @shape[0]
+      end
 
       def initialize(@shape : ::Array(Int32), @strides : ::Array(Int32), @start : Int32)
         @size = Layout.size(@shape)

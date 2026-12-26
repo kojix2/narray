@@ -45,6 +45,11 @@ class NArray(T)
       {% end %}
     end
 
+    def transposed_matrix_data : Slice(U)?
+      return if @contiguous || !@layout.transposed_matrix?
+      (@source.as(Slice(U)).to_unsafe + @layout.start).to_slice(size)
+    end
+
     def map_into(output : Pointer(V), &) : Nil forall V
       if contiguous = @contiguous
         input = contiguous.elements.as(Slice(U)).to_unsafe

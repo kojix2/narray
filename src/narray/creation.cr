@@ -155,7 +155,7 @@ class NArray(T)
   end
 
   def cast_to(type : U.class) : NArray(U) forall U
-    map_numeric { |value| NArray(U).convert(value) }
+    map_numeric(transpose_result: {{U == Float32 || U == Float64}}) { |value| NArray(U).convert(value) }
   end
 
   def to_i
@@ -362,6 +362,9 @@ class NArray(T)
       if projection = @buffer.projection
         # For tiny views, setting up the strided traversal costs more than indexing.
         if projection.size >= 32
+          if transposed = map_transposed(projection) { |value| yield value }
+            return transposed
+          end
           storage = NArray(U).build_storage(projection.size) do |output|
             projection.map_into(output) { |value| yield value }
           end
@@ -374,10 +377,23 @@ class NArray(T)
     map { |value| yield value }
   end
 
+  private def map_transposed(projection, & : T -> U) : NArray(U)? forall U
+    if data = projection.transposed_matrix_data
+      input = data.to_unsafe
+      return NArray(U).build([@shape[1], @shape[0]], data.size) { |i| yield input[i] }.transpose
+    end
+    nil
+  end
+
   # Internal primitive operations keep the source buffer stable across the loop.
-  protected def map_numeric(*, primitive_operand = true, & : T -> U) : NArray(U) forall U
+  protected def map_numeric(*, primitive_operand = true, transpose_result = false, & : T -> U) : NArray(U) forall U
     {% if T <= Number::Primitive && U <= Number::Primitive && !T.union? && !U.union? %}
       if primitive_operand
+        if transpose_result && size >= 32 && (projection = @buffer.projection)
+          if transposed = map_transposed(projection) { |value| yield value }
+            return transposed
+          end
+        end
         source = elements
         count = source.size
         input = source.to_unsafe
