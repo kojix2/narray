@@ -290,6 +290,19 @@ describe NArray do
     mask.count_true.should eq(expected.count(true))
   end
 
+  it "packs Int32 equality across complete words and a partial word" do
+    values = [Int32::MIN, Int32::MAX, -1, 0, 1]
+    first = Array.new(33 * 37) { |i| values[i % values.size] }
+    second = first.map_with_index { |value, i| i % 7 == 0 ? value &+ 1 : value }
+    left = NArray(Int32).new([33, 37], first).transpose
+    right = NArray(Int32).new([33, 37], second).transpose
+    expected = left.data.zip(right.data).map { |a, b| a == b }
+    mask = left.eq(right)
+    mask.shape.should eq([37, 33])
+    mask.data.should eq(expected)
+    mask.count_true.should eq(expected.count(true))
+  end
+
   describe ".concatenate" do
     it "concatenates 1D arrays along axis 0" do
       a = NArray.new([3], [1, 2, 3])
