@@ -70,6 +70,15 @@ describe "Built-in unary operations on projected arrays" do
     right[0, 0].should eq(12)
   end
 
+  it "copies rectangular transposes with partial tiles and strided submatrices" do
+    matrix = NArray(Int32).new([29, 35]).seq(-30)
+    transposed = matrix.transpose.copy
+    transposed.shape.should eq([35, 29])
+    expected = Array.new(29 * 35) { |i| i % 29 * 35 + i // 29 - 30 }
+    transposed.data.should eq(expected)
+    matrix[true, 3..21].copy.data.should eq(matrix.data.each_slice(35).flat_map { |row| row[3..21] }.to_a)
+  end
+
   it "handles scalar and empty layouts" do
     scalar = NArray(Float64).new([] of Int32, [-1.0])
     scalar.abs.shape.should eq([] of Int32)

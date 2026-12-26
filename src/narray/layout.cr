@@ -35,8 +35,24 @@ class NArray(T)
 
       def copy(input : Pointer(U), output : Pointer(U)) : Nil forall U
         input += @start
-        if @strides.last? == 1
+        if @shape.size == 2 && @strides[1] == 1
+          rows, columns = @shape
+          if @strides[0] == columns
+            output.copy_from(input, size)
+          else
+            rows.times do |row|
+              (output + row * columns).copy_from(input + row * @strides[0], columns)
+            end
+          end
+        elsif @strides.last? == 1
           copy_runs(input, output)
+        elsif @shape.size == 2 && @strides[0] == 1
+          rows, columns = @shape
+          {% if U <= Number::Primitive && !U.union? && U != Int128 && U != UInt128 %}
+            transpose_plane(input, output, rows, columns, @strides[1])
+          {% else %}
+            copy_plane(input, output, rows, columns, @strides[1], columns)
+          {% end %}
         elsif inner = @strides.index(1)
           copy_planes(input, output, inner)
         else
@@ -112,6 +128,45 @@ class NArray(T)
             output_offset += coordinate * output_steps[axis]
           end
           copy_plane(input + input_offset, output + output_offset, width, height, input_stride, output_stride)
+        end
+      end
+
+      private def transpose_plane(input, output, width : Int32, height : Int32, input_stride : Int32) : Nil
+        # Tile in both directions and unpack the common 4x4 block. The loads
+        # and the stores each visit four adjacent elements at a time.
+        full_width = width & ~3
+        full_height = height & ~3
+        (0...full_width).step(16) do |first_column|
+          last_column = {full_width, first_column + 16}.min
+          (0...full_height).step(16) do |first_row|
+            last_row = {full_height, first_row + 16}.min
+            (first_column...last_column).step(4) do |column|
+              (first_row...last_row).step(4) do |row|
+                source = input + row.to_i64 * input_stride + column
+                target = output + column.to_i64 * height + row
+                {% for i in 0..3 %}
+                  {% for j in 0..3 %}
+                    v{{i}}_{{j}} = source[{{i}}.to_i64 * input_stride + {{j}}]
+                  {% end %}
+                {% end %}
+                {% for j in 0..3 %}
+                  {% for i in 0..3 %}
+                    target[{{j}}.to_i64 * height + {{i}}] = v{{i}}_{{j}}
+                  {% end %}
+                {% end %}
+              end
+            end
+          end
+          (first_column...last_column).each do |column|
+            (full_height...height).each do |row|
+              output[column.to_i64 * height + row] = input[row.to_i64 * input_stride + column]
+            end
+          end
+        end
+        (full_width...width).each do |column|
+          height.times do |row|
+            output[column.to_i64 * height + row] = input[row.to_i64 * input_stride + column]
+          end
         end
       end
 
