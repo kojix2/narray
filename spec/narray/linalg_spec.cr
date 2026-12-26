@@ -19,6 +19,15 @@ require "file_utils"
 require "process"
 
 describe NArray do
+  it "uses sequential contraction order for tiled floating matrix multiplication" do
+    left = NArray(Float32).ones(2, 16, 9)
+    row = [16_777_216_f32, 1_f32, -16_777_216_f32, 0_f32, 0_f32, 0_f32, 0_f32, 0_f32, 2_f32]
+    right = NArray(Float32).new([16, 9], row * 16).transpose
+    product = left.matmul(right)
+    product.shape.should eq([2, 16, 16])
+    product.data.should eq(Array.new(2 * 16 * 16, 2_f32))
+  end
+
   describe ".det" do
     it "computes the determinant of a 1x1 matrix" do
       a = NArray.new([1, 1], [5])
