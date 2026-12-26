@@ -214,6 +214,11 @@ class NArray(T)
   end
 
   def sort(*, axis : Int32? = nil) : NArray(T)
+    {% if (T <= Int::Primitive && !T.union? && T != Int128 && T != UInt128) || T == Float32 || T == Float64 %}
+      if axis.nil? || Layout.axis(axis, ndim) == ndim - 1
+        return sort_contiguous_runs(axis ? @shape.last : size)
+      end
+    {% end %}
     return NArray(T).from_storage(@shape.dup, data.sort! { |a, b| compare_values(a, b) }) unless axis
     each_axis_group(axis, T) { |group| group.to_a.sort { |a, b| compare_values(a, b) } }
   end
