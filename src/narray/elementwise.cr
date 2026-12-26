@@ -72,7 +72,7 @@ class NArray(T)
   end
 
   def abs
-    map(&.abs)
+    map_unary(&.abs)
   end
 
   def sign

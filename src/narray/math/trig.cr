@@ -10,7 +10,7 @@ class NArray(T)
     # b.data  # => [0.0, 1.0, 0.0, -1.0] (approximately)
     # ```
     def self.sin(arr : NArray(T)) forall T
-      arr.map { |value| ScalarMath.sin(value) }
+      arr.map_unary { |value| ScalarMath.sin(value) }
     end
 
     # Computes the sine of each element in the array in-place.

@@ -356,6 +356,24 @@ class NArray(T)
     NArray(U).build(@shape.dup, count) { |index| yield source.unsafe_fetch(index) }
   end
 
+  # Built-in unary functions can visit physical offsets out of order.
+  protected def map_unary(& : T -> U) : NArray(U) forall U
+    {% if T <= Number::Primitive && U <= Number::Primitive && !T.union? && !U.union? %}
+      if projection = @buffer.projection
+        # For tiny views, setting up the strided traversal costs more than indexing.
+        if projection.size >= 32
+          storage = NArray(U).build_storage(projection.size) do |output|
+            projection.map_into(output) { |value| yield value }
+          end
+          return NArray(U).from_storage(@shape.dup, storage)
+        end
+      else
+        return map_numeric { |value| yield value }
+      end
+    {% end %}
+    map { |value| yield value }
+  end
+
   # Internal primitive operations keep the source buffer stable across the loop.
   protected def map_numeric(*, primitive_operand = true, & : T -> U) : NArray(U) forall U
     {% if T <= Number::Primitive && U <= Number::Primitive && !T.union? && !U.union? %}

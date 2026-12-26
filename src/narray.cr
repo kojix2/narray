@@ -45,6 +45,16 @@ class NArray(T)
       {% end %}
     end
 
+    def map_into(output : Pointer(V), &) : Nil forall V
+      if contiguous = @contiguous
+        input = contiguous.elements.as(Slice(U)).to_unsafe
+        size.times { |i| output[i] = yield input[i] }
+      else
+        input = @source.as(Slice(U)).to_unsafe
+        @layout.map_values(input, output) { |value| yield value }
+      end
+    end
+
     def materialize : Slice(U) | PackedBits
       {% if U == Bool %}
         source = @source.as(PackedBits)
@@ -75,6 +85,10 @@ class NArray(T)
     def data : Slice(U) | PackedBits
       source = @data
       source.is_a?(Projection(U)) ? source.contiguous : source
+    end
+
+    def projection : Projection(U)?
+      @data.as?(Projection(U))
     end
 
     def copy_data : Slice(U) | PackedBits

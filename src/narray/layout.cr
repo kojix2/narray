@@ -31,6 +31,20 @@ class NArray(T)
         end
       end
 
+      # Visit the source by stride and write results in logical row-major order.
+      def map_values(input : Pointer(U), output : Pointer(V), &) : Nil forall U, V
+        input += @start
+        if @strides.last? == 1
+          width = @shape.last
+          Layout.each_offset(@shape[...-1], @strides[...-1]) do |row, offset|
+            source, target = input + offset, output + row * width
+            width.times { |i| target[i] = yield source[i] }
+          end
+        else
+          Layout.each_offset(@shape, @strides) { |index, offset| output[index] = yield input[offset] }
+        end
+      end
+
       private def copy_runs(input, output) : Nil
         width = 1
         rank = @shape.size

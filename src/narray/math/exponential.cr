@@ -10,7 +10,7 @@ class NArray(T)
     # b.data  # => [1.0, 2.7183, 7.3891, 20.0855] (approximately)
     # ```
     def self.exp(arr : NArray(T)) forall T
-      arr.map { |value| ScalarMath.exp(value) }
+      arr.map_unary { |value| ScalarMath.exp(value) }
     end
 
     # Computes the exponential of each element in the array in-place.
