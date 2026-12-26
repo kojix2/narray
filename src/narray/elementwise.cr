@@ -73,6 +73,11 @@ class NArray(T)
 
   def abs
     {% if T <= Int::Signed && !T.union? %}
+      {% if T == Int32 && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        if stream_int32_unary?
+          return map_bulk_unary { |output, input, count| stream_int32_abs(output, input, count) }
+        end
+      {% end %}
       signs = T.zero
       result = map_unary do |value|
         absolute = value < 0 ? T.zero &- value : value
@@ -85,6 +90,48 @@ class NArray(T)
       map_unary(&.abs)
     {% end %}
   end
+
+  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    @[TargetFeature("+avx2")]
+    private def stream_int32_abs(output : Int32*, input : Int32*, count : Int32) : Nil
+      start = 0
+      if (output.address & 31) == 0
+        start = count & ~31
+        bytes = start.to_i64 * sizeof(Int32)
+        negative = 0_i32
+        asm("xorq %rax, %rax
+             vpxor %ymm4, %ymm4, %ymm4
+             vpxor %ymm5, %ymm5, %ymm5
+             vpxor %ymm6, %ymm6, %ymm6
+             vpxor %ymm7, %ymm7, %ymm7
+             1:
+             vpabsd ($1,%rax), %ymm0
+             vpabsd 32($1,%rax), %ymm1
+             vpabsd 64($1,%rax), %ymm2
+             vpabsd 96($1,%rax), %ymm3
+             vpor %ymm0, %ymm4, %ymm4
+             vpor %ymm1, %ymm5, %ymm5
+             vpor %ymm2, %ymm6, %ymm6
+             vpor %ymm3, %ymm7, %ymm7
+             vmovntdq %ymm0, ($2,%rax)
+             vmovntdq %ymm1, 32($2,%rax)
+             vmovntdq %ymm2, 64($2,%rax)
+             vmovntdq %ymm3, 96($2,%rax)
+             addq $$128, %rax
+             cmpq $3, %rax
+             jb 1b
+             sfence
+             vpor %ymm5, %ymm4, %ymm4
+             vpor %ymm7, %ymm6, %ymm6
+             vpor %ymm6, %ymm4, %ymm4
+             vmovmskps %ymm4, $0"
+                : "=r"(negative) : "r"(input), "r"(output), "r"(bytes)
+                : "rax", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "cc", "memory" : "volatile")
+        raise OverflowError.new if negative != 0
+      end
+      (start...count).each { |i| output[i] = input[i].abs }
+    end
+  {% end %}
 
   def sign
     {% if T == Complex %}

@@ -36,6 +36,24 @@ describe "Built-in unary operations on projected arrays" do
     result.data.should eq(NArray::Math.sin(contiguous).data)
   end
 
+  it "preserves Int32 wrapping and absolute value overflow in large unary operations" do
+    width = 513
+    values = Array.new(width * width) { |i| i % 7 == 0 ? Int32::MAX : -(i % 31) }
+    original = NArray(Int32).new([width, width], values)
+    input = original.transpose
+    logical = input.data
+    (original + 9).data.should eq(values.map { |value| value &+ 9 })
+    input = original.transpose
+    (input + 9).data.should eq(logical.map { |value| value &+ 9 })
+    original.transpose.abs.data.should eq(logical.map(&.abs))
+
+    original[0, 0] = Int32::MIN
+    expect_raises(OverflowError) { original.abs }
+    original[0, 0] = 0
+    original[width - 1, width - 1] = Int32::MIN
+    expect_raises(OverflowError) { original.transpose.abs }
+  end
+
   it "keeps logical order for transposed float casts and scalar arithmetic" do
     input = NArray(Int32).new([7, 11]).seq(-38).transpose
     cast = input.to_f

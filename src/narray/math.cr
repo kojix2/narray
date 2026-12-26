@@ -26,6 +26,13 @@ class NArray(T)
     end
 
     def {{ op.id }}(scalar : Number | Complex)
+      {% if op == "+" %}
+        \{% if T == Int32 && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+          if scalar.is_a?(Int32) && stream_int32_unary?
+            return map_bulk_unary { |output, input, count| stream_int32_add(output, input, count, scalar) }
+          end
+        \{% end %}
+      {% end %}
       map_numeric(primitive_operand: scalar.is_a?(Number::Primitive), transpose_result: {{ op != "/" }}) do |a|
         {{ element_op }}(a, scalar)
       end
@@ -40,6 +47,42 @@ class NArray(T)
     def {{ "#{operation.id}!".id }}(scalar : Number | Complex) : self
       value = in_place_operand(scalar)
       update_each { |a| {{ element_op }}(a, value) }
+    end
+  {% end %}
+
+  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    private def stream_int32_unary? : Bool
+      return false unless size >= 262_144 && CpuFeatures::AVX2
+      projection = @buffer.projection
+      !projection || (ndim == 2 && !projection.transposed_matrix_data(@shape[0], @shape[1]).nil?)
+    end
+
+    @[TargetFeature("+avx2")]
+    private def stream_int32_add(output : Int32*, input : Int32*, count : Int32, scalar : Int32) : Nil
+      start = 0
+      if (output.address & 31) == 0
+        start = count & ~31
+        bytes = start.to_i64 * sizeof(Int32)
+        asm("xorq %rax, %rax
+             vmovd $3, %xmm4
+             vpbroadcastd %xmm4, %ymm4
+             1:
+             vpaddd ($0,%rax), %ymm4, %ymm0
+             vpaddd 32($0,%rax), %ymm4, %ymm1
+             vpaddd 64($0,%rax), %ymm4, %ymm2
+             vpaddd 96($0,%rax), %ymm4, %ymm3
+             vmovntdq %ymm0, ($1,%rax)
+             vmovntdq %ymm1, 32($1,%rax)
+             vmovntdq %ymm2, 64($1,%rax)
+             vmovntdq %ymm3, 96($1,%rax)
+             addq $$128, %rax
+             cmpq $2, %rax
+             jb 1b
+             sfence"
+                :: "r"(input), "r"(output), "r"(bytes), "r"(scalar)
+                : "rax", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "cc", "memory" : "volatile")
+      end
+      (start...count).each { |i| output[i] = input[i] &+ scalar }
     end
   {% end %}
 
@@ -393,7 +436,7 @@ class NArray(T)
     end
 
     {% if T == V && U == V && (V == Float32 || V == Float64) &&
-           flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+            flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
       {% width = V == Float32 ? 8 : 4 %}
       wide_tiles = (rows & 3) == 0 && cols % {{width * 2}} == 0
       if rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{width}} == 0)) && CpuFeatures::AVX2
