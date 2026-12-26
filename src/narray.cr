@@ -458,7 +458,12 @@ class NArray(T)
   end
 
   def [](indices : NArray(Int32)) : NArray(T)
-    NArray(T).from_storage(indices.dimensions.dup, indices.elements.map { |index| elements[index] })
+    positions = indices.elements
+    shape = indices.dimensions.dup
+    return NArray(T).from_storage(shape, [] of T) if positions.empty?
+
+    source = elements
+    NArray(T).build(shape, positions.size) { |i| source[positions.unsafe_fetch(i)] }
   end
 
   def [] : NArray(T)

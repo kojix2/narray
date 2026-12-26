@@ -35,6 +35,12 @@ describe "Numo-style NArray operations" do
     a[0, true].shape.should eq([3])
     a[NArray(Int32)[[0, 1], [3, 5]]].data.should eq([1, 2, 4, 6])
     a.at(NArray(Int32)[0, 1], NArray(Int32)[2, 0]).data.should eq([3, 4])
+    indices = NArray(Int32)[[0, -1], [-2, 2]].transpose
+    source = a.transpose
+    source[indices].shape.should eq([2, 2])
+    source[indices].data.should eq([1, 3, 6, 2])
+    source[NArray(Int32).zeros(0)].empty?.should be_true
+    expect_raises(IndexError) { source[NArray(Int32)[6]] }
     a.slice(0, true).shape.should eq([1, 3])
     a[true, [2, 0]].data.should eq([3, 1, 6, 4])
     a[..2].data.should eq([1, 2, 3])
