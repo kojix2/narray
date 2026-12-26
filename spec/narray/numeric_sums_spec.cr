@@ -1,0 +1,27 @@
+require "../spec_helper"
+
+describe "Primitive matrix sums" do
+  it "preserves floating-point accumulation order across both axes" do
+    matrix = NArray(Float32)[[16_777_216_f32, 1, -16_777_216_f32], [1_f32, 2, 3]]
+    matrix.sum(axis: -1).data.should eq([0_f32, 6_f32])
+    by_column = matrix.transpose.sum(axis: -2, keepdims: true)
+    by_column.shape.should eq([1, 2])
+    by_column.data.should eq([0_f32, 6_f32])
+    matrix.sum.should eq(6_f32)
+  end
+
+  it "preserves accumulator types, numeric wrapping, and empty-axis results" do
+    matrix = NArray(Int32)[[Int32::MAX, -3], [2, 5]]
+    matrix.sum(axis: 0).data.should eq([2_147_483_649_i64, 2_i64])
+    NArray(Int64)[[Int64::MAX], [1_i64]].sum(axis: 0).data.should eq([Int64::MIN])
+    NArray(UInt32).zeros(0, 3).sum(axis: 0).data.should eq([0_u64, 0_u64, 0_u64])
+    NArray(Float64).zeros(2, 0).sum(axis: 1).data.should eq([0.0, 0.0])
+  end
+
+  it "honors nan filtering and compound axes" do
+    matrix = NArray(Float64)[[Float64::NAN, 2.0], [3.0, 4.0]]
+    matrix.sum(axis: 0).data[0].nan?.should be_true
+    matrix.sum(axis: 0, nan: true).data.should eq([3.0, 6.0])
+    matrix.sum(axis: {0, 1}, nan: true).extract.should eq(9.0)
+  end
+end
