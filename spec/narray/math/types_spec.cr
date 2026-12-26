@@ -1,6 +1,25 @@
 require "../../spec_helper"
 
 describe NArray::Math do
+  it "preserves square-root results for large projected arrays and their tails" do
+    {% for precision in [32, 64] %}
+      samples = [Float{{precision}}::NAN, Float{{precision}}::INFINITY, -Float{{precision}}::INFINITY,
+                 -1_f{{precision}}, -0_f{{precision}}, 0_f{{precision}}, 2_f{{precision}}, 15_f{{precision}}]
+      source = NArray(Float{{precision}}).new([17, 19], Array.new(17 * 19) { |i| samples[i % samples.size] })
+      input = source.transpose
+      expected = input.data.map { |value| ::Math.sqrt(value) }
+      result = NArray::Math.sqrt(source.transpose)
+      result.shape.should eq([19, 17])
+      result.data.zip(expected).each do |found, scalar|
+        if scalar.nan?
+          found.nan?.should be_true
+        else
+          found.unsafe_as(UInt{{precision}}).should eq(scalar.unsafe_as(UInt{{precision}}))
+        end
+      end
+    {% end %}
+  end
+
   it "keeps bulk sin and exp accurate for edge values and transposed tails" do
     {% for type, bits in {Float32 => UInt32, Float64 => UInt64} %}
       edge = [

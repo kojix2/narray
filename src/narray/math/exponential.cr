@@ -93,8 +93,19 @@ class NArray(T)
     # b.data  # => [1.0, 2.0, 3.0, 4.0]
     # ```
     def self.sqrt(arr : NArray(T)) forall T
+      {% if (T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) &&
+              compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        return sqrt_avx2(arr) if arr.size >= 256 && CpuFeatures::AVX2
+      {% end %}
       arr.map_numeric(transpose_result: true) { |value| ScalarMath.sqrt(value) }
     end
+
+    {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+      @[TargetFeature("+avx2")]
+      private def self.sqrt_avx2(arr : NArray(U)) forall U
+        arr.map_numeric(transpose_result: true) { |value| ScalarMath.sqrt(value) }
+      end
+    {% end %}
 
     # Computes the square root of each element in the array in-place.
     #
