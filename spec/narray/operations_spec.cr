@@ -1,6 +1,16 @@
 require "../spec_helper"
 
 describe NArray do
+  it "copies large strided rows with an unaligned source offset" do
+    width = 512
+    source = NArray(Int32).new([width, width + 5], Array.new(width * (width + 5)) { |i| i })
+    copied = source[true, 3...(3 + width)].copy
+    copied.shape.should eq([width, width])
+    copied.data.should eq(Array.new(width * width) { |i| i + 3 + (i // width) * 5 })
+    source[0, 3] = -1
+    copied[0, 0].should eq(3)
+  end
+
   it "reads and writes slice and transpose snapshots independently of their source" do
     source = NArray(Int32)[[0, 1, 2], [3, 4, 5]]
     sliced = source.slice(true, 1..2)

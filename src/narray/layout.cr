@@ -40,6 +40,15 @@ class NArray(T)
           if @strides[0] == columns
             output.copy_from(input, size)
           else
+            {% if ((U <= Number::Primitive && !U.union?) || U == Complex) &&
+                   flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+              row_bytes = columns.to_i64 * sizeof(U)
+              if row_bytes * rows >= 1024 * 1024 && (row_bytes & 127) == 0 &&
+                 (output.address & 31) == 0 && CpuFeatures::AVX2
+                stream_rows(input.as(UInt8*), output.as(UInt8*), rows, row_bytes, @strides[0].to_i64 * sizeof(U))
+                return
+              end
+            {% end %}
             rows.times do |row|
               (output + row * columns).copy_from(input + row * @strides[0], columns)
             end
@@ -59,6 +68,34 @@ class NArray(T)
           Layout.each_offset(@shape, @strides) { |index, offset| output[index] = input[offset] }
         end
       end
+
+      {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        # Large strided copies write a new contiguous destination. Streaming
+        # complete blocks avoids fetching the destination cache lines first.
+        @[TargetFeature("+avx2")]
+        @[NoInline]
+        private def stream_rows(input : UInt8*, output : UInt8*, rows : Int32, width : Int64, stride : Int64) : Nil
+          rows.times do
+            asm("xorq %rax, %rax
+                 1:
+                 vmovdqu ($0,%rax), %ymm0
+                 vmovdqu 32($0,%rax), %ymm1
+                 vmovdqu 64($0,%rax), %ymm2
+                 vmovdqu 96($0,%rax), %ymm3
+                 vmovntdq %ymm0, ($1,%rax)
+                 vmovntdq %ymm1, 32($1,%rax)
+                 vmovntdq %ymm2, 64($1,%rax)
+                 vmovntdq %ymm3, 96($1,%rax)
+                 addq $$128, %rax
+                 cmpq $2, %rax
+                 jb 1b"
+                : : "r"(input), "r"(output), "r"(width) : "rax", "ymm0", "ymm1", "ymm2", "ymm3", "cc", "memory" : "volatile")
+            input += stride
+            output += width
+          end
+          asm("sfence" : : : "memory" : "volatile")
+        end
+      {% end %}
 
       def copy(input : PackedBits) : PackedBits
         unless @strides.last? == 1
