@@ -14,6 +14,19 @@ describe "Primitive radix sorting" do
     NArray(UInt64).new([73], unsigned).sort.data.should eq(unsigned.sort)
   end
 
+  it "counts narrow integer rows at the type limits and falls back for an outlier" do
+    near_low = Array.new(64) { |i| Int64::MIN + (i % 7).to_i64 }
+    near_high = Array.new(64) { |i| Int64::MAX - (i % 11).to_i64 }
+    wide = Array.new(64, 0_i64)
+    wide[63] = Int64::MIN
+    signed = NArray(Int64).new([3, 64], near_low + near_high + wide)
+    signed.sort(axis: 1).data.should eq(near_low.sort + near_high.sort + wide.sort)
+
+    near_unsigned_high = Array.new(64) { |i| UInt64::MAX - (i % 13).to_u64 }
+    unsigned = NArray(UInt64).new([64], near_unsigned_high)
+    unsigned.sort.data.should eq(near_unsigned_high.sort)
+  end
+
   it "maintains the order of equal floating zeros and NaN payloads" do
     nan1 = 0x7ff8_0000_0000_0001_u64.unsafe_as(Float64)
     nan2 = 0xfff8_0000_0000_0002_u64.unsafe_as(Float64)

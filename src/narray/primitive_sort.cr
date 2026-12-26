@@ -19,7 +19,10 @@ class NArray(T)
       {% else %}
         if width >= 64
           scratch = Slice(T).new(width, T.zero)
-          (output.size // width).times { |row| radix_sort_run(output[row * width, width], scratch) }
+          (output.size // width).times do |row|
+            values = output[row * width, width]
+            radix_sort_run(values, scratch) unless try_counting_sort(values)
+          end
         else
           (output.size // width).times { |row| output[row * width, width].sort! }
         end
@@ -121,6 +124,35 @@ class NArray(T)
     {% else %}
       value.to_u64
     {% end %}
+  end
+
+  # Count values in a small range centered near the first item. Abort
+  # before writing any results if a later value falls outside the range.
+  private def try_counting_sort(data : Slice(T)) : Bool
+    input = data.to_unsafe
+    first = radix_key(input[0])
+    base = first >= 32 ? {first - 32, UInt64::MAX - 63}.min : 0_u64
+    counts = StaticArray(Int32, 64).new(0)
+    buckets = counts.to_unsafe
+    size = data.size
+    size.times do |i|
+      offset = radix_key(input[i]) &- base
+      return false if offset >= 64
+      buckets[offset.to_i] += 1
+    end
+
+    minimum = {% if T <= Int::Signed %}
+                (base ^ (1_u64 << 63)).unsafe_as(Int64)
+              {% else %}
+                base.unsafe_as(Int64)
+              {% end %}
+    cursor = input
+    counts.each_with_index do |count, offset|
+      next if count == 0
+      cursor.to_slice(count).fill(T.new!(minimum &+ offset.to_i64))
+      cursor += count
+    end
+    true
   end
 
   private def radix_sort_run(data : Slice(T), scratch : Slice(T)) : Nil
