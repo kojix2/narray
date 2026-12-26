@@ -18,6 +18,15 @@ describe "Primitive matrix sums" do
     NArray(Float64).zeros(2, 0).sum(axis: 1).data.should eq([0.0, 0.0])
   end
 
+  it "accumulates directly along both physical directions and the flat axis" do
+    matrix = NArray(Float32)[[16_777_216_f32, 1, -16_777_216_f32], [0_f32, 2, -2]]
+    matrix.cumsum(axis: 1).data.should eq([16_777_216_f32, 16_777_216_f32, 0_f32, 0_f32, 2_f32, 0_f32])
+    matrix.transpose.cumsum(axis: 0).data.should eq([16_777_216_f32, 0_f32, 16_777_216_f32, 2_f32, 0_f32, 0_f32])
+    NArray(Int8)[127_i8, 1_i8, -2_i8].cumsum.data.should eq([127_i8, -128_i8, 126_i8])
+    NArray(Float32).zeros(0, 2).cumsum(axis: -1).shape.should eq([0, 2])
+    expect_raises(ArgumentError) { NArray(Float32).zeros(0, 2).cumsum(axis: 2) }
+  end
+
   it "honors nan filtering and compound axes" do
     matrix = NArray(Float64)[[Float64::NAN, 2.0], [3.0, 4.0]]
     matrix.sum(axis: 0).data[0].nan?.should be_true

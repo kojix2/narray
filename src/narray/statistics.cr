@@ -467,6 +467,9 @@ class NArray(T)
   end
 
   private def cumulative(axis : Int32?, initial : T, nan : Bool, &) : NArray(T)
+    {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
+      return cumulative_primitive(axis, initial) { |acc, value| yield acc, value } unless nan
+    {% end %}
     if axis.nil?
       result = cumulative_values(elements, initial, nan) { |acc, value| yield acc, value }
       return NArray(T).from_storage(@shape.dup, result)
@@ -474,6 +477,47 @@ class NArray(T)
     each_axis_group(axis, T) do |group|
       cumulative_values(group, initial, nan) { |acc, value| yield acc, value }
     end
+  end
+
+  private def cumulative_primitive(axis : Int32?, initial : T, &) : NArray(T)
+    count = size
+    if axis
+      axis = Layout.axis(axis, ndim)
+      length = @shape[axis]
+      stride = @shape[(axis + 1)..].product
+    else
+      length = count
+      stride = 1
+    end
+
+    source = elements.to_unsafe
+    output = NArray(T).build_storage(count) do |target|
+      if stride == 1
+        (count // length).times do |row|
+          input = source + row * length
+          result = target + row * length
+          total = initial
+          length.times do |i|
+            total = yield total, input[i]
+            result[i] = total
+          end
+        end
+      else
+        block_size = length * stride
+        (count // block_size).times do |block|
+          input = source + block * block_size
+          result = target + block * block_size
+          stride.times { |i| result[i] = yield initial, input[i] }
+          (length - 1).times do |step|
+            from = input + (step + 1) * stride
+            previous = result + step * stride
+            current = previous + stride
+            stride.times { |i| current[i] = yield previous[i], from[i] }
+          end
+        end
+      end
+    end
+    NArray(T).from_storage(@shape.dup, output)
   end
 
   private def cumulative_values(values, initial : T, nan : Bool, &)
