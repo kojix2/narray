@@ -340,6 +340,7 @@ class NArray(T)
 
   # Matrix multiplication with vector contraction and broadcasting of batch axes.
   # A vector-vector product returns a zero-dimensional array.
+  # A CBLAS library can change the order of floating-point operations.
   def self.dot(a : NArray(T), b : NArray(U)) forall T, U
     {% if T <= Int::Primitive && U <= Int::Primitive %}
       dot_with_type(a, b, promoted_integer_type({{ T.union_types + U.union_types }}))
@@ -363,12 +364,16 @@ class NArray(T)
       raise ArgumentError.new("Inner dimensions must match: #{a.dimensions} and #{b.dimensions}")
     end
 
-    {% if T == V && U == V && (V == Float32 || V == Float64) %}
+    {% if T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
       if a_vector && b_vector && a.size == length && b.size == length
-        left = a.elements.to_unsafe
-        right = b.elements.to_unsafe
+        left = a.elements
+        right = b.elements
+        if length > 0 && (total = BLAS.dot(left, right))
+          return NArray(V).build([] of Int32, 1) { total }
+        end
         total = V.zero
-        length.times { |i| total += left[i] * right[i] }
+        x, y = left.to_unsafe, right.to_unsafe
+        length.times { |i| total += x[i] * y[i] }
         return NArray(V).build([] of Int32, 1) { total }
       end
     {% end %}
@@ -382,6 +387,34 @@ class NArray(T)
     output_shape << cols unless b_vector
     count = Layout.size(output_shape)
     return NArray(V).from_storage(output_shape, ::Array(V).new(count, V.zero)) if count == 0 || length == 0
+
+    {% if T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
+      if kernel = BLAS.gemm(V)
+        unless a.size == Layout.size(a.dimensions) && b.size == Layout.size(b.dimensions)
+          raise ArgumentError.new("Matrix data does not match its shape")
+        end
+        left_data, left_stride, left_transpose = a.blas_matrix_data(rows, length)
+        right_data, right_stride, right_transpose = b.blas_matrix_data(length, cols)
+        data = NArray(V).build_storage(count) do |output|
+          if batch.empty?
+            BLAS.multiply(kernel, rows, cols, length, left_data, left_stride, left_transpose,
+              right_data, right_stride, right_transpose, output)
+          else
+            left_batches = Layout.broadcast_strides(a_batch, batch)
+            right_batches = Layout.broadcast_strides(b_batch, batch)
+            Layout.each_broadcast_run(batch, left_batches, right_batches) do |start, first, second, planes, step_a, step_b|
+              planes.times do |i|
+                left_plane = left_data + (first + i * step_a) * rows * length
+                right_plane = right_data + (second + i * step_b) * length * cols
+                BLAS.multiply(kernel, rows, cols, length, left_plane, left_stride, left_transpose,
+                  right_plane, right_stride, right_transpose, output + (start + i) * rows * cols)
+              end
+            end
+          end
+        end
+        return NArray(V).from_storage(output_shape, data)
+      end
+    {% end %}
 
     left = a_vector ? a.reshape([1, length]) : a
     right = b_vector ? b.reshape([length, 1]) : b
@@ -443,6 +476,19 @@ class NArray(T)
       end
     end
     NArray(V).from_storage(output_shape, data)
+  end
+
+  protected def blas_matrix_data(rows : Int32, columns : Int32) : Tuple(T*, Int32, Int32)
+    if ndim == 2 && (projection = @buffer.projection)
+      if transposed = projection.transposed_matrix_data(rows, columns)
+        return {transposed.to_unsafe, rows, BLAS::TRANS}
+      end
+      if strided = projection.matrix_rows(rows, columns)
+        pointer, stride = strided
+        return {pointer, stride, BLAS::NO_TRANS} if stride >= columns
+      end
+    end
+    {elements.to_unsafe, columns, BLAS::NO_TRANS}
   end
 
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}

@@ -462,13 +462,20 @@ describe NArray do
   end
 
   describe ".dot" do
-    it "contracts floating-point vectors in order and preserves the scalar type" do
-      input = NArray(Float32)[[16_777_216_f32, 1], [1_f32, 2], [-16_777_216_f32, 3]]
+    it "contracts strided floating-point vectors and preserves the scalar type" do
+      input = NArray(Float32)[[8, 1], [1, 2], [-4, 3]]
       result = input[true, 0].dot(NArray(Float32).ones(3))
       result.should be_a(NArray(Float32))
       result.shape.should eq([] of Int32)
-      result.extract.should eq(0_f32)
+      result.extract.should eq(5_f32)
       NArray(Float64).zeros(0).dot(NArray(Float64).zeros(0)).extract.should eq(0.0)
+    end
+
+    it "contracts floating-point vectors in order in the Crystal fallback" do
+      next if NArray.blas_library
+
+      input = NArray(Float32)[16_777_216_f32, 1_f32, -16_777_216_f32]
+      input.dot(NArray(Float32).ones(3)).extract.should eq(0_f32)
     end
 
     it "computes the dot product of two matrices" do
@@ -498,6 +505,37 @@ describe NArray do
 
       c.shape.should eq([2, 2])
       c.data.should eq([58, 64, 139, 154])
+    end
+
+    it "multiplies row-strided and transposed floating-point matrices" do
+      a = NArray(Float64)[[99, 1, 2, 3], [99, 4, 5, 6]][true, 1..3]
+      b = NArray(Float64)[[7, 9, 11], [8, 10, 12]].transpose
+      result = a.matmul(b)
+
+      result.shape.should eq([2, 2])
+      result.data.should eq([58.0, 64.0, 139.0, 154.0])
+      b.transpose.matmul(a.transpose).data.should eq([58.0, 139.0, 64.0, 154.0])
+    end
+
+    it "broadcasts different batch axes in floating-point multiplication" do
+      a = NArray(Float32).new([2, 1, 1, 2], [1_f32, 2_f32, 3_f32, 4_f32])
+      b = NArray(Float32).new([3, 2, 2], [1_f32, 0_f32, 0_f32, 1_f32,
+                                          0_f32, 1_f32, 1_f32, 0_f32,
+                                          2_f32, 0_f32, 0_f32, 3_f32])
+      result = a.matmul(b)
+
+      result.shape.should eq([2, 3, 1, 2])
+      result.data.should eq([1_f32, 2_f32, 2_f32, 1_f32, 2_f32, 6_f32,
+                             3_f32, 4_f32, 4_f32, 3_f32, 6_f32, 12_f32])
+    end
+
+    it "multiplies complex numbers without conjugating a transposed operand" do
+      i = Complex.new(0, 1)
+      a = NArray.new([1, 2], [i, Complex.new(2)])
+      result = a.matmul(a.transpose)
+
+      result.shape.should eq([1, 1])
+      result.data.should eq([Complex.new(3)])
     end
   end
 end

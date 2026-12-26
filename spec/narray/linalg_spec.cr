@@ -19,7 +19,9 @@ require "file_utils"
 require "process"
 
 describe NArray do
-  it "uses sequential contraction order for tiled floating matrix multiplication" do
+  it "uses sequential contraction order for tiled floating matrix multiplication in the Crystal fallback" do
+    next if NArray.blas_library
+
     left = NArray(Float32).ones(2, 16, 9)
     row = [16_777_216_f32, 1_f32, -16_777_216_f32, 0_f32, 0_f32, 0_f32, 0_f32, 0_f32, 2_f32]
     right = NArray(Float32).new([16, 9], row * 16).transpose
@@ -28,7 +30,9 @@ describe NArray do
     product.data.should eq(Array.new(2 * 16 * 16, 2_f32))
   end
 
-  it "uses the same accumulation order for wide and narrow output tiles" do
+  it "uses the same accumulation order for wide and narrow output tiles in the Crystal fallback" do
+    next if NArray.blas_library
+
     left = NArray(Float32).ones(16, 9)
     row = [16_777_216_f32, 1_f32, -16_777_216_f32, 0_f32, 0_f32, 0_f32, 0_f32, 0_f32, 2_f32]
     [24, 32].each do |columns|

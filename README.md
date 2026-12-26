@@ -35,6 +35,17 @@ Use `==` and `!=` for whole-array comparisons, and `eq` and `ne` for element-wis
 
 For more examples, see the [sample programs](examples/).
 
+## Optional BLAS acceleration
+
+On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for `Float32`, `Float64`, and `Complex` inner products and matrix multiplication through `dot` and `matmul`. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.
+
+`NArray.blas_library` reports the loaded library, or `nil` if none is available. Set `NARRAY_BLAS` before starting the program to override discovery.
+
+- `NARRAY_BLAS=/path/to/libopenblas.so` selects a shared library with the LP64 CBLAS interface (32-bit BLAS integers).
+- `NARRAY_BLAS=0` uses the Crystal kernels.
+
+Use the provider's thread settings, such as `OPENBLAS_NUM_THREADS`, to control its parallelism.
+
 ## Tests
 
 Run `crystal spec`. The linear algebra comparisons require NumPy in the environment used by `python`.
