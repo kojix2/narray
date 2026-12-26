@@ -85,7 +85,11 @@ class NArray(T)
   def transpose : NArray(T)
     if ndim == 2 && !empty?
       rows, cols = @shape
-      return project([cols, rows], [1, cols])
+      shape = [cols, rows]
+      if (projection = @buffer.projection) && (storage = projection.untransposed_matrix_data(rows, cols))
+        return NArray(T).from_storage(shape, Buffer(T).new(storage, true))
+      end
+      return project(shape, [1, cols])
     end
     transpose((0...ndim).to_a.reverse!)
   end
@@ -104,6 +108,8 @@ class NArray(T)
 
     result_shape = axes.map { |axis| @shape[axis] }
     return NArray(T).from_storage(result_shape, [] of T) if empty?
+
+    return transpose if ndim == 2 && axes[0] == 1
 
     strides = Layout.strides(@shape)
     project(result_shape, axes.map { |axis| strides[axis] })

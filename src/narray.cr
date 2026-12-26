@@ -50,6 +50,20 @@ class NArray(T)
       (@source.as(Slice(U)).to_unsafe + @layout.start).to_slice(size)
     end
 
+    # A second transpose can use the original storage even after this view
+    # has cached its own logical ordering.
+    def untransposed_matrix_data(rows : Int32, columns : Int32) : Slice(U) | PackedBits | Nil
+      return unless @layout.transpose_of?(rows, columns)
+
+      {% if U == Bool %}
+        source = @source.as(PackedBits)
+        source if @layout.start == 0 && size == source.size
+      {% else %}
+        input = @source.as(Slice(U)).to_unsafe + @layout.start
+        input.to_slice(size)
+      {% end %}
+    end
+
     def matrix_rows : Tuple(Pointer(U), Int32)?
       return if @contiguous
       if stride = @layout.matrix_row_stride

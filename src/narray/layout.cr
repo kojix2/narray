@@ -8,6 +8,10 @@ class NArray(T)
         @shape.size == 2 && @strides[0] == 1 && @strides[1] == @shape[0]
       end
 
+      def transpose_of?(rows : Int32, columns : Int32) : Bool
+        transposed_matrix? && @shape[0] == rows && @shape[1] == columns
+      end
+
       def initialize(@shape : ::Array(Int32), @strides : ::Array(Int32), @start : Int32)
         @size = Layout.size(@shape)
       end

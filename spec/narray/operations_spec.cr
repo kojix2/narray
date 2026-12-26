@@ -235,6 +235,27 @@ describe NArray do
     end
   end
 
+  it "takes independent snapshots after undoing the transpose of a projected matrix" do
+    original = NArray(Int32).new([3, 5]).seq
+    transposed = original.transpose
+    transposed.data[1].should eq(5)
+    restored = transposed.transpose([1, 0])
+    reshaped = transposed.reshape([3, 5])
+    reshaped.transpose.data.should eq(reshaped.copy.transpose.data)
+    restored.data.should eq(original.data)
+    original[0, 0] = -1
+    restored[0, 0].should eq(0)
+    restored[1, 2] = -2
+    original[1, 2].should eq(7)
+    transposed[2, 1].should eq(7)
+
+    packed = NArray(Bool)[[false, true, false], [true, true, true]]
+    restored_bits = packed.transpose.transpose
+    restored_bits.data.should eq(packed.data)
+    restored_bits[0, 0] = true
+    packed[0, 0].should be_false
+  end
+
   describe ".concatenate" do
     it "concatenates 1D arrays along axis 0" do
       a = NArray.new([3], [1, 2, 3])
