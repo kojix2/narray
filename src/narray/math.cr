@@ -4,6 +4,17 @@ require "./math/hyperbolic"
 require "./math/exponential"
 
 class NArray(T)
+  private struct Inplace(U)
+    def initialize(@target : NArray(U))
+    end
+  end
+
+  # Applies the next arithmetic operator to this array and returns the array.
+  # Supports addition, subtraction, multiplication, and division.
+  def inplace : Inplace(T)
+    Inplace(T).new(self)
+  end
+
   # Element-wise arithmetic. Array operands use trailing-dimension broadcasting.
   # Fixed-width integer addition, subtraction, and multiplication wrap in the result type.
   {% for op, operation in {"+": "add", "-": "subtract", "*": "multiply", "/": "divide"} %}
@@ -30,13 +41,19 @@ class NArray(T)
       end
     end
 
-    def {{ "#{operation.id}!".id }}(other : NArray(T)) : self
+    struct Inplace(U)
+      def {{ op.id }}(other : NArray(U) | Number | Complex) : NArray(U)
+        @target.{{ "inplace_#{operation.id}".id }}(other)
+      end
+    end
+
+    protected def {{ "inplace_#{operation.id}".id }}(other : NArray(T)) : self
       zip_update(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
     end
 
     # Updates the receiver using its element type. Integer arrays require a
     # scalar that can be represented by that type without losing its fraction.
-    def {{ "#{operation.id}!".id }}(scalar : Number | Complex) : self
+    protected def {{ "inplace_#{operation.id}".id }}(scalar : Number | Complex) : self
       value = in_place_operand(scalar)
       update_each { |a| {{ element_op }}(a, value) }
     end

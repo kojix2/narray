@@ -55,8 +55,8 @@ describe NArray::Arena do
     NArray::Arena.open do
       snapshot.data.should eq([1.0, 3.0, 2.0, 4.0])
       bool_snapshot.data.should eq([true, true, false, true])
-      input.add!(1.0)
-      expanded.add!(NArray(Float64).ones(2, 2))
+      input.inplace + 1.0
+      expanded.inplace + NArray(Float64).ones(2, 2)
       empty.transpose!
       mask[0] = false
     end
@@ -98,7 +98,7 @@ describe NArray::Arena do
       parent = NArray(Float64).ones(8)
       snapshot = parent.reshape(2, 4)
       child = NArray::Arena.open(chunk_size: 32) do
-        parent.add!(2.0)
+        parent.inplace + 2.0
         NArray(Float64).ones(8)
       end
 

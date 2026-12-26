@@ -33,6 +33,15 @@ Use `NArray(T)` to choose the element type, or `NArray.new(shape, data)` to infe
 
 Use `==` and `!=` for whole-array comparisons, and `eq` and `ne` for element-wise masks. A zero-dimensional NArray can also compare with a scalar.
 
+Use `inplace` to update the receiver with one of `+`, `-`, `*`, or `/`.
+
+```crystal
+a.inplace + offset # updates a and returns it
+a.inplace * 2      # updates a again
+```
+
+The right operand can be a scalar or an array of the same element type. Later operators in the expression use ordinary array arithmetic.
+
 For more examples, see the [sample programs](examples/).
 
 ## Scoped arenas (Experimental)

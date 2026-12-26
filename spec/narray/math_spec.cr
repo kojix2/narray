@@ -41,11 +41,11 @@ describe NArray do
 
     it "rejects fractional scalars for in-place integer arithmetic before mutating" do
       a = NArray(Int32)[1, 2]
-      expect_raises(ArgumentError, /integer/) { a.add!(0.5) }
-      expect_raises(ArgumentError, /integer/) { a.multiply!(0.5) }
+      expect_raises(ArgumentError, /integer/) { a.inplace + 0.5 }
+      expect_raises(ArgumentError, /integer/) { a.inplace * 0.5 }
       a.data.should eq([1, 2])
 
-      a.add!(2.0).should be(a)
+      (a.inplace + 2.0).should be(a)
       a.data.should eq([3, 4])
     end
   end
@@ -70,19 +70,19 @@ describe NArray do
 
     it "wraps signed and unsigned in-place operations" do
       signed = NArray(Int8)[Int8::MAX]
-      signed.add!(NArray(Int8)[1]).should be(signed)
+      (signed.inplace + NArray(Int8)[1]).should be(signed)
       signed.data.should eq([Int8::MIN])
-      signed.subtract!(1).data.should eq([Int8::MAX])
-      signed.multiply!(2).data.should eq([-2_i8])
+      (signed.inplace - 1).data.should eq([Int8::MAX])
+      (signed.inplace * 2).data.should eq([-2_i8])
 
       unsigned = NArray(UInt8)[0]
-      unsigned.subtract!(NArray(UInt8)[1]).should be(unsigned)
+      (unsigned.inplace - NArray(UInt8)[1]).should be(unsigned)
       unsigned.data.should eq([UInt8::MAX])
-      unsigned.add!(1).data.should eq([0_u8])
+      (unsigned.inplace + 1).data.should eq([0_u8])
       unsigned[0] = 128_u8
-      unsigned.multiply!(NArray(UInt8)[2]).data.should eq([0_u8])
+      (unsigned.inplace * NArray(UInt8)[2]).data.should eq([0_u8])
 
-      expect_raises(OverflowError) { unsigned.add!(256) }
+      expect_raises(OverflowError) { unsigned.inplace + 256 }
       unsigned.data.should eq([0_u8])
     end
   end
@@ -215,11 +215,19 @@ describe NArray do
     end
   end
 
-  describe "Array#add!" do
+  describe "inplace +" do
+    it "updates the receiver only for the first operator" do
+      a = NArray(Int32)[1, 2]
+      result = a.inplace + NArray(Int32)[3, 4] + 5
+
+      a.data.should eq([4, 6])
+      result.data.should eq([9, 11])
+    end
+
     it "adds two arrays element-wise in-place" do
       a = NArray.new([2, 2], [1, 2, 3, 4])
       b = NArray.new([2, 2], [5, 6, 7, 8])
-      result = a.add!(b)
+      result = a.inplace + b
 
       # Check that the result is the same object
       result.should be(a)
@@ -231,7 +239,7 @@ describe NArray do
 
     it "adds a scalar to an array in-place" do
       a = NArray.new([2, 2], [1, 2, 3, 4])
-      result = a.add!(5)
+      result = a.inplace + 5
 
       # Check that the result is the same object
       result.should be(a)
@@ -246,7 +254,7 @@ describe NArray do
       b = NArray.new([3, 2], [5, 6, 7, 8, 9, 10])
 
       expect_raises(ArgumentError, /Cannot add arrays with incompatible shapes/) do
-        a.add!(b)
+        a.inplace + b
       end
     end
   end
@@ -270,11 +278,11 @@ describe NArray do
     end
   end
 
-  describe "Array#subtract!" do
+  describe "inplace -" do
     it "subtracts two arrays element-wise in-place" do
       a = NArray.new([2, 2], [5, 6, 7, 8])
       b = NArray.new([2, 2], [1, 2, 3, 4])
-      result = a.subtract!(b)
+      result = a.inplace - b
 
       # Check that the result is the same object
       result.should be(a)
@@ -286,7 +294,7 @@ describe NArray do
 
     it "subtracts a scalar from an array in-place" do
       a = NArray.new([2, 2], [5, 6, 7, 8])
-      result = a.subtract!(3)
+      result = a.inplace - 3
 
       # Check that the result is the same object
       result.should be(a)
@@ -301,7 +309,7 @@ describe NArray do
       b = NArray.new([3, 2], [1, 2, 3, 4, 5, 6])
 
       expect_raises(ArgumentError, /Cannot subtract arrays with incompatible shapes/) do
-        a.subtract!(b)
+        a.inplace - b
       end
     end
   end
@@ -325,11 +333,11 @@ describe NArray do
     end
   end
 
-  describe "Array#multiply!" do
+  describe "inplace *" do
     it "multiplies two arrays element-wise in-place" do
       a = NArray.new([2, 2], [1, 2, 3, 4])
       b = NArray.new([2, 2], [5, 6, 7, 8])
-      result = a.multiply!(b)
+      result = a.inplace * b
 
       # Check that the result is the same object
       result.should be(a)
@@ -341,7 +349,7 @@ describe NArray do
 
     it "multiplies an array by a scalar in-place" do
       a = NArray.new([2, 2], [1, 2, 3, 4])
-      result = a.multiply!(2)
+      result = a.inplace * 2
 
       # Check that the result is the same object
       result.should be(a)
@@ -356,7 +364,7 @@ describe NArray do
       b = NArray.new([3, 2], [5, 6, 7, 8, 9, 10])
 
       expect_raises(ArgumentError, /Cannot multiply arrays with incompatible shapes/) do
-        a.multiply!(b)
+        a.inplace * b
       end
     end
   end
@@ -380,11 +388,11 @@ describe NArray do
     end
   end
 
-  describe "Array#divide!" do
+  describe "inplace /" do
     it "divides two arrays element-wise in-place" do
       a = NArray.new([2, 2], [10, 12, 14, 16])
       b = NArray.new([2, 2], [2, 3, 2, 4])
-      result = a.divide!(b)
+      result = a.inplace / b
 
       # Check that the result is the same object
       result.should be(a)
@@ -396,7 +404,7 @@ describe NArray do
 
     it "divides an array by a scalar in-place" do
       a = NArray.new([2, 2], [2, 4, 6, 8])
-      result = a.divide!(2)
+      result = a.inplace / 2
 
       # Check that the result is the same object
       result.should be(a)
@@ -411,7 +419,7 @@ describe NArray do
       b = NArray.new([3, 2], [2, 3, 2, 4, 5, 6])
 
       expect_raises(ArgumentError, /Cannot divide arrays with incompatible shapes/) do
-        a.divide!(b)
+        a.inplace / b
       end
     end
   end

@@ -53,7 +53,7 @@ describe NArray do
       source.to_a.should eq([1, 9, 8, 4])
       reshaped.to_a.should eq([1, 2, 3, 4])
 
-      reshaped_view.add!(10)
+      reshaped_view.inplace + 10
       reshaped.to_a.should eq([11, 12, 13, 14])
       snapshot.to_a.should eq([1, 2, 3, 4])
       source.to_a.should eq([1, 9, 8, 4])

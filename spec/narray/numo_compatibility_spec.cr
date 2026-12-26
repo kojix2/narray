@@ -230,7 +230,7 @@ describe "Numo-style NArray operations" do
 
   it "preserves integer data when an in-place calculation raises" do
     a = NArray(Int32)[4, 8]
-    expect_raises(DivisionByZeroError) { a.divide!(NArray(Int32)[2, 0]) }
+    expect_raises(DivisionByZeroError) { a.inplace / NArray(Int32)[2, 0] }
     a.data.should eq([4, 8])
   end
 

@@ -134,12 +134,12 @@ describe "integer reductions" do
     receiver = NArray(Int32)[Int32::MAX, 6, 8]
     view = receiver.view
     saved = receiver.reshape(3)
-    receiver.add!(NArray(Int32)[1, 2, 3])
+    receiver.inplace + NArray(Int32)[1, 2, 3]
     view.data.should eq([Int32::MIN, 8, 11])
     saved.data.should eq([Int32::MAX, 6, 8])
-    receiver.add!(receiver.view)
+    receiver.inplace + receiver.view
     view.data.should eq([0, 16, 22])
-    expect_raises(DivisionByZeroError) { receiver.divide!(NArray(Int32)[1, 2, 0]) }
+    expect_raises(DivisionByZeroError) { receiver.inplace / NArray(Int32)[1, 2, 0] }
     view.data.should eq([0, 16, 22])
   end
 end

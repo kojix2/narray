@@ -159,11 +159,11 @@ describe NArray do
     end
   end
 
-  describe "Array#add!" do
+  describe "inplace +" do
     it "adds arrays with broadcasting in-place" do
       a = NArray.new([2, 1], [1, 2])
       b = NArray.new([1, 3], [3, 4, 5])
-      result = a.add!(b)
+      result = a.inplace + b
 
       # Check that the result is the same object
       result.should be(a)
@@ -176,7 +176,7 @@ describe NArray do
     it "adds arrays with broadcasting in-place when result shape is the same" do
       a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       b = NArray.new([1, 3], [10, 20, 30])
-      result = a.add!(b)
+      result = a.inplace + b
 
       # Check that the result is the same object
       result.should be(a)
@@ -193,11 +193,11 @@ describe NArray do
     end
   end
 
-  describe "Array#subtract!" do
+  describe "inplace -" do
     it "subtracts arrays with broadcasting in-place" do
       a = NArray.new([2, 1], [5, 10])
       b = NArray.new([1, 3], [1, 2, 3])
-      result = a.subtract!(b)
+      result = a.inplace - b
 
       # Check that the result is the same object
       result.should be(a)
@@ -208,11 +208,11 @@ describe NArray do
     end
   end
 
-  describe "Array#multiply!" do
+  describe "inplace *" do
     it "multiplies arrays with broadcasting in-place" do
       a = NArray.new([2, 1], [2, 3])
       b = NArray.new([1, 3], [1, 2, 3])
-      result = a.multiply!(b)
+      result = a.inplace * b
 
       # Check that the result is the same object
       result.should be(a)
@@ -225,7 +225,7 @@ describe NArray do
     it "multiplies arrays with broadcasting in-place when result shape is the same" do
       a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       b = NArray.new([1, 3], [10, 20, 30])
-      result = a.multiply!(b)
+      result = a.inplace * b
 
       # Check that the result is the same object
       result.should be(a)
@@ -238,12 +238,12 @@ describe NArray do
     end
   end
 
-  describe "Array#divide!" do
+  describe "inplace /" do
     it "divides arrays with broadcasting in-place" do
       # Use Float64 arrays to ensure floating point division
       a = NArray.new([2, 1], [6.0, 9.0])
       b = NArray.new([1, 3], [1.0, 2.0, 3.0])
-      result = a.divide!(b)
+      result = a.inplace / b
 
       # Check that the result is the same object
       result.should be(a)
@@ -264,7 +264,7 @@ describe NArray do
       # Use Float64 arrays to ensure floating point division
       a = NArray.new([2, 3], [10.0, 20.0, 30.0, 40.0, 50.0, 60.0])
       b = NArray.new([1, 3], [2.0, 4.0, 5.0])
-      result = a.divide!(b)
+      result = a.inplace / b
 
       # Check that the result is the same object
       result.should be(a)
