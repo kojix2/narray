@@ -1,0 +1,136 @@
+require "../spec_helper"
+
+describe NArray::Arena do
+  it "allocates arithmetic, matrix products and packed masks in the scope" do
+    input = NArray(Float64)[[1, 2], [3, 4]]
+    sum, product, mask, saved = NArray::Arena.open do
+      sum = input + input
+      product = sum.matmul(input)
+      mask = product.gt(20)
+      product.data.should eq([14.0, 20.0, 30.0, 44.0])
+      mask.data.should eq([false, false, true, true])
+      {sum, product, mask, product.copy}
+    end
+
+    saved.data.should eq([14.0, 20.0, 30.0, 44.0])
+    expect_raises(NArray::Arena::ClosedError) { sum[0] }
+    expect_raises(NArray::Arena::ClosedError) { product.data }
+    expect_raises(NArray::Arena::ClosedError) { mask.count(true) }
+  end
+
+  it "keeps arena ownership through views, cached projections and reverse transposes" do
+    escaped_shared, escaped_snapshot, escaped_restored, escaped_mask = NArray::Arena.open(chunk_size: 32) do
+      input = NArray(Float64)[[1, 2, 3], [4, 5, 6]]
+      shared = input.view
+      snapshot = input.reshape(6)
+      transposed = input.transpose
+      transposed.data.should eq([1.0, 4.0, 2.0, 5.0, 3.0, 6.0])
+      restored = transposed.transpose
+      input[0] = 10.0
+      shared[0].should eq(10.0)
+      snapshot[0].should eq(1.0)
+      restored[0].should eq(1.0)
+      bool_view = NArray(Bool)[[true, false], [true, true]].transpose
+      bool_view.data.should eq([true, true, false, true])
+      {shared, snapshot, restored, bool_view}
+    end
+
+    expect_raises(NArray::Arena::ClosedError) { escaped_shared[0] = 1.0 }
+    expect_raises(NArray::Arena::ClosedError) { escaped_snapshot.copy }
+    expect_raises(NArray::Arena::ClosedError) { escaped_restored[0] }
+    expect_raises(NArray::Arena::ClosedError) { escaped_mask.data }
+  end
+
+  it "preserves the lifetime of preexisting arrays during writes and materialization" do
+    input = NArray(Float64)[[1, 2], [3, 4]]
+    snapshot = input.transpose
+    expanded = NArray(Float64)[[2, 3]]
+    empty = NArray(Float64).zeros(0, 2)
+    mask = NArray(Bool)[[true, false], [true, true]]
+    bool_snapshot = mask.transpose
+
+    NArray::Arena.open do
+      snapshot.data.should eq([1.0, 3.0, 2.0, 4.0])
+      bool_snapshot.data.should eq([true, true, false, true])
+      input.add!(1.0)
+      expanded.add!(NArray(Float64).ones(2, 2))
+      empty.transpose!
+      mask[0] = false
+    end
+
+    input.data.should eq([2.0, 3.0, 4.0, 5.0])
+    snapshot.data.should eq([1.0, 3.0, 2.0, 4.0])
+    expanded.shape.should eq([2, 2])
+    expanded.data.should eq([3.0, 4.0, 3.0, 4.0])
+    empty.shape.should eq([2, 0])
+    empty.data.should be_empty
+    mask.data.should eq([false, false, true, true])
+    bool_snapshot.data.should eq([true, true, false, true])
+  end
+
+  it "restores the parent scope and closes the inner arena after an exception" do
+    inner : NArray(Int128)? = nil
+    escaped_parent = NArray::Arena.open do
+      parent = NArray(Int128).ones(2)
+      expect_raises(ArgumentError, "test exception") do
+        NArray::Arena.open(chunk_size: 16) do
+          inner = NArray(Int128).ones(4)
+          parent[0].should eq(1_i128)
+          raise ArgumentError.new("test exception")
+        end
+      end
+
+      expect_raises(NArray::Arena::ClosedError) { inner.not_nil![0] }
+      after = parent + parent
+      after.data.should eq([2_i128, 2_i128])
+      after
+    end
+
+    expect_raises(NArray::Arena::ClosedError) { escaped_parent[0] }
+    NArray(Int128).ones(1)[0].should eq(1_i128)
+  end
+
+  it "preserves writes to a parent array while reusing chunks from child scopes" do
+    NArray::Arena.open(chunk_size: 32) do
+      parent = NArray(Float64).ones(8)
+      snapshot = parent.reshape(2, 4)
+      child = NArray::Arena.open(chunk_size: 32) do
+        parent.add!(2.0)
+        NArray(Float64).ones(8)
+      end
+
+      NArray::Arena.open(chunk_size: 32) do
+        NArray(Float64).full([8], 99.0)
+        expect_raises(NArray::Arena::ClosedError) { child[0] }
+      end
+      parent.data.should eq(Array.new(8, 3.0))
+      snapshot.data.should eq(Array.new(8, 1.0))
+    end
+  end
+
+  it "keeps scopes local to their calling fibers" do
+    escaped_independent = NArray::Arena.open do
+      scoped = NArray(Float64).ones(2)
+      response = Channel(Tuple(NArray(Float64), Bool)).new
+      spawn do
+        restricted = begin
+          scoped[0]
+          false
+        rescue ArgumentError
+          true
+        end
+        response.send({NArray(Float64).ones(2), restricted})
+      end
+      independent, restricted = response.receive
+      restricted.should be_true
+      independent
+    end
+
+    escaped_independent.data.should eq([1.0, 1.0])
+  end
+
+  it "retains GC storage for element types with references" do
+    array = NArray::Arena.open { NArray(String).new([2], ["array", "elements"]) }
+    array.data.should eq(["array", "elements"])
+  end
+end

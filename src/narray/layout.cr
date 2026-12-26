@@ -60,17 +60,17 @@ class NArray(T)
         end
       end
 
-      def copy(input : PackedBits) : PackedBits
+      def copy(input : PackedBits, arena : Arena?) : PackedBits
         unless @strides.last? == 1
           if transposed_matrix?
-            return input.transpose_matrix(@start, @shape[1], @shape[0])
+            return input.transpose_matrix(@start, @shape[1], @shape[0], arena)
           end
-          return PackedBits.build_stream(size) do |writer|
+          return PackedBits.build_stream(size, arena: arena) do |writer|
             each_offset { |_, offset| writer.push(input.unsafe_fetch(offset)) }
           end
         end
 
-        output = PackedBits.new(size)
+        output = PackedBits.new(size, arena: arena)
         rank, width = contiguous_run
         Layout.each_offset(@shape.first(rank), @strides.first(rank)) do |run, offset|
           output.copy_run_from(input, @start + offset, run * width, width)

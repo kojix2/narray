@@ -178,8 +178,8 @@ class NArray(T)
 
   private def zip_view_rows(a : Pointer(T), a_stride : Int32, b : Pointer(U),
                             b_stride : Int32, b_column_stride : Int32, rows : Int32, columns : Int32,
-                            & : T, U -> V) : Slice(V) forall U, V
-    NArray(V).build_storage(rows * columns) do |output|
+                            & : T, U -> V) : Buffer(V) forall U, V
+    NArray(V).build_buffer(rows * columns) do |output|
       rows.times do |row|
         left = a + row * a_stride
         right = b + row * b_stride
@@ -221,7 +221,7 @@ class NArray(T)
                  end
                end
              {% else %}
-               NArray(V).build_storage(count) do |buffer|
+               NArray(V).build_buffer(count) do |buffer|
                  Layout.each_broadcast_run(result_shape, left_strides, right_strides) do |start, a, b, length, left_step, right_step|
                    output_row = buffer + start
                    left_row = Layout.row(left, a)
@@ -286,8 +286,14 @@ class NArray(T)
         mutable_elements.move_from(result.elements)
       {% end %}
     else
+      arena = @buffer.arena
+      storage = result.buffer
+      @buffer = if storage.arena.same?(arena)
+                  storage
+                else
+                  Buffer(T).new(storage.copy_data(arena), arena: arena)
+                end
       @shape = result.dimensions
-      @buffer = result.buffer
     end
     self
   end
@@ -388,7 +394,7 @@ class NArray(T)
     output_shape << rows unless a_vector
     output_shape << cols unless b_vector
     count = Layout.size(output_shape)
-    return NArray(V).from_storage(output_shape, ::Array(V).new(count, V.zero)) if count == 0 || length == 0
+    return NArray(V).zeros(output_shape) if count == 0 || length == 0
 
     {% if T == V && U == V && (V == Float32 || V == Float64) &&
             flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
@@ -414,7 +420,7 @@ class NArray(T)
         end
         left_data, left_stride, left_transpose = a.blas_matrix_data(rows, length)
         right_data, right_stride, right_transpose = b.blas_matrix_data(length, cols)
-        data = NArray(V).build_storage(count) do |output|
+        data = NArray(V).build_buffer(count) do |output|
           if batch.empty?
             BLAS.multiply(kernel, rows, cols, length, left_data, left_stride, left_transpose,
               right_data, right_stride, right_transpose, output)
@@ -456,7 +462,7 @@ class NArray(T)
       if tiled
         a_data = left.elements.to_unsafe
         b_data = right.elements.to_unsafe
-        output = NArray(V).build_storage(count) do |target|
+        output = NArray(V).build_buffer(count) do |target|
           matrix_cells = rows * cols
           (count // matrix_cells).times do |matrix|
             a_plane = a_data + matrix.to_i64 * rows * length
@@ -475,28 +481,30 @@ class NArray(T)
 
     # Accumulate across contiguous rows of the right operand and the output.
     # Each output element visits the contraction dimension in increasing order.
-    data = ::Array(V).new(count, V.zero)
-    a_data, b_data, output = {% if V <= Int::Primitive || V <= Float || V == Complex %}
-                               {left.elements.to_unsafe, right.elements.to_unsafe, data.to_unsafe}
-                             {% else %}
-                               {left.elements, right.elements, data}
-                             {% end %}
-    (count // (rows * cols)).times do |matrix|
-      rows.times do |row|
-        a_offset = (matrix * rows + row) * length
-        out_start = (matrix * rows + row) * cols
-        out_row = Layout.row(output, out_start)
-        length.times do |k|
-          value = a_data[a_offset + k]
-          b_row = Layout.row(b_data, (matrix * length + k) * cols)
-          {% if V <= Int::Primitive %}
-            factor = V.new!(value)
-            cols.times do |col|
-              out_row[col] = out_row[col] &+ (factor &* V.new!(b_row[col]))
-            end
-          {% else %}
-            cols.times { |col| out_row[col] += value * b_row[col] }
-          {% end %}
+    data = NArray(V).build_buffer(count) do |target|
+      contents = target.to_slice(count).fill(V.zero)
+      a_data, b_data, output = {% if V <= Int::Primitive || V <= Float || V == Complex %}
+                                 {left.elements.to_unsafe, right.elements.to_unsafe, target}
+                               {% else %}
+                                 {left.elements, right.elements, contents}
+                               {% end %}
+      (count // (rows * cols)).times do |matrix|
+        rows.times do |row|
+          a_offset = (matrix * rows + row) * length
+          out_start = (matrix * rows + row) * cols
+          out_row = Layout.row(output, out_start)
+          length.times do |k|
+            value = a_data[a_offset + k]
+            b_row = Layout.row(b_data, (matrix * length + k) * cols)
+            {% if V <= Int::Primitive %}
+              factor = V.new!(value)
+              cols.times do |col|
+                out_row[col] = out_row[col] &+ (factor &* V.new!(b_row[col]))
+              end
+            {% else %}
+              cols.times { |col| out_row[col] += value * b_row[col] }
+            {% end %}
+          end
         end
       end
     end

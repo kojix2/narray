@@ -81,70 +81,81 @@ class NArray(T)
       end
     end
 
-    def materialize : Slice(U) | PackedBits
+    def materialize(arena : Arena?) : Slice(U) | PackedBits
       {% if U == Bool %}
-        @layout.copy(@source.as(PackedBits))
+        @layout.copy(@source.as(PackedBits), arena)
       {% else %}
         source = @source.as(Slice(U)).to_unsafe
-        NArray(U).build_storage(size) { |output| @layout.copy(source, output) }
+        NArray(U).build_storage(size, arena) { |output| @layout.copy(source, output) }
       {% end %}
     end
 
-    def contiguous : Slice(U) | PackedBits
-      (@contiguous ||= ContiguousData(U).new(materialize)).elements
+    def contiguous(arena : Arena?) : Slice(U) | PackedBits
+      (@contiguous ||= ContiguousData(U).new(materialize(arena))).elements
     end
   end
 
   # Explicit views share this owner. A shape or layout snapshot has its own
   # owner so that writes can detach without affecting other snapshots.
   private class Buffer(U)
-    def initialize(@data : Slice(U) | PackedBits | Projection(U), @shared = false)
+    getter arena : Arena?
+
+    def initialize(@data : Slice(U) | PackedBits | Projection(U), @shared = false, *, @arena : Arena? = nil)
+      {% if U == Bool %}
+        @arena ||= @data.as?(PackedBits).try(&.arena)
+      {% end %}
     end
 
     def size : Int32
+      @arena.try &.check_access
       @data.size
     end
 
     def data : Slice(U) | PackedBits
+      @arena.try &.check_access
       source = @data
-      source.is_a?(Projection(U)) ? source.contiguous : source
+      source.is_a?(Projection(U)) ? source.contiguous(@arena) : source
     end
 
     def projection : Projection(U)?
+      @arena.try &.check_access
       @data.as?(Projection(U))
     end
 
-    def copy_data : Slice(U) | PackedBits
+    def copy_data(arena : Arena? = nil) : Slice(U) | PackedBits
+      @arena.try &.check_access
       source = @data
       if source.is_a?(Projection(U))
-        source.materialize
+        source.materialize(arena)
       elsif source.is_a?(Slice(U))
-        NArray(U).build_storage(source.size) { |output| source.copy_to(output, source.size) }
+        NArray(U).build_storage(source.size, arena) { |output| source.copy_to(output, source.size) }
       else
-        source.dup
+        source.dup(arena)
       end
     end
 
     def snapshot : self
+      @arena.try &.check_access
       @shared = true
-      self.class.new(@data, true)
+      self.class.new(@data, true, arena: @arena)
     end
 
     def project(layout : Layout::Strided) : self
       source = data
       @shared = true
-      self.class.new(Projection(U).new(source, layout), true)
+      self.class.new(Projection(U).new(source, layout), true, arena: @arena)
     end
 
     def writable_data
       if @shared
-        @data = copy_data
+        @data = copy_data(@arena)
         @shared = false
       end
       data
     end
 
     def unsafe_fetch(index : Int32) : U
+      @arena.try &.check_access
       source = @data
       return source.unsafe_fetch(index) if source.is_a?(Projection(U))
       {% if U == Bool %}
@@ -203,21 +214,24 @@ class NArray(T)
   #
   # Raises `ArgumentError` if the data size does not match the shape.
   def initialize(shape : ::Array(Int32), data : ::Array(T))
-    storage = {% if T == Bool %}
-                PackedBits.build(data.size) { |index| data.unsafe_fetch(index) }
-              {% else %}
-                copy = data.dup
-                copy.to_unsafe.to_slice(copy.size)
-              {% end %}
-    initialize(shape.dup, storage, Storage::Internal)
+    initialize(shape.dup, self.class.buffer_from_array(data), Storage::Internal)
   end
 
   # Takes an internal shape and element buffer. Views can share the element buffer.
   protected def self.from_storage(shape : ::Array(Int32), data : ::Array(T)) : NArray(T)
+    from_storage(shape, buffer_from_array(data, copy: false))
+  end
+
+  protected def self.buffer_from_array(data : ::Array(T), *, copy = true) : Buffer(T)
     {% if T == Bool %}
-      build(shape, data.size) { |index| data.unsafe_fetch(index) }
+      Buffer(T).new(PackedBits.build(data.size) { |index| data.unsafe_fetch(index) })
     {% else %}
-      from_storage(shape, data.to_unsafe.to_slice(data.size))
+      if arena = storage_arena
+        build_buffer(data.size, arena: arena) { |output| output.copy_from(data.to_unsafe, data.size) }
+      else
+        source = copy ? data.dup : data
+        Buffer(T).new(source.to_unsafe.to_slice(source.size))
+      end
     {% end %}
   end
 
@@ -245,18 +259,32 @@ class NArray(T)
     {% if T == Bool %}
       from_storage(shape, PackedBits.build(count) { |index| yield index })
     {% else %}
-      data = build_storage(count) do |output|
+      data = build_buffer(count) do |output|
         count.times { |index| output[index] = yield index }
       end
       from_storage(shape, data)
     {% end %}
   end
 
-  protected def self.build_storage(count : Int32, & : Pointer(T) ->) : Slice(T)
+  protected def self.storage_arena : Arena?
+    {% if (T <= Number::Primitive && !T.union?) || T == Complex || T == Bool %}
+      Arena.current
+    {% else %}
+      nil
+    {% end %}
+  end
+
+  protected def self.build_buffer(count : Int32, *, arena : Arena? = storage_arena, & : Pointer(T) ->) : Buffer(T)
+    return Buffer(T).new(Slice(T).empty) if count == 0
+
+    Buffer(T).new(build_storage(count, arena) { |output| yield output }, arena: arena)
+  end
+
+  protected def self.build_storage(count : Int32, arena : Arena? = nil, & : Pointer(T) ->) : Slice(T)
     return Slice(T).empty if count == 0
 
     buffer = {% if (T <= Number::Primitive && !T.union?) || T == Complex %}
-               GC.malloc_atomic(count.to_i64 * sizeof(T)).as(T*)
+               arena ? arena.allocate(count, T) : GC.malloc_atomic(count.to_i64 * sizeof(T)).as(T*)
              {% else %}
                Pointer(T).malloc(count)
              {% end %}

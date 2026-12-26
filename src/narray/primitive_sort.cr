@@ -1,6 +1,7 @@
 class NArray(T)
   private def sort_contiguous_runs(width : Int32) : NArray(T)
-    output = @buffer.copy_data.as(Slice(T))
+    arena = self.class.storage_arena
+    output = @buffer.copy_data(arena).as(Slice(T))
     if width > 0
       {% if T <= Float %}
         (output.size // width).times do |row|
@@ -22,7 +23,7 @@ class NArray(T)
         end
       {% end %}
     end
-    NArray(T).from_storage(@shape.dup, output)
+    NArray(T).from_storage(@shape.dup, Buffer(T).new(output, arena: arena))
   end
 
   private def negative_zero?(value : Float32) : Bool

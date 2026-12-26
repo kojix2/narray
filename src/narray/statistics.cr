@@ -56,7 +56,7 @@ class NArray(T)
       shape = keepdims ? [rows, 1] : [rows]
       {% if T == Float32 || T == Float64 %}
         if rows >= 4 && columns >= 64
-          storage = NArray(U).build_storage(rows) do |output|
+          storage = NArray(U).build_buffer(rows) do |output|
             sum_float_rows(source, output, rows, columns)
           end
           return NArray(U).from_storage(shape, storage)
@@ -67,7 +67,7 @@ class NArray(T)
       end
     else
       shape = keepdims ? [1, columns] : [columns]
-      storage = NArray(U).build_storage(columns) do |output|
+      storage = NArray(U).build_buffer(columns) do |output|
         # Update every accumulator across a contiguous input row. Each
         # column still accumulates values in its original row order.
         columns.times { |column| output[column] = U.zero }
@@ -634,7 +634,7 @@ class NArray(T)
     end
 
     source = elements.to_unsafe
-    output = NArray(T).build_storage(count) do |target|
+    output = NArray(T).build_buffer(count) do |target|
       if stride == 1
         (count // length).times do |row|
           input = source + row * length

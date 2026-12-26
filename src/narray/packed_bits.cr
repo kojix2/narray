@@ -6,14 +6,22 @@ class NArray(T)
     WORD_BITS = 32
 
     getter size : Int32
+    getter arena : Arena?
     protected getter words : Slice(UInt32)
 
-    def initialize(@size : Int32, value : Bool = false)
-      @words = Slice(UInt32).new(word_count, value ? UInt32::MAX : 0_u32)
+    def initialize(@size : Int32, value : Bool = false, *, @arena : Arena? = Arena.current)
+      word = value ? UInt32::MAX : 0_u32
+      count = word_count
+      @arena = nil if count == 0
+      @words = if arena = @arena
+                 arena.allocate(count, UInt32).to_slice(count).fill(word)
+               else
+                 Slice(UInt32).new(count, word)
+               end
       clear_padding if value
     end
 
-    def initialize(@size : Int32, @words : Slice(UInt32))
+    def initialize(@size : Int32, @words : Slice(UInt32), @arena : Arena? = nil)
     end
 
     def self.build(size : Int32, & : Int32 -> Bool) : self
@@ -38,8 +46,8 @@ class NArray(T)
     end
 
     # Streams row-major output when a broadcast run can end partway through a word.
-    def self.build_stream(size : Int32, &) : self
-      bits = new(size)
+    def self.build_stream(size : Int32, *, arena : Arena? = Arena.current, &) : self
+      bits = new(size, arena: arena)
       writer = Writer.new(bits.words)
       yield writer
       writer.finish
@@ -141,8 +149,8 @@ class NArray(T)
       value & ((1_u32 << count) - 1)
     end
 
-    def transpose_matrix(start : Int32, rows : Int32, columns : Int32) : self
-      result = self.class.new(rows * columns)
+    def transpose_matrix(start : Int32, rows : Int32, columns : Int32, arena : Arena?) : self
+      result = self.class.new(rows * columns, arena: arena)
       input = @words.to_unsafe
       output = result.words.to_unsafe
 
@@ -185,13 +193,13 @@ class NArray(T)
       self
     end
 
-    def dup : self
+    def dup(arena : Arena? = Arena.current) : self
       count = @words.size
       return self.class.new(0, Slice(UInt32).empty) if count == 0
 
-      output = GC.malloc_atomic(count * sizeof(UInt32)).as(UInt32*)
+      output = arena ? arena.allocate(count, UInt32) : GC.malloc_atomic(count.to_i64 * sizeof(UInt32)).as(UInt32*)
       output.copy_from(@words.to_unsafe, count)
-      self.class.new(size, output.to_slice(count))
+      self.class.new(size, output.to_slice(count), arena)
     end
 
     def ==(other : PackedBits) : Bool
@@ -230,11 +238,12 @@ class NArray(T)
       left = @words.to_unsafe
       right = other.words.to_unsafe
       # Every word is overwritten, and AND, OR, and XOR preserve zero padding.
-      output = GC.malloc_atomic(count * sizeof(UInt32)).as(UInt32*)
+      arena = Arena.current
+      output = arena ? arena.allocate(count, UInt32) : GC.malloc_atomic(count.to_i64 * sizeof(UInt32)).as(UInt32*)
       count.times do |index|
         output[index] = yield(left[index], right[index])
       end
-      self.class.new(size, output.to_slice(count))
+      self.class.new(size, output.to_slice(count), arena)
     end
 
     def invert : self

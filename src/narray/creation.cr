@@ -47,6 +47,10 @@ class NArray(T)
     {% if T == Bool %}
       from_storage(dimensions, PackedBits.new(count, value))
     {% else %}
+      if arena = storage_arena
+        buffer = build_buffer(count, arena: arena) { |output| output.to_slice(count).fill(value) }
+        return from_storage(dimensions, buffer)
+      end
       from_storage(dimensions, ::Array(T).new(count, value))
     {% end %}
   end
@@ -365,7 +369,7 @@ class NArray(T)
           if transposed = map_transposed(projection) { |value| yield value }
             return transposed
           end
-          storage = NArray(U).build_storage(projection.size) do |output|
+          storage = NArray(U).build_buffer(projection.size) do |output|
             projection.map_into(output) { |value| yield value }
           end
           return NArray(U).from_storage(@shape.dup, storage)

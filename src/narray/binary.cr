@@ -12,7 +12,7 @@ class NArray(T)
       {% if T <= Number::Primitive && !T.union? %}
         if IO::ByteFormat::SystemEndian == format
           # A byte slice can start at an address that is unaligned for T.
-          data = build_storage(count) do |buffer|
+          data = build_buffer(count) do |buffer|
             buffer.as(UInt8*).copy_from(bytes.to_unsafe, bytes.size) unless bytes.empty?
           end
           return from_storage(dimensions, data)

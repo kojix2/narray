@@ -35,6 +35,24 @@ Use `==` and `!=` for whole-array comparisons, and `eq` and `ne` for element-wis
 
 For more examples, see the [sample programs](examples/).
 
+## Scoped arenas (Experimental)
+
+Use `NArray::Arena.open` to group temporary arrays with the same lifetime. Inside the block, new fixed-width numeric, complex, and packed boolean array data uses native memory released at block exit, including on exceptions.
+
+```crystal
+total = NArray::Arena.open do
+  (a + offset).abs.sum
+end
+
+saved = NArray::Arena.open do
+  (a + offset).copy
+end
+```
+
+Use `copy` inside the block to keep an independent array afterward. Views retain the lifetime of their source, and accessing arena data after the block raises `NArray::Arena::ClosedError`. Arenas are local to the calling fiber and can be nested. Existing arrays retain their storage lifetime when updated inside an arena.
+
+The optional `chunk_size:` keyword sets the minimum chunk size in bytes. For a loop, put `Arena.open` around the loop and use a nested `Arena.open` for each group of temporary arrays. Each inner scope invalidates its arrays and makes its chunks available for reuse. The outer scope releases the native memory when it ends. Array metadata and elements containing Crystal references use GC-managed memory.
+
 ## Optional BLAS acceleration
 
 On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for `Float32`, `Float64`, and `Complex` inner products and matrix multiplication through `dot` and `matmul`. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.

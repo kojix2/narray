@@ -87,7 +87,7 @@ class NArray(T)
       rows, cols = @shape
       shape = [cols, rows]
       if (projection = @buffer.projection) && (storage = projection.untransposed_matrix_data(rows, cols))
-        return NArray(T).from_storage(shape, Buffer(T).new(storage, true))
+        return NArray(T).from_storage(shape, Buffer(T).new(storage, true, arena: @buffer.arena))
       end
       return project(shape, [1, cols])
     end
@@ -379,7 +379,7 @@ class NArray(T)
                end
                output
              {% else %}
-               NArray(T).build_storage(count) do |output|
+               NArray(T).build_buffer(count) do |output|
                  each_concatenation_run(runs, outer) do |source, offset, width|
                    output.copy_from(source.to_unsafe + offset, width)
                    output += width
