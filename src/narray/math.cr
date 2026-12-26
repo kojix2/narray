@@ -1,5 +1,4 @@
 require "./math/scalar"
-require "./math/vector"
 require "./math/trig"
 require "./math/hyperbolic"
 require "./math/exponential"
@@ -26,13 +25,6 @@ class NArray(T)
     end
 
     def {{ op.id }}(scalar : Number | Complex)
-      {% if op == "+" %}
-        \{% if (T == Int32 || T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-          if scalar.is_a?(T) && stream_unary?
-            return map_bulk_unary { |output, input, count| stream_scalar_add(output, input, count, scalar) }
-          end
-        \{% end %}
-      {% end %}
       map_numeric(primitive_operand: scalar.is_a?(Number::Primitive), transpose_result: {{ op != "/" }}) do |a|
         {{ element_op }}(a, scalar)
       end
@@ -48,47 +40,6 @@ class NArray(T)
       value = in_place_operand(scalar)
       update_each { |a| {{ element_op }}(a, value) }
     end
-  {% end %}
-
-  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-    private def stream_unary? : Bool
-      return false unless size.to_i64 * sizeof(T) >= 1024 * 1024 && CpuFeatures::AVX2
-      projection = @buffer.projection
-      !projection || (ndim == 2 && !projection.transposed_matrix_data(@shape[0], @shape[1]).nil?)
-    end
-
-    {% for kind, add in {Int32 => "vpaddd", Float32 => "vaddps", Float64 => "vaddpd"} %}
-      {% constraint = kind == Int32 ? "r" : "x" %}
-      {% broadcast = {Int32 => "vmovd $3, %xmm4\nvpbroadcastd %xmm4, %ymm4", Float32 => "vbroadcastss $3, %ymm4", Float64 => "vbroadcastsd $3, %ymm4"}[kind] %}
-      {% instructions = "xorq %rax, %rax
-             #{broadcast.id}
-             1:
-             #{add.id} ($0,%rax), %ymm4, %ymm0
-             #{add.id} 32($0,%rax), %ymm4, %ymm1
-             #{add.id} 64($0,%rax), %ymm4, %ymm2
-             #{add.id} 96($0,%rax), %ymm4, %ymm3
-             vmovntdq %ymm0, ($1,%rax)
-             vmovntdq %ymm1, 32($1,%rax)
-             vmovntdq %ymm2, 64($1,%rax)
-             vmovntdq %ymm3, 96($1,%rax)
-             addq $$128, %rax
-             cmpq $2, %rax
-             jb 1b
-             sfence" %}
-
-      @[TargetFeature("+avx2")]
-      private def stream_scalar_add(output : {{kind}}*, input : {{kind}}*, count : Int32, scalar : {{kind}}) : Nil
-        start = 0
-        if (output.address & 31) == 0
-          start = count & ~(128 // sizeof({{kind}}) - 1)
-          bytes = start.to_i64 * sizeof({{kind}})
-          asm({{instructions}}
-            : : "r"(input), "r"(output), "r"(bytes), {{constraint}}(scalar)
-            : "rax", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "cc", "memory" : "volatile")
-        end
-        (start...count).each { |i| output[i] = element_add(input[i], scalar) }
-      end
-    {% end %}
   {% end %}
 
   private def in_place_operand(scalar : Number) : T

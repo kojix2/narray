@@ -276,7 +276,7 @@ describe NArray do
   end
 
   describe ".zeros" do
-    it "preserves zero storage semantics across materializing and shared operations" do
+    it "preserves initial zeros across shared views and independent snapshots" do
       array = NArray(Float64).zeros(60, 19)
       view = array.view
       snapshot = array.reshape(array.size)

@@ -14,7 +14,7 @@ describe "Primitive radix sorting" do
     NArray(UInt64).new([73], unsigned).sort.data.should eq(unsigned.sort)
   end
 
-  it "counts narrow integer rows at the type limits and falls back for an outlier" do
+  it "sorts narrow integer rows at the type limits and a row with an outlier" do
     near_low = Array.new(64) { |i| Int64::MIN + (i % 7).to_i64 }
     near_high = Array.new(64) { |i| Int64::MAX - (i % 11).to_i64 }
     wide = Array.new(64, 0_i64)
@@ -49,7 +49,7 @@ describe "Primitive radix sorting" do
     sorted.data.map { |value| value.unsafe_as(UInt64) }.should eq(expected.map { |value| value.unsafe_as(UInt64) })
   end
 
-  it "reuses repeated floating keys while preserving ties and handling new rows" do
+  it "sorts repeated and distinct floating-point values and preserves special-value ties" do
     nan1 = 0x7fc0_0001_u32.unsafe_as(Float32)
     nan2 = 0xffc0_0002_u32.unsafe_as(Float32)
     keys = [-7_f32, 0_f32, 12_f32, Float32::INFINITY]

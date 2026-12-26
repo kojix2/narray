@@ -24,22 +24,7 @@ class NArray(T)
   end
 
   def self.zeros(shape : ::Array(Int32))
-    {% if (T <= Number::Primitive && !T.union?) || T == Bool %}
-      dimensions = shape.dup
-      count = Layout.size(dimensions)
-      bytes = {% if T == Bool %} (count.to_i64 + 7) // 8 {% else %} count.to_i64 * sizeof(T) {% end %}
-      zero = {% if T == Bool %} false {% else %} T.zero {% end %}
-      if bytes >= 4096
-        return from_storage(dimensions, Buffer(T).new(ConstantData(T).new(count, zero)))
-      end
-      {% if T == Bool %}
-        from_storage(dimensions, PackedBits.new(count, zero))
-      {% else %}
-        from_storage(dimensions, Slice(T).new(count, zero))
-      {% end %}
-    {% else %}
-      full(shape, T.zero)
-    {% end %}
+    full(shape, {% if T == Bool %} false {% else %} T.zero {% end %})
   end
 
   def self.ones(shape : ::Array(Int32))
@@ -390,23 +375,6 @@ class NArray(T)
       end
     {% end %}
     map { |value| yield value }
-  end
-
-  protected def map_bulk_unary(& : Pointer(T), Pointer(T), Int32 ->) : NArray(T)
-    if ndim == 2 && (projection = @buffer.projection)
-      rows, columns = @shape
-      if source = projection.transposed_matrix_data(rows, columns)
-        data = NArray(T).build_storage(source.size) do |output|
-          yield output, source.to_unsafe, source.size
-        end
-        return NArray(T).from_storage([columns, rows], data).transpose
-      end
-    end
-    source = elements
-    data = NArray(T).build_storage(source.size) do |output|
-      yield output, source.to_unsafe, source.size
-    end
-    NArray(T).from_storage(@shape.dup, data)
   end
 
   private def map_transposed(projection, & : T -> U) : NArray(U)? forall U

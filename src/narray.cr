@@ -95,26 +95,10 @@ class NArray(T)
     end
   end
 
-  private struct ConstantData(U)
-    getter size : Int32
-    getter value : U
-
-    def initialize(@size : Int32, @value : U)
-    end
-
-    def materialize : Slice(U) | PackedBits
-      {% if U == Bool %}
-        PackedBits.new(size, value)
-      {% else %}
-        Slice(U).new(size, value)
-      {% end %}
-    end
-  end
-
   # Explicit views share this owner. A shape or layout snapshot has its own
   # owner so that writes can detach without affecting other snapshots.
   private class Buffer(U)
-    def initialize(@data : Slice(U) | PackedBits | Projection(U) | ConstantData(U), @shared = false)
+    def initialize(@data : Slice(U) | PackedBits | Projection(U), @shared = false)
     end
 
     def size : Int32
@@ -123,14 +107,7 @@ class NArray(T)
 
     def data : Slice(U) | PackedBits
       source = @data
-      case source
-      when Projection(U)
-        source.contiguous
-      when ConstantData(U)
-        @data = source.materialize
-      else
-        source
-      end
+      source.is_a?(Projection(U)) ? source.contiguous : source
     end
 
     def projection : Projection(U)?
@@ -139,22 +116,10 @@ class NArray(T)
 
     def copy_data : Slice(U) | PackedBits
       source = @data
-      if source.is_a?(Projection(U)) || source.is_a?(ConstantData(U))
+      if source.is_a?(Projection(U))
         source.materialize
       elsif source.is_a?(Slice(U))
-        NArray(U).build_storage(source.size) do |output|
-          {% if ((U <= Number::Primitive && !U.union?) || U == Complex) &&
-                  flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-            bytes = source.size.to_i64 * sizeof(U)
-            if bytes >= 1024 * 1024 && (bytes & 127) == 0 && (output.address & 31) == 0 && CpuFeatures::AVX2
-              Layout.stream_rows(source.to_unsafe.as(UInt8*), output.as(UInt8*), 1, bytes, bytes, bytes)
-            else
-              source.copy_to(output, source.size)
-            end
-          {% else %}
-            source.copy_to(output, source.size)
-          {% end %}
-        end
+        NArray(U).build_storage(source.size) { |output| source.copy_to(output, source.size) }
       else
         source.dup
       end
@@ -182,7 +147,6 @@ class NArray(T)
     def unsafe_fetch(index : Int32) : U
       source = @data
       return source.unsafe_fetch(index) if source.is_a?(Projection(U))
-      return source.value if source.is_a?(ConstantData(U))
       {% if U == Bool %}
         source.as(PackedBits).unsafe_fetch(index)
       {% else %}

@@ -2,8 +2,6 @@ class NArray(T)
   # Exponential and logarithmic functions module
   module Math
     # Computes the exponential of each element in the array.
-    # Large floating-point arrays can use system vector math, which may
-    # differ from scalar math by a few units in the last place.
     #
     # ```
     # a = NArray.new([2, 2], [0.0, 1.0, 2.0, 3.0])
@@ -12,15 +10,6 @@ class NArray(T)
     # b.data  # => [1.0, 2.7183, 7.3891, 20.0855] (approximately)
     # ```
     def self.exp(arr : NArray(T)) forall T
-      {% if (T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) && flag?(:gnu) && !flag?(:static) &&
-              compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-        kernel = T == Float32 ? VectorMath::EXP_F32 : VectorMath::EXP_F64
-        if arr.size >= 256 && !kernel.null?
-          return arr.map_bulk_unary do |output, input, count|
-            VectorMath.apply(kernel, output, input, count)
-          end
-        end
-      {% end %}
       arr.map_unary { |value| ScalarMath.exp(value) }
     end
 

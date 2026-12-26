@@ -20,14 +20,14 @@ describe NArray::Math do
     {% end %}
   end
 
-  it "keeps bulk sin and exp accurate for edge values and transposed tails" do
+  it "matches scalar sine and exponential for large transposed arrays" do
     {% for type, bits in {Float32 => UInt32, Float64 => UInt64} %}
       edge = [
         {{type}}::NAN, {{type}}::INFINITY, -{{type}}::INFINITY,
         {{type}}.new(0.0), {{type}}.new(-0.0), {{bits}}.new(1).unsafe_as({{type}}),
       ]
       data = Array({{type}}).new(17 * 19) do |i|
-        i < edge.size ? edge[i] : {{type}}.new((i - 161) * 6.25)
+        i < edge.size ? edge[i] : {{type}}.new((i - 161) * 192.25)
       end
       input = NArray({{type}}).new([17, 19], data).transpose
       sine = NArray::Math.sin(input)
@@ -41,11 +41,8 @@ describe NArray::Math do
         actual.zip(expected).each do |a, b|
           if b.nan?
             a.nan?.should be_true
-          elsif b.infinite? || b.zero?
-            a.unsafe_as({{bits}}).should eq(b.unsafe_as({{bits}}))
           else
-            x, y = a.unsafe_as({{bits}}), b.unsafe_as({{bits}})
-            (x < y ? y - x : x - y).should be <= 5
+            a.unsafe_as({{bits}}).should eq(b.unsafe_as({{bits}}))
           end
         end
       end
