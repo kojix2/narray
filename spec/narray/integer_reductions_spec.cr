@@ -1,6 +1,18 @@
 require "../spec_helper"
 
 describe "integer reductions" do
+  it "sorts 64-element rows across the entire signed and unsigned 32-bit ranges" do
+    extremes = [Int32::MAX, 0, Int32::MIN, -3, 5, -1, 1, 5]
+    values = Array.new(3 * 64) { |i| extremes[(i * 5 + i // 64) % extremes.size] }
+    signed = NArray(Int32).new([3, 64], values)
+    signed.sort(axis: -1).data.should eq(values.each_slice(64).flat_map(&.sort).to_a)
+    signed.data.should eq(values)
+
+    unsigned_values = values.map(&.to_u32!)
+    unsigned = NArray(UInt32).new([3, 64], unsigned_values)
+    unsigned.sort(axis: -1).data.should eq(unsigned_values.each_slice(64).flat_map(&.sort).to_a)
+  end
+
   it "widens signed sum and product for whole arrays and individual axes" do
     values = NArray(Int8)[[127, 2], [-128, 2]]
 

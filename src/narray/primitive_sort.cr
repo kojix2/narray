@@ -21,6 +21,13 @@ class NArray(T)
           scratch = Slice(T).new(width, T.zero)
           (output.size // width).times do |row|
             values = output[row * width, width]
+            {% if (T == Int32 || T == UInt32) && flag?(:linux) && flag?(:x86_64) &&
+                    compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+              if width == 64 && CpuFeatures::AVX2
+                sort_int32_network(values.to_unsafe)
+                next
+              end
+            {% end %}
             radix_sort_run(values, scratch) unless try_counting_sort(values)
           end
         else
@@ -30,6 +37,64 @@ class NArray(T)
     end
     NArray(T).from_storage(@shape.dup, output)
   end
+
+  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    {% for type in [Int32, UInt32] %}
+      # A bitonic network sorts 64 values in eight 256-bit registers.
+      @[TargetFeature("+avx2")]
+      private def sort_int32_network(input : Pointer({{type}})) : Nil
+        {% minimum = type == Int32 ? "vpminsd" : "vpminud" %}
+        {% maximum = type == Int32 ? "vpmaxsd" : "vpmaxud" %}
+        {% code = [] of String %}
+        {% for reg in 0..7 %}
+          {% code << "vmovdqu #{32 * reg}($0), %ymm#{reg}" %}
+        {% end %}
+        {% for phase in 1..6 %}
+          {% direction = 1 << phase %}
+          {% for step in 1..phase %}
+            {% stride = 1 << (phase - step) %}
+            {% for reg in 0..7 %}
+              {% if stride >= 8 %}
+                # This comparison is between two registers in the same lanes.
+                {% peer = reg ^ (stride // 8) %}
+                {% if reg < peer %}
+                  {% ascending = (reg * 8 & direction) == 0 %}
+                  {% first = ascending ? minimum : maximum %}
+                  {% second = ascending ? maximum : minimum %}
+                  {% code << "#{first} %ymm#{peer}, %ymm#{reg}, %ymm8" %}
+                  {% code << "#{second} %ymm#{reg}, %ymm#{peer}, %ymm#{peer}" %}
+                  {% code << "vmovdqa %ymm8, %ymm#{reg}" %}
+                {% end %}
+              {% else %}
+                # Shuffle the comparison partners within the same register.
+                {% if stride == 4 %}
+                  {% code << "vperm2i128 $$1, %ymm#{reg}, %ymm#{reg}, %ymm8" %}
+                {% else %}
+                  {% code << "vpshufd $$#{stride == 1 ? 177 : 78}, %ymm#{reg}, %ymm8" %}
+                {% end %}
+                {% mask = 0 %}
+                {% for lane in 0..7 %}
+                  {% index = reg * 8 + lane %}
+                  {% if ((index & stride) == 0) != ((index & direction) == 0) %}
+                    {% mask = mask | (1 << lane) %}
+                  {% end %}
+                {% end %}
+                {% code << "#{maximum} %ymm8, %ymm#{reg}, %ymm9" %}
+                {% code << "#{minimum} %ymm8, %ymm#{reg}, %ymm8" %}
+                {% code << "vpblendd $$#{mask}, %ymm9, %ymm8, %ymm#{reg}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+        {% end %}
+        {% for reg in 0..7 %}
+          {% code << "vmovdqu %ymm#{reg}, #{32 * reg}($0)" %}
+        {% end %}
+        asm({{code.join("\n")}} : : "r"(input)
+          : "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "memory"
+          : "volatile")
+      end
+    {% end %}
+  {% end %}
 
   # Adjacent rows often contain the same small set of values. Reuse
   # its sorted order whenever all values in the current row are known.
