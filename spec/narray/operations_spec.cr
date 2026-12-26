@@ -11,6 +11,15 @@ describe NArray do
     copied[0, 0].should eq(3)
   end
 
+  it "copies large contiguous data independently of the source" do
+    source = NArray(Int32).new([512, 512]).seq(-37)
+    copied = source.copy
+    copied.shape.should eq([512, 512])
+    copied.data.should eq(source.data)
+    source[0, 0] = 100
+    copied[0, 0].should eq(-37)
+  end
+
   it "reads and writes slice and transpose snapshots independently of their source" do
     source = NArray(Int32)[[0, 1, 2], [3, 4, 5]]
     sliced = source.slice(true, 1..2)
@@ -314,6 +323,20 @@ describe NArray do
   end
 
   describe ".concatenate" do
+    it "copies unequal widths into rows of a large result" do
+      rows = 1024
+      left = NArray(Float64).new([rows, 64]).seq(-9)
+      empty = NArray(Float64).new([rows, 0])
+      right = NArray(Float64).new([rows, 128]).seq(14)
+      result = NArray.concatenate([left, empty, right], axis: 1)
+      result.shape.should eq([rows, 192])
+      expected = Array.new(rows * 192) do |i|
+        row, column = i.divmod(192)
+        column < 64 ? (row * 64 + column - 9).to_f64 : (row * 128 + column - 64 + 14).to_f64
+      end
+      result.data.should eq(expected)
+    end
+
     it "concatenates 1D arrays along axis 0" do
       a = NArray.new([3], [1, 2, 3])
       b = NArray.new([3], [4, 5, 6])

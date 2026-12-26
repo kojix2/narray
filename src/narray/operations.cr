@@ -380,13 +380,34 @@ class NArray(T)
                output
              {% else %}
                NArray(T).build_storage(count) do |output|
-                 each_concatenation_run(runs, outer) do |source, offset, width|
-                   output.copy_from(source.to_unsafe + offset, width)
-                   output += width
+                 unless stream_concatenation_runs(runs, outer, count, output)
+                   each_concatenation_run(runs, outer) do |source, offset, width|
+                     output.copy_from(source.to_unsafe + offset, width)
+                     output += width
+                   end
                  end
                end
              {% end %}
     NArray(T).from_storage(result_shape, result)
+  end
+
+  private def self.stream_concatenation_runs(runs, rows : Int32, count : Int32, output : T*) : Bool forall T
+    {% if ((T <= Number::Primitive && !T.union?) || T == Complex) &&
+            flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+      if count.to_i64 * sizeof(T) >= 1024 * 1024 && (output.address & 31) == 0 && CpuFeatures::AVX2 &&
+         runs.all? { |_, width| (width.to_i64 * sizeof(T) & 127) == 0 }
+        target_stride = count.to_i64 * sizeof(T) // rows
+        destination = output.as(UInt8*)
+        runs.each do |source, width|
+          next if width == 0
+          bytes = width.to_i64 * sizeof(T)
+          Layout.stream_rows(source.to_unsafe.as(UInt8*), destination, rows, bytes, bytes, target_stride)
+          destination += bytes
+        end
+        return true
+      end
+    {% end %}
+    false
   end
 
   private def self.each_concatenation_run(runs, outer : Int32, &)

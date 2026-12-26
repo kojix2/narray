@@ -142,7 +142,19 @@ class NArray(T)
       if source.is_a?(Projection(U)) || source.is_a?(ConstantData(U))
         source.materialize
       elsif source.is_a?(Slice(U))
-        NArray(U).build_storage(source.size) { |output| source.copy_to(output, source.size) }
+        NArray(U).build_storage(source.size) do |output|
+          {% if ((U <= Number::Primitive && !U.union?) || U == Complex) &&
+                  flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+            bytes = source.size.to_i64 * sizeof(U)
+            if bytes >= 1024 * 1024 && (bytes & 127) == 0 && (output.address & 31) == 0 && CpuFeatures::AVX2
+              Layout.stream_rows(source.to_unsafe.as(UInt8*), output.as(UInt8*), 1, bytes, bytes, bytes)
+            else
+              source.copy_to(output, source.size)
+            end
+          {% else %}
+            source.copy_to(output, source.size)
+          {% end %}
+        end
       else
         source.dup
       end
