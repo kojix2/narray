@@ -28,6 +28,17 @@ describe NArray do
     product.data.should eq(Array.new(2 * 16 * 16, 2_f32))
   end
 
+  it "uses the same accumulation order for wide and narrow output tiles" do
+    left = NArray(Float32).ones(16, 9)
+    row = [16_777_216_f32, 1_f32, -16_777_216_f32, 0_f32, 0_f32, 0_f32, 0_f32, 0_f32, 2_f32]
+    [24, 32].each do |columns|
+      right = NArray(Float32).new([columns, 9], row * columns).transpose
+      product = left.matmul(right)
+      product.shape.should eq([16, columns])
+      product.data.should eq(Array.new(16 * columns, 2_f32))
+    end
+  end
+
   describe ".det" do
     it "computes the determinant of a 1x1 matrix" do
       a = NArray.new([1, 1], [5])

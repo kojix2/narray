@@ -395,7 +395,8 @@ class NArray(T)
     {% if T == V && U == V && (V == Float32 || V == Float64) &&
            flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
       {% width = V == Float32 ? 8 : 4 %}
-      if rows >= 16 && cols >= 16 && (rows & 7) == 0 && cols % {{width}} == 0 && CpuFeatures::AVX2
+      wide_tiles = (rows & 3) == 0 && cols % {{width * 2}} == 0
+      if rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{width}} == 0)) && CpuFeatures::AVX2
         a_data = left.elements.to_unsafe
         b_data = right.elements.to_unsafe
         output = NArray(V).build_storage(count) do |target|
@@ -403,7 +404,12 @@ class NArray(T)
           (count // matrix_cells).times do |matrix|
             a_plane = a_data + matrix.to_i64 * rows * length
             b_plane = b_data + matrix.to_i64 * length * cols
-            matmul_float_tiles(a_plane, b_plane, target + matrix * matrix_cells, rows, length, cols)
+            destination = target + matrix * matrix_cells
+            if wide_tiles
+              matmul_float_tiles_2(a_plane, b_plane, destination, rows, length, cols)
+            else
+              matmul_float_tiles_1(a_plane, b_plane, destination, rows, length, cols)
+            end
           end
         end
         return NArray(V).from_storage(output_shape, output)
@@ -441,43 +447,46 @@ class NArray(T)
   end
 
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-    # Hold eight rows of SIMD-width output across the contraction loop so the
-    # compiler can accumulate adjacent results in vector registers.
-    @[TargetFeature("+avx2")]
-    private def self.matmul_float_tiles(a : Pointer(V), b : Pointer(V), output : Pointer(V),
-                                        rows : Int32, length : Int32, cols : Int32) : Nil forall V
-      (0...rows).step(8) do |row|
-        \{% for i in 0..7 %}
-          left\{{i}} = a + (row + \{{i}}) * length
-        \{% end %}
-        (0...cols).step(\{{V == Float32 ? 8 : 4}}) do |col|
-          \{% for i in 0..7 %}
-            \{% for j in 0...(V == Float32 ? 8 : 4) %}
-              total\{{i}}_\{{j}} = V.zero
-            \{% end %}
+    # Keep eight vectors of results in registers. The wider tile reuses each
+    # left-hand broadcast twice when the matrix dimensions fit.
+    {% for vectors in 1..2 %}
+      {% tile_rows = 8 // vectors %}
+      @[TargetFeature("+avx2")]
+      private def self.matmul_float_tiles_{{vectors}}(a : Pointer(V), b : Pointer(V), output : Pointer(V),
+                                          rows : Int32, length : Int32, cols : Int32) : Nil forall V
+        (0...rows).step({{tile_rows}}) do |row|
+          \{% for i in 0...{{tile_rows}} %}
+            left\{{i}} = a + (row + \{{i}}) * length
           \{% end %}
-          right = b + col
-          length.times do |k|
-            \{% for j in 0...(V == Float32 ? 8 : 4) %}
-              value\{{j}} = right[\{{j}}]
-            \{% end %}
-            \{% for i in 0..7 %}
-              factor\{{i}} = left\{{i}}[k]
-              \{% for j in 0...(V == Float32 ? 8 : 4) %}
-                total\{{i}}_\{{j}} += factor\{{i}} * value\{{j}}
+          (0...cols).step(\{{V == Float32 ? {{vectors * 8}} : {{vectors * 4}}}}) do |col|
+            \{% for i in 0...{{tile_rows}} %}
+              \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+                total\{{i}}_\{{j}} = V.zero
               \{% end %}
             \{% end %}
-            right += cols
-          end
-          \{% for i in 0..7 %}
-            row\{{i}} = output + (row + \{{i}}) * cols + col
-            \{% for j in 0...(V == Float32 ? 8 : 4) %}
-              row\{{i}}[\{{j}}] = total\{{i}}_\{{j}}
+            right = b + col
+            length.times do |k|
+              \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+                value\{{j}} = right[\{{j}}]
+              \{% end %}
+              \{% for i in 0...{{tile_rows}} %}
+                factor\{{i}} = left\{{i}}[k]
+                \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+                  total\{{i}}_\{{j}} += factor\{{i}} * value\{{j}}
+                \{% end %}
+              \{% end %}
+              right += cols
+            end
+            \{% for i in 0...{{tile_rows}} %}
+              row\{{i}} = output + (row + \{{i}}) * cols + col
+              \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+                row\{{i}}[\{{j}}] = total\{{i}}_\{{j}}
+              \{% end %}
             \{% end %}
-          \{% end %}
+          end
         end
       end
-    end
+    {% end %}
   {% end %}
 
   def self.matmul(a : NArray, b : NArray)
