@@ -114,7 +114,17 @@ class NArray(T)
   end
 
   def mean(*, nan : Bool = false)
-    mean_values(elements, nan)
+    values = elements
+    {% if [Int8, UInt8, Int16, UInt16, Int32, UInt32].includes?(T) %}
+      # If every partial sum fits in the 53-bit Float64 significand,
+      # integer accumulation has exactly the same rounding behavior.
+      magnitude_bits = sizeof(T) * 8 - {{T <= Int::Signed ? 1 : 0}}
+      if values.size.to_i64 <= (1_i64 << (53 - magnitude_bits))
+        total = sum_contiguous(values.to_unsafe, values.size, Int64)
+        return total.to_f64 / values.size
+      end
+    {% end %}
+    mean_values(values, nan)
   end
 
   def kahan_sum(*, nan : Bool = false)
@@ -486,13 +496,14 @@ class NArray(T)
     best = first
     {% if T <= Float || T == Int64 || T == UInt64 %}
       # Independent accumulators keep comparisons from waiting on one another.
-      lanes = StaticArray(T, 4).new(first)
-      while i <= count - 4
-        {% for lane in 0..3 %}
+      {% width = T == Float32 ? 8 : 4 %}
+      lanes = StaticArray(T, {{width}}).new(first)
+      while i <= count - {{width}}
+        {% for lane in 0...width %}
           value = input[i + {{lane}}]
           lanes[{{lane}}] = value if yield value, lanes[{{lane}}]
         {% end %}
-        i += 4
+        i += {{width}}
       end
       lanes.each { |value| best = value if yield value, best }
     {% end %}

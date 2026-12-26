@@ -17,6 +17,16 @@ describe "Primitive matrix sums" do
     matrix.sum(axis: 1).data.should eq([0_f32, 64_f32, 128_f32, 192_f32, 256_f32])
   end
 
+  it "converts exactly representable integer sums once when calculating the mean" do
+    values = [Int32::MAX, Int32::MIN, 7, -11, Int32::MAX, 5]
+    matrix = NArray(Int32).new([2, 3], values).transpose
+    matrix.mean.should eq(values.sum(0_i64).to_f64 / values.size)
+
+    unsigned = NArray(UInt32)[UInt32::MAX, UInt32::MAX - 1, 5_u32]
+    unsigned.mean.should eq((2_i64 * UInt32::MAX + 4) / 3.0)
+    NArray(Int32).zeros(0).mean.nan?.should be_true
+  end
+
   it "preserves accumulator types, numeric wrapping, and empty-axis results" do
     matrix = NArray(Int32)[[Int32::MAX, -3], [2, 5]]
     matrix.sum(axis: 0).data.should eq([2_147_483_649_i64, 2_i64])
