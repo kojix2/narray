@@ -288,6 +288,16 @@ class NArray(T)
       raise ArgumentError.new("Inner dimensions must match: #{a.dimensions} and #{b.dimensions}")
     end
 
+    {% if T == V && U == V && (V == Float32 || V == Float64) %}
+      if a_vector && b_vector && a.size == length && b.size == length
+        left = a.elements.to_unsafe
+        right = b.elements.to_unsafe
+        total = V.zero
+        length.times { |i| total += left[i] * right[i] }
+        return NArray(V).build([] of Int32, 1) { total }
+      end
+    {% end %}
+
     a_batch = a_vector ? [] of Int32 : a.dimensions[...-2]
     b_batch = b_vector ? [] of Int32 : b.dimensions[...-2]
     batch = broadcast_shapes(a_batch, b_batch) ||

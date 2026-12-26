@@ -462,6 +462,15 @@ describe NArray do
   end
 
   describe ".dot" do
+    it "contracts floating-point vectors in order and preserves the scalar type" do
+      input = NArray(Float32)[[16_777_216_f32, 1], [1_f32, 2], [-16_777_216_f32, 3]]
+      result = input[true, 0].dot(NArray(Float32).ones(3))
+      result.should be_a(NArray(Float32))
+      result.shape.should eq([] of Int32)
+      result.extract.should eq(0_f32)
+      NArray(Float64).zeros(0).dot(NArray(Float64).zeros(0)).extract.should eq(0.0)
+    end
+
     it "computes the dot product of two matrices" do
       a = NArray.new([2, 3], [1, 2, 3, 4, 5, 6])
       b = NArray.new([3, 2], [7, 8, 9, 10, 11, 12])
