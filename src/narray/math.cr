@@ -1,4 +1,5 @@
 require "./math/scalar"
+require "./math/vector"
 require "./math/trig"
 require "./math/hyperbolic"
 require "./math/exponential"

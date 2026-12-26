@@ -392,6 +392,23 @@ class NArray(T)
     map { |value| yield value }
   end
 
+  protected def map_bulk_unary(& : Pointer(T), Pointer(T), Int32 ->) : NArray(T)
+    if ndim == 2 && (projection = @buffer.projection)
+      rows, columns = @shape
+      if source = projection.transposed_matrix_data(rows, columns)
+        data = NArray(T).build_storage(source.size) do |output|
+          yield output, source.to_unsafe, source.size
+        end
+        return NArray(T).from_storage([columns, rows], data).transpose
+      end
+    end
+    source = elements
+    data = NArray(T).build_storage(source.size) do |output|
+      yield output, source.to_unsafe, source.size
+    end
+    NArray(T).from_storage(@shape.dup, data)
+  end
+
   private def map_transposed(projection, & : T -> U) : NArray(U)? forall U
     return unless ndim == 2
     rows, columns = @shape

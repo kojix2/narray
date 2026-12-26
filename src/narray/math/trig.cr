@@ -2,6 +2,8 @@ class NArray(T)
   # Trigonometric functions module
   module Math
     # Computes the sine of each element in the array.
+    # Large floating-point arrays can use system vector math, which may
+    # differ from scalar math by a few units in the last place.
     #
     # ```
     # a = NArray.new([2, 2], [0.0, Math::PI/2, Math::PI, 3*Math::PI/2])
@@ -10,6 +12,15 @@ class NArray(T)
     # b.data  # => [0.0, 1.0, 0.0, -1.0] (approximately)
     # ```
     def self.sin(arr : NArray(T)) forall T
+      {% if (T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) && flag?(:gnu) && !flag?(:static) &&
+             compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        kernel = T == Float32 ? VectorMath::SIN_F32 : VectorMath::SIN_F64
+        if arr.size >= 256 && !kernel.null?
+          return arr.map_bulk_unary do |output, input, count|
+            VectorMath.apply(kernel, output, input, count)
+          end
+        end
+      {% end %}
       arr.map_unary { |value| ScalarMath.sin(value) }
     end
 

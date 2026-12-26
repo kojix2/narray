@@ -1,6 +1,38 @@
 require "../../spec_helper"
 
 describe NArray::Math do
+  it "keeps bulk sin and exp accurate for edge values and transposed tails" do
+    {% for type, bits in {Float32 => UInt32, Float64 => UInt64} %}
+      edge = [
+        {{type}}::NAN, {{type}}::INFINITY, -{{type}}::INFINITY,
+        {{type}}.new(0.0), {{type}}.new(-0.0), {{bits}}.new(1).unsafe_as({{type}}),
+      ]
+      data = Array({{type}}).new(17 * 19) do |i|
+        i < edge.size ? edge[i] : {{type}}.new((i - 161) * 6.25)
+      end
+      input = NArray({{type}}).new([17, 19], data).transpose
+      sine = NArray::Math.sin(input)
+      exponential = NArray::Math.exp(input)
+      sine.shape.should eq([19, 17])
+      exponential.shape.should eq([19, 17])
+      [sine.data, exponential.data].zip([
+        input.data.map { |v| ::Math.sin(v) },
+        input.data.map { |v| ::Math.exp(v) },
+      ]).each do |actual, expected|
+        actual.zip(expected).each do |a, b|
+          if b.nan?
+            a.nan?.should be_true
+          elsif b.infinite? || b.zero?
+            a.unsafe_as({{bits}}).should eq(b.unsafe_as({{bits}}))
+          else
+            x, y = a.unsafe_as({{bits}}), b.unsafe_as({{bits}})
+            (x < y ? y - x : x - y).should be <= 5
+          end
+        end
+      end
+    {% end %}
+  end
+
   it "preserves Float64 values and shape through square root and scalar addition" do
     values = Array(Float64).new(18) { |i| i.to_f64 ** 2 } + [-0.0, -1.0, Float64::INFINITY]
     input = NArray(Float64).new([3, 7], values)
