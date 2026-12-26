@@ -136,6 +136,10 @@ a[a.gt(<span class="n">3</span>)].to_a          <span class="c"># =&gt; [4.0, 5.
 a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span></code></pre>
 <p>Use <code><a href="NArray.html">NArray</a>(T)</code> to choose the element type, or <code>NArray.new(shape, data)</code> to infer it from a Crystal array. <code>shape</code> and <code>data</code> return copies. Use <code>a[-1]</code> to read the last element or <code>a.view</code> to share element storage.</p>
 <p>Use <code>==</code> and <code>!=</code> for whole-array comparisons, and <code>eq</code> and <code>ne</code> for element-wise masks. A zero-dimensional NArray can also compare with a scalar.</p>
+<p>Use <code>inplace</code> to update the receiver with one of <code>+</code>, <code>-</code>, <code>*</code>, or <code>/</code>.</p>
+<pre><code class="language-crystal">a.inplace <span class="o">+</span> offset <span class="c"># updates a and returns it</span>
+a.inplace <span class="o">*</span> <span class="n">2</span>      <span class="c"># updates a again</span></code></pre>
+<p>The right operand can be a scalar or an array of the same element type. Later operators in the expression use ordinary array arithmetic.</p>
 <p>For more examples, see the <a href="examples/">sample programs</a>.</p>
 <h2><a id="scoped-arenas-experimental" class="anchor" href="#scoped-arenas-experimental">
   <svg class="octicon-link" aria-hidden="true">
