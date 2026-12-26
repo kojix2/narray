@@ -38,6 +38,9 @@ class NArray(T)
 
       def copy(input : PackedBits) : PackedBits
         unless @strides.last? == 1
+          if transposed_matrix?
+            return input.transpose_matrix(@start, @shape[1], @shape[0])
+          end
           return PackedBits.build_stream(size) do |writer|
             each_offset { |_, offset| writer.push(input.unsafe_fetch(offset)) }
           end

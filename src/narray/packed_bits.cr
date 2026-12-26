@@ -107,7 +107,11 @@ class NArray(T)
       if full_words > 0
         source_word, source_bit = source_offset.divmod(WORD_BITS)
         if source_bit == 0
-          (output + output_word).copy_from(input + source_word, full_words)
+          if full_words <= 4
+            full_words.times { |i| output[output_word + i] = input[source_word + i] }
+          else
+            (output + output_word).copy_from(input + source_word, full_words)
+          end
         else
           # An unaligned source word spans two consecutive storage words.
           previous = input[source_word]
@@ -137,6 +141,44 @@ class NArray(T)
       value & ((1_u32 << count) - 1)
     end
 
+    def transpose_matrix(start : Int32, rows : Int32, columns : Int32) : self
+      result = self.class.new(rows * columns)
+      input = @words.to_unsafe
+      output = result.words.to_unsafe
+
+      (0...rows).step(8) do |row|
+        height = {rows - row, 8}.min
+        (0...columns).step(8) do |column|
+          width = {columns - column, 8}.min
+          tile = 0_u64
+          height.times do |i|
+            offset = start + (row + i) * columns + column
+            tile |= read_partial_word(input, offset, width).to_u64 << (8 * i)
+          end
+          tile = transpose_tile(tile)
+          width.times do |i|
+            offset = (column + i) * rows + row
+            word, bit = offset.divmod(WORD_BITS)
+            value = ((tile >> (8 * i)) & 255_u64).to_u32
+            output[word] |= value << bit
+            if height > WORD_BITS - bit
+              output[word + 1] |= value >> (WORD_BITS - bit)
+            end
+          end
+        end
+      end
+      result
+    end
+
+    # Swap adjacent power-of-two blocks on opposite sides of the diagonal.
+    private def transpose_tile(tile : UInt64) : UInt64
+      {% for shift, mask in {7 => 0x00aa00aa00aa00aa_u64, 14 => 0x0000cccc0000cccc_u64, 28 => 0x00000000f0f0f0f0_u64} %}
+        changes = (tile ^ (tile >> {{shift}})) & {{mask}}
+        tile ^= changes ^ (changes << {{shift}})
+      {% end %}
+      tile
+    end
+
     def replace(other : PackedBits) : self
       raise ArgumentError.new("Packed bit sizes do not match") unless size == other.size
       @words.copy_from(other.words) unless same?(other)
@@ -144,7 +186,12 @@ class NArray(T)
     end
 
     def dup : self
-      self.class.new(size).replace(self)
+      count = @words.size
+      return self.class.new(0, Slice(UInt32).empty) if count == 0
+
+      output = GC.malloc_atomic(count * sizeof(UInt32)).as(UInt32*)
+      output.copy_from(@words.to_unsafe, count)
+      self.class.new(size, output.to_slice(count))
     end
 
     def ==(other : PackedBits) : Bool

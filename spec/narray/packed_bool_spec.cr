@@ -152,6 +152,21 @@ describe "NArray(Bool)" do
     transposed.data.should eq(Array(Bool).new(99) { |i| values[(i % 3) * 33 + i // 3] })
   end
 
+  it "copies transposed packed matrices across tile and storage-word boundaries" do
+    [0, 1, 7, 8, 9, 31, 32, 33, 65].each do |rows|
+      [0, 1, 7, 8, 9, 31, 32, 33].each do |columns|
+        values = Array(Bool).new(rows * columns) { |i| (i * 17 + i // 3) % 23 < 11 }
+        source = NArray(Bool).new([rows, columns], values)
+        actual = source.transpose.copy
+        expected = Array(Bool).new(rows * columns) { |i| values[(i % rows) * columns + i // rows] }
+        actual.shape.should eq([columns, rows])
+        actual.data.should eq(expected)
+        actual.count_true.should eq(values.count(true))
+        (~actual).count_true.should eq(values.count(false))
+      end
+    end
+  end
+
   it "extracts and assigns masks across zero, full, and partial words" do
     source = NArray(Int32).arange(0, 99)
     indices = (32...64).to_a + [65, 98]
