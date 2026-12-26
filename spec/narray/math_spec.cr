@@ -480,10 +480,15 @@ describe NArray do
     end
 
     it "contracts floating-point vectors in order in the Crystal fallback" do
-      next if NArray.blas_library
+      next if NArray.blas_enabled?
 
       input = NArray(Float32)[16_777_216_f32, 1_f32, -16_777_216_f32]
       input.dot(NArray(Float32).ones(3)).extract.should eq(0_f32)
+    end
+
+    it "contracts complex vectors without conjugation" do
+      input = NArray(Complex)[Complex.new(0, 1), Complex.new(2)]
+      input.dot(input).extract.should eq(Complex.new(3))
     end
 
     it "computes the dot product of two matrices" do

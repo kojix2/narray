@@ -64,14 +64,14 @@ The optional `chunk_size:` keyword sets the minimum chunk size in bytes. For a l
 
 ## Optional BLAS acceleration
 
-On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for `Float32`, `Float64`, and `Complex` inner products and matrix multiplication through `dot` and `matmul`. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.
+NArray uses Crystal kernels by default. Enable CBLAS with `-D narray_blas` and pass the provider's linker flags with `--link-flags`. For example, with OpenBLAS installed:
 
-`NArray.blas_library` reports the loaded library, or `nil` if none is available. Set `NARRAY_BLAS` before starting the program to override discovery.
+```sh
+crystal build app.cr -D narray_blas --link-flags="-lopenblas"
+crystal spec -D narray_blas --link-flags="-lopenblas"
+```
 
-- `NARRAY_BLAS=/path/to/libopenblas.so` selects a shared library with the LP64 CBLAS interface (32-bit BLAS integers).
-- `NARRAY_BLAS=0` uses the Crystal kernels.
-
-Use the provider's thread settings, such as `OPENBLAS_NUM_THREADS`, to control its parallelism.
+Use a provider with the LP64 CBLAS interface (32-bit BLAS integers). `NArray.blas_enabled?` reports whether the build enables the CBLAS backend. The backend supports `Float32`, `Float64`, and `Complex` inner products and matrix multiplication through `dot` and `matmul`. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. BLAS may round floating-point results differently because it can change the order of operations.
 
 ## Tests
 

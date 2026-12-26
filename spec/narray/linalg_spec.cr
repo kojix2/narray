@@ -20,7 +20,7 @@ require "process"
 
 describe NArray do
   it "uses sequential contraction order for tiled floating matrix multiplication in the Crystal fallback" do
-    next if NArray.blas_library
+    next if NArray.blas_enabled?
 
     left = NArray(Float32).ones(2, 16, 9)
     row = [16_777_216_f32, 1_f32, -16_777_216_f32, 0_f32, 0_f32, 0_f32, 0_f32, 0_f32, 2_f32]
@@ -31,7 +31,7 @@ describe NArray do
   end
 
   it "uses the same accumulation order for wide and narrow output tiles in the Crystal fallback" do
-    next if NArray.blas_library
+    next if NArray.blas_enabled?
 
     left = NArray(Float32).ones(16, 9)
     row = [16_777_216_f32, 1_f32, -16_777_216_f32, 0_f32, 0_f32, 0_f32, 0_f32, 0_f32, 2_f32]

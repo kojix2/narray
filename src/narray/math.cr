@@ -391,9 +391,12 @@ class NArray(T)
       if a_vector && b_vector && a.size == length && b.size == length
         left = a.elements
         right = b.elements
-        if length > 0 && (total = BLAS.dot(left, right))
-          return NArray(V).build([] of Int32, 1) { total }
-        end
+        {% if flag?(:narray_blas) %}
+          if length > 0
+            total = BLAS.dot(left, right)
+            return NArray(V).build([] of Int32, 1) { total }
+          end
+        {% end %}
         total = V.zero
         x, y = left.to_unsafe, right.to_unsafe
         length.times { |i| total += x[i] * y[i] }
@@ -420,18 +423,18 @@ class NArray(T)
       tiled = rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{width}} == 0)) && CpuFeatures::AVX2
     {% end %}
 
-    {% if T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
-      kernel = BLAS.gemm(V)
+    {% if flag?(:narray_blas) && T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
+      use_blas = true
       {% if (V == Float32 || V == Float64) &&
               flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-        if kernel && tiled && a_matches_batch && b_matches_batch && !a.buffer.projection && !b.buffer.projection
+        if tiled && a_matches_batch && b_matches_batch && !a.buffer.projection && !b.buffer.projection
           # The register-tiled kernel reads dense operands directly. Favor it
           # when one product fits in L1 and needs no packing or broadcasting.
           cells = rows.to_i64 * length + length.to_i64 * cols + rows.to_i64 * cols
-          kernel = nil if cells * sizeof(V) <= CpuFeatures::L1_DATA_CACHE_SIZE
+          use_blas = cells * sizeof(V) > CpuFeatures::L1_DATA_CACHE_SIZE
         end
       {% end %}
-      if kernel
+      if use_blas
         unless a.size == Layout.size(a.dimensions) && b.size == Layout.size(b.dimensions)
           raise ArgumentError.new("Matrix data does not match its shape")
         end
@@ -439,14 +442,14 @@ class NArray(T)
         right_data, right_stride, right_transpose = b.blas_matrix_data(length, cols)
         data = NArray(V).build_buffer(count) do |output|
           if batch.empty?
-            BLAS.multiply(kernel, rows, cols, length, left_data, left_stride, left_transpose,
+            BLAS.multiply(rows, cols, length, left_data, left_stride, left_transpose,
               right_data, right_stride, right_transpose, output)
           elsif a_matches_batch && b_matches_batch
             left_cells = rows * length
             right_cells = length * cols
             output_cells = rows * cols
             (count // output_cells).times do |i|
-              BLAS.multiply(kernel, rows, cols, length, left_data + i * left_cells, left_stride, left_transpose,
+              BLAS.multiply(rows, cols, length, left_data + i * left_cells, left_stride, left_transpose,
                 right_data + i * right_cells, right_stride, right_transpose, output + i * output_cells)
             end
           else
@@ -456,7 +459,7 @@ class NArray(T)
               planes.times do |i|
                 left_plane = left_data + (first + i * step_a) * rows * length
                 right_plane = right_data + (second + i * step_b) * length * cols
-                BLAS.multiply(kernel, rows, cols, length, left_plane, left_stride, left_transpose,
+                BLAS.multiply(rows, cols, length, left_plane, left_stride, left_transpose,
                   right_plane, right_stride, right_transpose, output + (start + i) * rows * cols)
               end
             end
@@ -528,18 +531,20 @@ class NArray(T)
     NArray(V).from_storage(output_shape, data)
   end
 
-  protected def blas_matrix_data(rows : Int32, columns : Int32) : Tuple(T*, Int32, Int32)
-    if ndim == 2 && (projection = @buffer.projection)
-      if transposed = projection.transposed_matrix_data(rows, columns)
-        return {transposed.to_unsafe, rows, BLAS::TRANS}
+  {% if flag?(:narray_blas) %}
+    protected def blas_matrix_data(rows : Int32, columns : Int32) : Tuple(T*, Int32, Int32)
+      if ndim == 2 && (projection = @buffer.projection)
+        if transposed = projection.transposed_matrix_data(rows, columns)
+          return {transposed.to_unsafe, rows, BLAS::TRANS}
+        end
+        if strided = projection.matrix_rows(rows, columns)
+          pointer, stride = strided
+          return {pointer, stride, BLAS::NO_TRANS} if stride >= columns
+        end
       end
-      if strided = projection.matrix_rows(rows, columns)
-        pointer, stride = strided
-        return {pointer, stride, BLAS::NO_TRANS} if stride >= columns
-      end
+      {elements.to_unsafe, columns, BLAS::NO_TRANS}
     end
-    {elements.to_unsafe, columns, BLAS::NO_TRANS}
-  end
+  {% end %}
 
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
     # Keep eight vectors of results in registers. The wider tile reuses each
