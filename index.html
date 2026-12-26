@@ -161,13 +161,10 @@ saved <span class="o">=</span> <span class="t">NArray</span><span class="t">::</
     <use href="#octicon-link"/>
   </svg>
 </a>Optional BLAS acceleration</h2>
-<p>On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for <code>Float32</code>, <code>Float64</code>, and <code>Complex</code> inner products and matrix multiplication through <code>dot</code> and <code>matmul</code>. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.</p>
-<p><code>NArray.blas_library</code> reports the loaded library, or <code>nil</code> if none is available. Set <code>NARRAY_BLAS</code> before starting the program to override discovery.</p>
-<ul>
-<li><code>NARRAY_BLAS=/path/to/libopenblas.so</code> selects a shared library with the LP64 CBLAS interface (32-bit BLAS integers).</li>
-<li><code>NARRAY_BLAS=0</code> uses the Crystal kernels.</li>
-</ul>
-<p>Use the provider's thread settings, such as <code>OPENBLAS_NUM_THREADS</code>, to control its parallelism.</p>
+<p>NArray uses Crystal kernels by default. Enable CBLAS with <code>-D narray_blas</code> and pass the provider's linker flags with <code>--link-flags</code>. For example, with OpenBLAS installed:</p>
+<pre><code class="language-sh">crystal build app.cr -D narray_blas --link-flags=&quot;-lopenblas&quot;
+crystal spec -D narray_blas --link-flags=&quot;-lopenblas&quot;</code></pre>
+<p>Use a provider with the LP64 CBLAS interface (32-bit BLAS integers). <code>NArray.blas_enabled?</code> reports whether the build enables the CBLAS backend. The backend supports <code>Float32</code>, <code>Float64</code>, and <code>Complex</code> inner products and matrix multiplication through <code>dot</code> and <code>matmul</code>. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. BLAS may round floating-point results differently because it can change the order of operations.</p>
 <h2><a id="tests" class="anchor" href="#tests">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
