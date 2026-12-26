@@ -36,6 +36,31 @@ describe "Primitive radix sorting" do
     sorted.data.map { |value| value.unsafe_as(UInt64) }.should eq(expected.map { |value| value.unsafe_as(UInt64) })
   end
 
+  it "reuses repeated floating keys while preserving ties and handling new rows" do
+    nan1 = 0x7fc0_0001_u32.unsafe_as(Float32)
+    nan2 = 0xffc0_0002_u32.unsafe_as(Float32)
+    keys = [-7_f32, 0_f32, 12_f32, Float32::INFINITY]
+    ordinary = Array.new(67) { |i| keys[(i * 3) % keys.size] }
+    special = ordinary.dup
+    special[1], special[9], special[10] = nan1, -0_f32, nan2
+    unique = Array.new(67) { |i| (66 - i).to_f32 }
+    rows = [ordinary, ordinary.reverse, special, unique, ordinary]
+    matrix = NArray(Float32).new([rows.size, 67], rows.flatten)
+
+    expected = rows.flat_map do |row|
+      row.sort do |a, b|
+        if a.nan?
+          b.nan? ? 0 : 1
+        elsif b.nan?
+          -1
+        else
+          (a <=> b).not_nil!
+        end
+      end
+    end
+    matrix.sort(axis: 1).data.map(&.unsafe_as(UInt32)).should eq(expected.map(&.unsafe_as(UInt32)))
+  end
+
   it "retains the logical order of noncontiguous inputs" do
     values = Array(Float32).new(276) { |i| ((i * 119) % 257 - 128).to_f32 }
     input = NArray(Float32).new([69, 4], values).transpose[true, 1..68]

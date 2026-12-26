@@ -3,11 +3,14 @@ class NArray(T)
     output = @buffer.copy_data.as(Slice(T))
     if width > 0
       {% if T <= Float %}
+        repeated = FloatRunCounts(T).new if width >= 64
         (output.size // width).times do |row|
           values = output[row * width, width]
+          next if repeated && repeated.sort_known(values)
+
           if values.any? { |value| value.nan? || negative_zero?(value) }
             values.sort! { |a, b| compare_values(a, b) }
-          else
+          elsif !repeated || !repeated.sort_new(values)
             # Equal values have identical bits after excluding signed-zero
             # ambiguity and distinct NaN representations.
             values.unstable_sort!
@@ -23,6 +26,85 @@ class NArray(T)
       {% end %}
     end
     NArray(T).from_storage(@shape.dup, output)
+  end
+
+  # Adjacent rows often contain the same small set of values. Reuse
+  # its sorted order whenever all values in the current row are known.
+  private struct FloatRunCounts(U)
+    @keys = StaticArray(U, 32).new(U.zero)
+    @slots = StaticArray(Int32, 64).new(0)
+    @size = 0
+    @gave_up = false
+
+    def sort_known(values : Slice(U)) : Bool
+      @size > 0 && write_sorted(values)
+    end
+
+    def sort_new(values : Slice(U)) : Bool
+      return false if @gave_up
+
+      @slots.to_unsafe.clear(@slots.size)
+      @size = 0
+      values.each do |value|
+        slot = lookup(value)
+        next if @slots[slot] > 0
+        if @size == @keys.size
+          @size = 0
+          @gave_up = true
+          return false
+        end
+        @keys[@size] = value
+        @size += 1
+        @slots[slot] = @size
+      end
+
+      keys = @keys.to_unsafe.to_slice(@size)
+      keys.unstable_sort!
+      @slots.to_unsafe.clear(@slots.size)
+      keys.each_with_index { |key, index| @slots[lookup(key)] = index + 1 }
+      write_sorted(values)
+    end
+
+    @[AlwaysInline]
+    private def bits_of(value : U) : UInt64
+      {% if U == Float32 %}
+        value.unsafe_as(UInt32).to_u64
+      {% else %}
+        value.unsafe_as(UInt64)
+      {% end %}
+    end
+
+    @[AlwaysInline]
+    private def lookup(value : U) : Int32
+      bits = bits_of(value)
+      slot = (((bits ^ (bits >> 32)) &* 0x9e3779b97f4a7c15_u64) >> 58).to_i
+      slots = @slots.to_unsafe
+      keys = @keys.to_unsafe
+      loop do
+        entry = slots[slot]
+        return slot if entry == 0 || bits_of(keys[entry - 1]) == bits
+        slot = (slot + 1) & 63
+      end
+    end
+
+    private def write_sorted(values : Slice(U)) : Bool
+      counts = uninitialized StaticArray(Int32, 32)
+      counts.to_unsafe.clear(@size)
+      values.each do |value|
+        entry = @slots[lookup(value)]
+        return false if entry == 0
+        counts[entry - 1] += 1
+      end
+      cursor = values.to_unsafe
+      @size.times do |i|
+        count = counts[i]
+        if count > 0
+          cursor.to_slice(count).fill(@keys[i])
+          cursor += count
+        end
+      end
+      true
+    end
   end
 
   private def negative_zero?(value : Float32) : Bool
