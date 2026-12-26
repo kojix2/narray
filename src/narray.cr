@@ -230,7 +230,7 @@ class NArray(T)
     return Slice(T).empty if count == 0
 
     buffer = {% if (T <= Number::Primitive && !T.union?) || T == Complex %}
-               BufferPool.allocate(count.to_i64 * sizeof(T)).as(T*)
+               GC.malloc_atomic(count.to_i64 * sizeof(T)).as(T*)
              {% else %}
                Pointer(T).malloc(count)
              {% end %}

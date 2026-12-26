@@ -85,7 +85,7 @@ class NArray(T)
     return Bytes.empty if length == 0
 
     # The byte buffer holds no references. Fill every byte before exposing it.
-    output = BufferPool.allocate(length)
+    output = GC.malloc_atomic(length).as(UInt8*)
     {% if T == Bool %}
       length.times { |index| output[index] = source.unsafe_fetch(index) ? 1_u8 : 0_u8 }
     {% else %}
