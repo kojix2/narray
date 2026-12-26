@@ -16,8 +16,8 @@ class NArray(T)
         @size = Layout.size(@shape)
       end
 
-      def matrix_row_stride : Int32?
-        @strides[0] if @shape.size == 2 && @strides[1] == 1
+      def matrix_row_stride(rows : Int32, columns : Int32) : Int32?
+        @strides[0] if @shape.size == 2 && @shape[0] == rows && @shape[1] == columns && @strides[1] == 1
       end
 
       def offset(index : Int32) : Int32

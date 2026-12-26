@@ -393,9 +393,11 @@ class NArray(T)
   end
 
   private def map_transposed(projection, & : T -> U) : NArray(U)? forall U
-    if data = projection.transposed_matrix_data
+    return unless ndim == 2
+    rows, columns = @shape
+    if data = projection.transposed_matrix_data(rows, columns)
       input = data.to_unsafe
-      return NArray(U).build([@shape[1], @shape[0]], data.size) { |i| yield input[i] }.transpose
+      return NArray(U).build([columns, rows], data.size) { |i| yield input[i] }.transpose
     end
     nil
   end

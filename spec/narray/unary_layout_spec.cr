@@ -70,6 +70,25 @@ describe "Built-in unary operations on projected arrays" do
     right[0, 0].should eq(12)
   end
 
+  it "uses the reshaped dimensions when a view retains an earlier layout" do
+    matrix = NArray(Int32).new([65, 37]).seq(-201)
+    [-> { matrix.transpose }, -> { matrix[true, 1..32] }].each do |make_view|
+      original = make_view.call.copy
+      make_view.call.reshape(original.size).abs.data.should eq(original.data.map(&.abs))
+      make_view.call.reshape(original.size).to_f.data.should eq(original.data.map(&.to_f64))
+
+      rows, columns = original.shape.reverse
+      contiguous = original.reshape(rows, columns)
+      row = NArray(Int32).new([1, columns]).seq(-8)
+      column = NArray(Int32).new([rows, 1]).seq(1)
+      make_reshaped = -> { make_view.call.reshape(rows, columns) }
+      (make_reshaped.call + row).data.should eq((contiguous + row).data)
+      (make_reshaped.call + column).data.should eq((contiguous + column).data)
+      (make_reshaped.call + make_reshaped.call).data.should eq((contiguous + contiguous).data)
+      (make_reshaped.call + 3).data.should eq((contiguous + 3).data)
+    end
+  end
+
   it "copies rectangular transposes with partial tiles and strided submatrices" do
     matrix = NArray(Int32).new([29, 35]).seq(-30)
     transposed = matrix.transpose.copy

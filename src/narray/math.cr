@@ -145,13 +145,13 @@ class NArray(T)
       # Fusing the copies helps first use on large inputs; other arithmetic
       # keeps using the cached contiguous representation on repeated reads.
       return unless right = other.buffer.projection
-      if a = left.transposed_matrix_data
-        if b = right.transposed_matrix_data
+      if a = left.transposed_matrix_data(rows, columns)
+        if b = right.transposed_matrix_data(rows, columns)
           first, second = a.to_unsafe, b.to_unsafe
           return NArray(V).build([columns, rows], size) { |i| yield first[i], second[i] }.transpose
         end
-      elsif a_rows = left.matrix_rows
-        if b_rows = right.matrix_rows
+      elsif a_rows = left.matrix_rows(rows, columns)
+        if b_rows = right.matrix_rows(rows, columns)
           a, a_stride = a_rows
           b, b_stride = b_rows
           data = zip_view_rows(a, a_stride, b, b_stride, 1, rows, columns) { |x, y| yield x, y }
@@ -162,11 +162,11 @@ class NArray(T)
       by_column = right_shape == [1, columns]
       return unless by_column || right_shape == [rows, 1]
       b = other.elements.to_unsafe
-      if a = left.transposed_matrix_data
+      if a = left.transposed_matrix_data(rows, columns)
         row_stride, column_stride = by_column ? {1, 0} : {0, 1}
         data = zip_view_rows(a.to_unsafe, rows, b, row_stride, column_stride, columns, rows) { |x, y| yield x, y }
         return NArray(V).from_storage([columns, rows], data).transpose
-      elsif a_rows = left.matrix_rows
+      elsif a_rows = left.matrix_rows(rows, columns)
         a, a_stride = a_rows
         row_stride, column_stride = by_column ? {0, 1} : {1, 0}
         data = zip_view_rows(a, a_stride, b, row_stride, column_stride, rows, columns) { |x, y| yield x, y }

@@ -45,8 +45,8 @@ class NArray(T)
       {% end %}
     end
 
-    def transposed_matrix_data : Slice(U)?
-      return if @contiguous || !@layout.transposed_matrix?
+    def transposed_matrix_data(rows : Int32, columns : Int32) : Slice(U)?
+      return if @contiguous || !@layout.transpose_of?(rows, columns)
       (@source.as(Slice(U)).to_unsafe + @layout.start).to_slice(size)
     end
 
@@ -64,9 +64,9 @@ class NArray(T)
       {% end %}
     end
 
-    def matrix_rows : Tuple(Pointer(U), Int32)?
+    def matrix_rows(rows : Int32, columns : Int32) : Tuple(Pointer(U), Int32)?
       return if @contiguous
-      if stride = @layout.matrix_row_stride
+      if stride = @layout.matrix_row_stride(rows, columns)
         {@source.as(Slice(U)).to_unsafe + @layout.start, stride}
       end
     end
