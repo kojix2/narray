@@ -50,6 +50,13 @@ class NArray(T)
       (@source.as(Slice(U)).to_unsafe + @layout.start).to_slice(size)
     end
 
+    def matrix_rows : Tuple(Pointer(U), Int32)?
+      return if @contiguous
+      if stride = @layout.matrix_row_stride
+        {@source.as(Slice(U)).to_unsafe + @layout.start, stride}
+      end
+    end
+
     def map_into(output : Pointer(V), &) : Nil forall V
       if contiguous = @contiguous
         input = contiguous.elements.as(Slice(U)).to_unsafe

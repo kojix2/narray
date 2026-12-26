@@ -121,12 +121,77 @@ class NArray(T)
 
     {% if (T <= Int::Primitive || T <= Float || T == Complex) &&
             (U <= Int::Primitive || U <= Float || U == Complex) %}
+      # Read a fresh matrix view directly when both operands have compatible rows.
+      if operation == "add" && ndim == 2 && @shape == result_shape && size >= 1024
+        if result = zip_left_matrix_view(other, result_shape) { |a, b| yield a, b }
+          return result
+        end
+      end
       # Primitive arithmetic cannot resize the input buffers. Verify their
       # lengths once so the compiler can vectorize the arithmetic loops.
       zip_values(other, result_shape, elements.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
     {% else %}
       zip_values(other, result_shape, elements, other.elements) { |a, b| yield a, b }
     {% end %}
+  end
+
+  private def zip_left_matrix_view(other : NArray(U), shape, & : T, U -> V) : NArray(V)? forall U, V
+    return unless left = @buffer.projection
+    return unless other.ndim == 2
+
+    rows, columns = shape
+    right_shape = other.dimensions
+    if right_shape == shape
+      # Fusing the copies helps first use on large inputs; other arithmetic
+      # keeps using the cached contiguous representation on repeated reads.
+      return unless right = other.buffer.projection
+      if a = left.transposed_matrix_data
+        if b = right.transposed_matrix_data
+          first, second = a.to_unsafe, b.to_unsafe
+          return NArray(V).build([columns, rows], size) { |i| yield first[i], second[i] }.transpose
+        end
+      elsif a_rows = left.matrix_rows
+        if b_rows = right.matrix_rows
+          a, a_stride = a_rows
+          b, b_stride = b_rows
+          data = zip_view_rows(a, a_stride, b, b_stride, 1, rows, columns) { |x, y| yield x, y }
+          return NArray(V).from_storage(shape, data)
+        end
+      end
+    else
+      by_column = right_shape == [1, columns]
+      return unless by_column || right_shape == [rows, 1]
+      b = other.elements.to_unsafe
+      if a = left.transposed_matrix_data
+        row_stride, column_stride = by_column ? {1, 0} : {0, 1}
+        data = zip_view_rows(a.to_unsafe, rows, b, row_stride, column_stride, columns, rows) { |x, y| yield x, y }
+        return NArray(V).from_storage([columns, rows], data).transpose
+      elsif a_rows = left.matrix_rows
+        a, a_stride = a_rows
+        row_stride, column_stride = by_column ? {0, 1} : {1, 0}
+        data = zip_view_rows(a, a_stride, b, row_stride, column_stride, rows, columns) { |x, y| yield x, y }
+        return NArray(V).from_storage(shape, data)
+      end
+    end
+    nil
+  end
+
+  private def zip_view_rows(a : Pointer(T), a_stride : Int32, b : Pointer(U),
+                            b_stride : Int32, b_column_stride : Int32, rows : Int32, columns : Int32,
+                            & : T, U -> V) : Slice(V) forall U, V
+    NArray(V).build_storage(rows * columns) do |output|
+      rows.times do |row|
+        left = a + row * a_stride
+        right = b + row * b_stride
+        target = output + row * columns
+        if b_column_stride == 0
+          value = right[0]
+          columns.times { |column| target[column] = yield left[column], value }
+        else
+          columns.times { |column| target[column] = yield left[column], right[column] }
+        end
+      end
+    end
   end
 
   private def zip_shape(other_shape : ::Array(Int32), operation : String)

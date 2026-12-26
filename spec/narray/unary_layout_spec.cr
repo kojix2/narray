@@ -46,6 +46,30 @@ describe "Built-in unary operations on projected arrays" do
     input[0, 0].should eq(-38)
   end
 
+  it "broadcasts over transposed and row-strided matrices in logical order" do
+    matrix = NArray(Float64).new([65, 37]).seq
+    [matrix.transpose, matrix[true, 1..32]].each do |view|
+      rows, columns = view.shape
+      row = NArray(Float64).new([1, columns]).seq(50)
+      column = NArray(Float64).new([rows, 1]).seq(1)
+      original = view.copy
+      (view + row).data.should eq((original + row).data)
+      (view + column).data.should eq((original + column).data)
+    end
+  end
+
+  it "adds large transposed snapshots without sharing their results" do
+    left = NArray(Int32).new([256, 257]).seq(-3).transpose
+    right = NArray(Int32).new([256, 257]).seq(12).transpose
+    result = left + right
+    expected = left.copy + right.copy
+    result.shape.should eq(expected.shape)
+    result.data.should eq(expected.data)
+    result[0, 0] = 111
+    left[0, 0].should eq(-3)
+    right[0, 0].should eq(12)
+  end
+
   it "handles scalar and empty layouts" do
     scalar = NArray(Float64).new([] of Int32, [-1.0])
     scalar.abs.shape.should eq([] of Int32)

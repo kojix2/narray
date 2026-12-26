@@ -12,6 +12,10 @@ class NArray(T)
         @size = Layout.size(@shape)
       end
 
+      def matrix_row_stride : Int32?
+        @strides[0] if @shape.size == 2 && @strides[1] == 1
+      end
+
       def offset(index : Int32) : Int32
         result = @start
         (@shape.size - 1).downto(0) do |axis|
