@@ -106,11 +106,19 @@ class NArray(T)
   end
 
   def min(*, nan : Bool = false) : T
-    elements[extremum_index(elements, false, nan)]
+    source = elements
+    {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
+      return primitive_extremum(source) { |value, best| value < best } unless nan
+    {% end %}
+    source[extremum_index(source, false, nan)]
   end
 
   def max(*, nan : Bool = false) : T
-    elements[extremum_index(elements, true, nan)]
+    source = elements
+    {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
+      return primitive_extremum(source) { |value, best| value > best } unless nan
+    {% end %}
+    source[extremum_index(source, true, nan)]
   end
 
   def minmax(*, nan : Bool = false) : Tuple(T, T)
@@ -352,6 +360,52 @@ class NArray(T)
       sum + squared_magnitude(value)
     end
     ::Math.sqrt(squares / count)
+  end
+
+  private def primitive_extremum(values : Slice(T), &better : T, T -> Bool) : T
+    count = values.size
+    raise Enumerable::EmptyError.new if count == 0
+    input = values.to_unsafe
+    first = input[0]
+    i = 1
+
+    {% if T <= Float %}
+      while first.nan?
+        return input[0] if i == count
+        first = input[i]
+        i += 1
+      end
+    {% end %}
+
+    best = first
+    {% if T <= Float || T == Int64 || T == UInt64 %}
+      # Independent accumulators keep comparisons from waiting on one another.
+      lanes = StaticArray(T, 4).new(first)
+      while i <= count - 4
+        {% for lane in 0..3 %}
+          value = input[i + {{lane}}]
+          lanes[{{lane}}] = value if yield value, lanes[{{lane}}]
+        {% end %}
+        i += 4
+      end
+      lanes.each { |value| best = value if yield value, best }
+    {% end %}
+    while i < count
+      value = input[i]
+      best = value if yield value, best
+      i += 1
+    end
+
+    {% if T <= Float %}
+      # The index-based reduction kept the sign of the first tied zero.
+      if best.zero?
+        count.times do |index|
+          value = input[index]
+          return value if value.zero?
+        end
+      end
+    {% end %}
+    best
   end
 
   private def extremum_index(values, maximum : Bool, nan : Bool) : Int32
