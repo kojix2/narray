@@ -27,6 +27,20 @@ describe "Primitive matrix sums" do
     NArray(Int32).zeros(0).mean.nan?.should be_true
   end
 
+  it "sums transposed Float32 rows in logical order and supports keepdims" do
+    matrix = NArray(Float32).zeros(257, 256)
+    matrix[0, 0], matrix[1, 0], matrix[2, 0] = 16_777_216_f32, 1_f32, -16_777_216_f32
+    matrix[256, 0] = 7_f32
+    transposed = matrix.transpose
+    sum = transposed.sum(axis: 1, keepdims: true)
+    sum.shape.should eq([256, 1])
+    sum[0, 0].should eq(7_f32)
+    sum.data.should eq(transposed.copy.sum(axis: 1, keepdims: true).data)
+
+    reshaped = matrix.transpose.reshape(257, 256)
+    reshaped.sum(axis: 1).data.should eq(reshaped.copy.sum(axis: 1).data)
+  end
+
   it "preserves accumulator types, numeric wrapping, and empty-axis results" do
     matrix = NArray(Int32)[[Int32::MAX, -3], [2, 5]]
     matrix.sum(axis: 0).data.should eq([2_147_483_649_i64, 2_i64])

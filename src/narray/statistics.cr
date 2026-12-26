@@ -50,10 +50,16 @@ class NArray(T)
 
   private def sum_matrix(axis : Int32, keepdims : Bool, type : U.class) : NArray(U) forall U
     rows, columns = @shape
-    source = elements.to_unsafe
-
     if axis == 1
       shape = keepdims ? [rows, 1] : [rows]
+      {% if T == Float32 %}
+        if size >= 65_536 && (projection = @buffer.projection)
+          if transposed = projection.transposed_matrix_data(rows, columns)
+            return sum_matrix_columns(transposed.to_unsafe, columns, rows, shape, U)
+          end
+        end
+      {% end %}
+      source = elements.to_unsafe
       {% if T == Float32 || T == Float64 %}
         if rows >= 4 && columns >= 64
           storage = NArray(U).build_storage(rows) do |output|
@@ -67,21 +73,26 @@ class NArray(T)
       end
     else
       shape = keepdims ? [1, columns] : [columns]
-      storage = NArray(U).build_storage(columns) do |output|
-        # Update every accumulator across a contiguous input row. Each
-        # column still accumulates values in its original row order.
-        columns.times { |column| output[column] = U.zero }
-        rows.times do |row|
-          input = source + row * columns
-          {% if T <= Int::Primitive %}
-            columns.times { |column| output[column] &+= U.new!(input[column]) }
-          {% else %}
-            columns.times { |column| output[column] += input[column] }
-          {% end %}
-        end
-      end
-      NArray(U).from_storage(shape, storage)
+      sum_matrix_columns(elements.to_unsafe, rows, columns, shape, U)
     end
+  end
+
+  private def sum_matrix_columns(source : Pointer(T), rows : Int32, columns : Int32,
+                                 shape : ::Array(Int32), type : U.class) : NArray(U) forall U
+    storage = NArray(U).build_storage(columns) do |output|
+      # Update every accumulator across a contiguous input row. Each
+      # column still accumulates values in its original row order.
+      columns.times { |column| output[column] = U.zero }
+      rows.times do |row|
+        input = source + row * columns
+        {% if T <= Int::Primitive %}
+          columns.times { |column| output[column] &+= U.new!(input[column]) }
+        {% else %}
+          columns.times { |column| output[column] += input[column] }
+        {% end %}
+      end
+    end
+    NArray(U).from_storage(shape, storage)
   end
 
   # Accumulate neighboring rows independently while preserving the order of
