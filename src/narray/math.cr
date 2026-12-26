@@ -196,7 +196,15 @@ class NArray(T)
   end
 
   private def zip_update(other : NArray(T), operation : String, & : T, T -> T) : self
-    {% if T <= Float || T == Complex %}
+    {% if T <= Int::Primitive && !T.union? %}
+      # Integer division can fail midway; compute before changing its receiver.
+      if operation != "divide" && @shape == other.dimensions && size == other.size
+        target = mutable_elements.to_unsafe
+        source = other.elements.to_unsafe
+        size.times { |i| target[i] = yield target[i], source[i] }
+        return self
+      end
+    {% elsif T <= Float || T == Complex %}
       if @shape == other.dimensions
         target = mutable_elements
         source = other.elements

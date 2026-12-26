@@ -117,4 +117,17 @@ describe "integer reductions" do
     values.mulsum(weights, axis: 1).data.should eq([4_i8, 10_i8])
     values.kahan_sum.should be_a(Int8)
   end
+
+  it "updates fixed-width integer arrays in place and leaves division failures atomic" do
+    receiver = NArray(Int32)[Int32::MAX, 6, 8]
+    view = receiver.view
+    saved = receiver.reshape(3)
+    receiver.add!(NArray(Int32)[1, 2, 3])
+    view.data.should eq([Int32::MIN, 8, 11])
+    saved.data.should eq([Int32::MAX, 6, 8])
+    receiver.add!(receiver.view)
+    view.data.should eq([0, 16, 22])
+    expect_raises(DivisionByZeroError) { receiver.divide!(NArray(Int32)[1, 2, 0]) }
+    view.data.should eq([0, 16, 22])
+  end
 end
