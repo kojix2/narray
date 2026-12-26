@@ -8,6 +8,8 @@ describe "NArray(Bool)" do
       inverse = ~mask
       mask.data.should eq(values)
       inverse.data.should eq(values.map { |value| !value })
+      mask.count(true).should eq(values.count(true))
+      mask.count(false).should eq(values.count(false))
       mask.count_true.should eq(values.count(true))
       inverse.count_true.should eq(values.count(false))
       (mask | inverse).should eq(NArray(Bool).ones(size))
@@ -30,6 +32,8 @@ describe "NArray(Bool)" do
     nullable.should eq(packed)
     nullable[1] = nil
     packed.should_not eq(nullable)
+    nullable.count(true).should eq(1)
+    nullable.count(false).should eq(0)
   end
 
   it "combines distinct packed masks across full and partial words" do

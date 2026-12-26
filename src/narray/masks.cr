@@ -22,6 +22,18 @@ class NArray(T)
     {% end %}
   end
 
+  def count(value : Bool) : Int32
+    {% if T == Bool %}
+      if projection = @buffer.projection
+        # Follow the logical selection without materializing the view.
+        return projection.size.times.count { |index| projection.unsafe_fetch(index) == value }
+      end
+      elements.count(value)
+    {% else %}
+      super
+    {% end %}
+  end
+
   def count_true : Int32
     elements.count(true)
   end

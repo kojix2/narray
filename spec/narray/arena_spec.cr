@@ -31,6 +31,8 @@ describe NArray::Arena do
       snapshot[0].should eq(1.0)
       restored[0].should eq(1.0)
       bool_view = NArray(Bool)[[true, false], [true, true]].transpose
+      bool_view.count(true).should eq(3)
+      bool_view.count(false).should eq(1)
       bool_view.data.should eq([true, true, false, true])
       {shared, snapshot, restored, bool_view}
     end
@@ -39,6 +41,7 @@ describe NArray::Arena do
     expect_raises(NArray::Arena::ClosedError) { escaped_snapshot.copy }
     expect_raises(NArray::Arena::ClosedError) { escaped_restored[0] }
     expect_raises(NArray::Arena::ClosedError) { escaped_mask.data }
+    expect_raises(NArray::Arena::ClosedError) { escaped_mask.count(true) }
   end
 
   it "preserves the lifetime of preexisting arrays during writes and materialization" do
