@@ -57,10 +57,7 @@ class NArray(T)
 
     def materialize : Slice(U) | PackedBits
       {% if U == Bool %}
-        source = @source.as(PackedBits)
-        PackedBits.build_stream(size) do |writer|
-          @layout.each_offset { |_, offset| writer.push(source.unsafe_fetch(offset)) }
-        end
+        @layout.copy(@source.as(PackedBits))
       {% else %}
         source = @source.as(Slice(U)).to_unsafe
         NArray(U).build_storage(size) { |output| @layout.copy(source, output) }

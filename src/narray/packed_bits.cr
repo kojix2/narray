@@ -85,6 +85,58 @@ class NArray(T)
       self
     end
 
+    # Copies a run from a separate buffer, preserving bits outside the run.
+    def copy_run_from(source : PackedBits, source_offset : Int32, output_offset : Int32, count : Int32) : Nil
+      return if count == 0
+
+      input = source.words.to_unsafe
+      output = @words.to_unsafe
+      output_word, output_bit = output_offset.divmod(WORD_BITS)
+
+      if output_bit > 0
+        prefix = {count, WORD_BITS - output_bit}.min
+        mask = ((1_u32 << prefix) - 1) << output_bit
+        value = read_partial_word(input, source_offset, prefix) << output_bit
+        output[output_word] = (output[output_word] & ~mask) | value
+        source_offset += prefix
+        count -= prefix
+        output_word += 1
+      end
+
+      full_words, tail = count.divmod(WORD_BITS)
+      if full_words > 0
+        source_word, source_bit = source_offset.divmod(WORD_BITS)
+        if source_bit == 0
+          (output + output_word).copy_from(input + source_word, full_words)
+        else
+          # An unaligned source word spans two consecutive storage words.
+          previous = input[source_word]
+          full_words.times do |index|
+            following = input[source_word + index + 1]
+            output[output_word + index] = (previous >> source_bit) | (following << (WORD_BITS - source_bit))
+            previous = following
+          end
+        end
+      end
+
+      if tail > 0
+        index = output_word + full_words
+        mask = (1_u32 << tail) - 1
+        value = read_partial_word(input, source_offset + full_words * WORD_BITS, tail)
+        output[index] = (output[index] & ~mask) | value
+      end
+    end
+
+    # Count is strictly less than a word. Read the next word only if the run crosses into it.
+    private def read_partial_word(input : Pointer(UInt32), offset : Int32, count : Int32) : UInt32
+      word, bit = offset.divmod(WORD_BITS)
+      value = input[word] >> bit
+      if count > WORD_BITS - bit
+        value |= input[word + 1] << (WORD_BITS - bit)
+      end
+      value & ((1_u32 << count) - 1)
+    end
+
     def replace(other : PackedBits) : self
       raise ArgumentError.new("Packed bit sizes do not match") unless size == other.size
       @words.copy_from(other.words) unless same?(other)

@@ -31,6 +31,21 @@ class NArray(T)
         end
       end
 
+      def copy(input : PackedBits) : PackedBits
+        unless @strides.last? == 1
+          return PackedBits.build_stream(size) do |writer|
+            each_offset { |_, offset| writer.push(input.unsafe_fetch(offset)) }
+          end
+        end
+
+        output = PackedBits.new(size)
+        rank, width = contiguous_run
+        Layout.each_offset(@shape.first(rank), @strides.first(rank)) do |run, offset|
+          output.copy_run_from(input, @start + offset, run * width, width)
+        end
+        output
+      end
+
       # Visit the source by stride and write results in logical row-major order.
       def map_values(input : Pointer(U), output : Pointer(V), &) : Nil forall U, V
         input += @start
@@ -45,13 +60,18 @@ class NArray(T)
         end
       end
 
-      private def copy_runs(input, output) : Nil
+      private def contiguous_run : Tuple(Int32, Int32)
         width = 1
         rank = @shape.size
         while rank > 0 && @strides[rank - 1] == width
           rank -= 1
           width *= @shape[rank]
         end
+        {rank, width}
+      end
+
+      private def copy_runs(input, output) : Nil
+        rank, width = contiguous_run
         Layout.each_offset(@shape.first(rank), @strides.first(rank)) do |run, offset|
           (output + run * width).copy_from(input + offset, width)
         end

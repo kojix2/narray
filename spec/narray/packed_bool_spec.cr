@@ -106,6 +106,52 @@ describe "NArray(Bool)" do
     view.shape.should eq([2, 33])
   end
 
+  it "copies aligned and unaligned slices across packed-word boundaries" do
+    [96, 97].each do |source_width|
+      rows = 5
+      values = Array(Bool).new(rows * source_width) { |i| (i * 37 + i // 7) % 11 < 5 }
+      source = NArray(Bool).new([rows, source_width], values)
+
+      [0, 1, 31, 32].each do |start|
+        [1, 15, 31, 32, 33, 63, 64, 65].each do |width|
+          next if start + width > source_width
+          expected = Array(Bool).new(rows * width) do |index|
+            row, column = index.divmod(width)
+            values[row * source_width + start + column]
+          end
+          sliced = source[true, start...(start + width)]
+          copy = sliced.copy
+          copy.shape.should eq([rows, width])
+          copy.data.should eq(expected)
+          copy.count_true.should eq(expected.count(true))
+          (~copy).count_true.should eq(expected.count(false))
+
+          copy[0, 0] = !expected.first
+          sliced[0, 0].should eq(expected.first)
+          sliced.view[0, 0] = !expected.first
+          source[0, start].should eq(expected.first)
+          copy[0, 0].should eq(!expected.first)
+        end
+      end
+    end
+  end
+
+  it "copies multi-axis packed runs and preserves logical order on transposes" do
+    values = Array(Bool).new(2 * 3 * 5 * 7) { |i| (i * 13 + i // 9) % 17 < 7 }
+    source = NArray(Bool).new([2, 3, 5, 7], values)
+    sliced = source[true, 0..1, true, true]
+    expected = values[0, 70] + values[105, 70]
+    copied = sliced.copy
+    copied.shape.should eq([2, 2, 5, 7])
+    copied.data.should eq(expected)
+    copied.count_true.should eq(expected.count(true))
+
+    matrix = NArray(Bool).new([3, 33], values.first(99))
+    transposed = matrix.transpose.copy
+    transposed.shape.should eq([33, 3])
+    transposed.data.should eq(Array(Bool).new(99) { |i| values[(i % 3) * 33 + i // 3] })
+  end
+
   it "extracts and assigns masks across zero, full, and partial words" do
     source = NArray(Int32).arange(0, 99)
     indices = (32...64).to_a + [65, 98]
