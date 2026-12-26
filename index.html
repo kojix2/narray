@@ -122,7 +122,7 @@ a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span>
     <use href="#octicon-link"/>
   </svg>
 </a>Optional BLAS acceleration</h2>
-<p>On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for <code>Float32</code>, <code>Float64</code>, and <code>Complex</code> inner products and matrix multiplication through <code>dot</code> and <code>matmul</code>. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.</p>
+<p>On Linux, macOS, and FreeBSD, NArray looks for a shared CBLAS library at runtime. It uses OpenBLAS or another compatible provider for <code>Float32</code>, <code>Float64</code>, and <code>Complex</code> inner products and matrix multiplication through <code>dot</code> and <code>matmul</code>. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. Missing libraries or functions fall back to Crystal kernels. BLAS may round floating-point results differently because it can change the order of operations.</p>
 <p><code>NArray.blas_library</code> reports the loaded library, or <code>nil</code> if none is available. Set <code>NARRAY_BLAS</code> before starting the program to override discovery.</p>
 <ul>
 <li><code>NARRAY_BLAS=/path/to/libopenblas.so</code> selects a shared library with the LP64 CBLAS interface (32-bit BLAS integers).</li>
