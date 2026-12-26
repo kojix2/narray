@@ -41,7 +41,7 @@ class NArray(T)
             output.copy_from(input, size)
           else
             {% if ((U <= Number::Primitive && !U.union?) || U == Complex) &&
-                   flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+                    flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
               row_bytes = columns.to_i64 * sizeof(U)
               if row_bytes * rows >= 1024 * 1024 && (row_bytes & 127) == 0 &&
                  (output.address & 31) == 0 && CpuFeatures::AVX2
@@ -89,11 +89,11 @@ class NArray(T)
                  addq $$128, %rax
                  cmpq $2, %rax
                  jb 1b"
-                : : "r"(input), "r"(output), "r"(width) : "rax", "ymm0", "ymm1", "ymm2", "ymm3", "cc", "memory" : "volatile")
+                    :: "r"(input), "r"(output), "r"(width) : "rax", "ymm0", "ymm1", "ymm2", "ymm3", "cc", "memory" : "volatile")
             input += stride
             output += width
           end
-          asm("sfence" : : : "memory" : "volatile")
+          asm("sfence" ::: "memory" : "volatile")
         end
       {% end %}
 

@@ -480,7 +480,7 @@ class NArray(T)
   # See also: `NArray#ne`, `NArray#==`.
   def eq(other : NArray(U)) : NArray(Bool) forall U
     {% if (T == Float32 || T == Int32) && U == T && flag?(:linux) && flag?(:x86_64) &&
-           compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+            compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
       if @shape == other.dimensions && size == other.size && size >= 1024 && CpuFeatures::AVX2
         bits = equal_32bit_avx2(elements.to_unsafe, other.elements.to_unsafe, size)
         return NArray(Bool).from_storage(@shape.dup, bits)

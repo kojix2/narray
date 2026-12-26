@@ -57,7 +57,7 @@
                popq %r14
                popq %r13
                popq %r12
-               retq" : : : : "volatile")
+               retq" :::: "volatile")
         end
       end
     end

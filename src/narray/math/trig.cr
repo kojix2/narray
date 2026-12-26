@@ -13,7 +13,7 @@ class NArray(T)
     # ```
     def self.sin(arr : NArray(T)) forall T
       {% if (T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) && flag?(:gnu) && !flag?(:static) &&
-             compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+              compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
         kernel = T == Float32 ? VectorMath::SIN_F32 : VectorMath::SIN_F64
         if arr.size >= 256 && !kernel.null?
           return arr.map_bulk_unary do |output, input, count|
