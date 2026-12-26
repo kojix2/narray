@@ -98,6 +98,13 @@ describe "Built-in unary operations on projected arrays" do
     matrix[true, 3..21].copy.data.should eq(matrix.data.each_slice(35).flat_map { |row| row[3..21] }.to_a)
   end
 
+  it "preserves integer absolute value overflow on a transposed input" do
+    source = NArray(Int32).new([7, 11]).seq(-42)
+    source.transpose.abs.data.should eq(source.transpose.copy.data.map(&.abs))
+    source[6, 10] = Int32::MIN
+    expect_raises(OverflowError) { source.transpose.abs }
+  end
+
   it "handles scalar and empty layouts" do
     scalar = NArray(Float64).new([] of Int32, [-1.0])
     scalar.abs.shape.should eq([] of Int32)

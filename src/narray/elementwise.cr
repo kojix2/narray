@@ -72,7 +72,18 @@ class NArray(T)
   end
 
   def abs
-    map_unary(&.abs)
+    {% if T <= Int::Signed && !T.union? %}
+      signs = T.zero
+      result = map_unary do |value|
+        absolute = value < 0 ? T.zero &- value : value
+        signs |= absolute
+        absolute
+      end
+      raise OverflowError.new if signs < 0
+      result
+    {% else %}
+      map_unary(&.abs)
+    {% end %}
   end
 
   def sign
