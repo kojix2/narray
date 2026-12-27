@@ -132,6 +132,12 @@ describe "Numo-style NArray operations" do
     b.min.should eq(1.0)
     b.min(nan: true).nan?.should be_true
     b.median.should eq(2.0)
+    b.median(nan: true).nan?.should be_true
+    rows = NArray(Float64)[[1.0, Float64::NAN], [3.0, 5.0]]
+    rows.median(axis: 1).data.should eq([1.0, 4.0])
+    propagated = rows.median(axis: 1, nan: true)
+    propagated[0].nan?.should be_true
+    propagated[1].should eq(4.0)
     NArray(Int64)[Int64::MAX - 1, Int64::MAX].median.should eq(Int64::MAX - 1)
     b.cumsum(nan: true).data.should eq([1.0, 1.0, 4.0])
     NArray(Int8)[100_i8, 100_i8].mean.should eq(100)

@@ -59,6 +59,26 @@
 # p a.sum(axis: 1, keepdims: true).shape # => [2, 1]
 # ```
 #
+# ## Broadcasting and matrix products
+#
+# Reduce each row to a mean, then subtract that mean from every element in its
+# row. `keepdims: true` gives the means a shape of `[2, 1]`, so subtraction
+# broadcasts them over the columns. Matrix multiplication then compares each
+# centered row with every other row.
+#
+# ```
+# require "narray"
+#
+# readings = NArray(Float64)[[1, 3], [7, 9]]
+# row_means = readings.mean(axis: 1, keepdims: true)
+# centered = readings - row_means
+# centered.to_a(Array(Array(Float64)))     # => [[-1.0, 1.0], [-1.0, 1.0]]
+# centered.matmul(centered.transpose).to_a # => [2.0, 2.0, 2.0, 2.0]
+# ```
+#
+# See `NArray::Math` for functions that apply to individual elements, such as
+# square roots, logarithms, and trigonometric functions.
+#
 # ## Temporary arrays
 #
 # Use `NArray::Arena` to give temporary array data a block-scoped lifetime.

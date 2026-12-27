@@ -152,7 +152,7 @@ class NArray(T)
   # # 2x2 matrix
   # a = NArray.new([2, 2], [4, 7, 2, 6])
   # inv_a = NArray.inv(a)
-  # # Expected inverse of [[4, 7], [2, 6]] is [[0.6, -0.7], [-0.2, 0.4]]
+  # inv_a.to_a # => [0.6, -0.7, -0.2, 0.4] (approximately)
   # ```
   #
   # Raises `ArgumentError` if the matrix is not 2-dimensional, not square, or singular.
@@ -269,8 +269,8 @@ class NArray(T)
   # Alias for inverse.
   #
   # ```
-  # a = NArray.new([2, 2], [1, 2, 3, 4])
-  # NArray.inverse(a) # Same as NArray.inv(a)
+  # a = NArray(Float64)[[2, 0], [0, 4]]
+  # NArray.inverse(a).to_a(Array(Array(Float64))) # => [[0.5, 0.0], [0.0, 0.25]]
   # ```
   #
   # See also: `NArray.inv`.
@@ -304,8 +304,8 @@ class NArray(T)
   # # 2x2 symmetric matrix
   # a = NArray.new([2, 2], [2, 1, 1, 2])
   # eigenvalues, eigenvectors = NArray.eig(a)
-  # # Eigenvalues should be 1.0 and 3.0
-  # # Eigenvectors are orthogonal and normalized
+  # eigenvalues.to_a.sort                                                          # => [1.0, 3.0]
+  # eigenvectors.transpose.dot(eigenvectors).close_to(NArray(Float64).eye(2)).all? # => true
   # ```
   #
   # Matrices larger than 2×2 must be real symmetric. Eigenvectors are returned as columns.
@@ -440,7 +440,7 @@ class NArray(T)
   # ```
   # a = NArray.new([2, 2], [2, 1, 1, 2])
   # eigenvalues, eigenvectors = NArray.eigen(a)
-  # # Same as NArray.eig(a)
+  # eigenvalues.to_a.sort # => [1.0, 3.0]
   # ```
   #
   # See also: `NArray.eig`.
@@ -459,6 +459,7 @@ class NArray(T)
   # a = NArray.new([2, 2], [1, 2, 3, 4])
   # u, s, vt = NArray.svd(a)
   # reconstructed = u.dot(s.diag).dot(vt)
+  # reconstructed.close_to(a).all? # => true
   # ```
   #
   # Raises `ArgumentError` if the matrix is not two-dimensional, contains

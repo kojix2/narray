@@ -20,6 +20,10 @@ class NArray(T)
   end
 
   # Sums all elements and returns a scalar. Pass `nan: true` to skip NaNs.
+  #
+  # ```
+  # NArray(Int32)[1, 2, 3].sum # => 6
+  # ```
   def sum(*, nan : Bool = false)
     source = elements
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
@@ -32,6 +36,11 @@ class NArray(T)
 
   # Sums along *axis* and returns an array over the remaining axes.
   # Use `keepdims: true` to retain the reduced axis with size 1.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.sum(axis: 0, keepdims: true).to_a(Array(Array(Int64))) # => [[4_i64, 6_i64]]
+  # ```
   def sum(*, axis : Int32, keepdims : Bool = false, nan : Bool = false)
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
       if ndim == 2 && !nan
@@ -112,12 +121,21 @@ class NArray(T)
     end
   end
 
+  # Multiplies all elements. An empty array has product one.
+  #
+  # ```
+  # NArray(Int32)[2, 3, 4].prod # => 24
+  # ```
   def prod(*, nan : Bool = false)
     prod_values(elements, nan)
   end
 
   # Returns the arithmetic mean across all elements as a scalar.
   # Pass `nan: true` to skip NaNs.
+  #
+  # ```
+  # NArray(Float64)[1, 3, 5].mean # => 3.0
+  # ```
   def mean(*, nan : Bool = false)
     values = elements
     {% if [Int8, UInt8, Int16, UInt16, Int32, UInt32].includes?(T) %}
@@ -132,23 +150,48 @@ class NArray(T)
     mean_values(values, nan)
   end
 
+  # Uses Kahan compensation when summing floating-point values, which can reduce rounding error.
+  #
+  # ```
+  # a = NArray(Float64)[1.0e16, 1.0, 1.0, -1.0e16]
+  # a.kahan_sum # => 2.0
+  # ```
   def kahan_sum(*, nan : Bool = false)
     kahan_sum_values(elements, nan)
   end
 
+  # Returns variance with a denominator of the number of observations minus *ddof*.
+  #
+  # ```
+  # NArray(Float64)[1, 3].var # => 2.0
+  # ```
   def var(*, ddof : Int32 = 1, nan : Bool = false) : Float64
     variance(elements, ddof, nan)
   end
 
+  # Returns the square root of the variance. The default *ddof* of one gives the sample standard deviation.
+  #
+  # ```
+  # NArray(Float64)[0, 2, 4].stddev # => 2.0
+  # ```
   def stddev(*, ddof : Int32 = 1, nan : Bool = false) : Float64
     ::Math.sqrt(var(ddof: ddof, nan: nan))
   end
 
   # Population standard deviation.
+  #
+  # ```
+  # NArray(Float64)[1, 3].std # => 1.0
+  # ```
   def std(*, nan : Bool = false) : Float64
     stddev(ddof: 0, nan: nan)
   end
 
+  # Returns the square root of the mean squared magnitude of the elements.
+  #
+  # ```
+  # NArray(Float64)[-3, 3].rms # => 3.0
+  # ```
   def rms(*, nan : Bool = false) : Float64
     rms_values(elements, nan)
   end
@@ -185,6 +228,11 @@ class NArray(T)
     end
   {% end %}
 
+  # Returns the smallest element.
+  #
+  # ```
+  # NArray(Int32)[7, -1, 3].min # => -1
+  # ```
   def min(*, nan : Bool = false) : T
     source = elements
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
@@ -197,6 +245,11 @@ class NArray(T)
     source[extremum_index(source, false, nan)]
   end
 
+  # Returns the largest element.
+  #
+  # ```
+  # NArray(Int32)[7, -1, 3].max # => 7
+  # ```
   def max(*, nan : Bool = false) : T
     source = elements
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
@@ -209,37 +262,81 @@ class NArray(T)
     source[extremum_index(source, true, nan)]
   end
 
+  # Returns the smallest and largest elements as a tuple.
+  #
+  # ```
+  # NArray(Int32)[7, -1, 3].minmax # => {-1, 7}
+  # ```
   def minmax(*, nan : Bool = false) : Tuple(T, T)
     {min(nan: nan), max(nan: nan)}
   end
 
+  # Returns the difference between the largest and smallest elements.
+  #
+  # ```
+  # NArray(Int32)[7, -1, 3].ptp # => 8
+  # ```
   def ptp(*, nan : Bool = false) : T
     low, high = minmax(nan: nan)
     high - low
   end
 
+  # Returns the flat index of the first smallest element.
+  #
+  # ```
+  # NArray(Int32)[7, -1, -1].argmin # => 1
+  # ```
   def argmin(*, nan : Bool = false) : Int32
     extremum_index(elements, false, nan)
   end
 
+  # Returns the flat index of the first largest element.
+  #
+  # ```
+  # NArray(Int32)[1, 7, 7].argmax # => 1
+  # ```
   def argmax(*, nan : Bool = false) : Int32
     extremum_index(elements, true, nan)
   end
 
+  # Returns the flat index of the smallest element, like `#argmin`.
+  #
+  # ```
+  # NArray(Int32)[7, -1, 3].min_index # => 1
+  # ```
   def min_index(*, nan : Bool = false) : Int32
     argmin(nan: nan)
   end
 
+  # Returns the flat index of the largest element, like `#argmax`.
+  #
+  # ```
+  # NArray(Int32)[2, 7, 3].max_index # => 1
+  # ```
   def max_index(*, nan : Bool = false) : Int32
     argmax(nan: nan)
   end
 
+  # Returns percentile *q* on a scale from 0 to 100, with linear interpolation between adjacent values.
+  #
+  # ```
+  # NArray(Float64)[0, 10, 20].percentile(25) # => 5.0
+  # ```
   def percentile(q : Number, *, nan : Bool = false) : Float64
     percentile_values(elements, percentile_fraction(q), nan)
   end
 
+  # Returns the median in the element type, averaging the middle pair for an even count.
+  # NaNs are skipped by default. Pass `nan: true` to propagate them.
+  #
+  # ```
+  # NArray(Float64)[7, 1, 3, 5].median # => 4.0
+  # a = NArray(Float64)[1.0, Float64::NAN, 3.0]
+  # a.median                 # => 2.0
+  # a.median(nan: true).nan? # => true
+  # ```
   def median(*, nan : Bool = false) : T
-    median_values(elements)
+    median_values(elements, nan)
   end
 
   {% for method, expression in {
@@ -255,34 +352,97 @@ class NArray(T)
                                  argmax:    "extremum_index(group, true, nan)",
                                  min_index: "group.flat_index(extremum_index(group, false, nan))",
                                  max_index: "group.flat_index(extremum_index(group, true, nan))",
-                                 median:    "median_values(group)",
+                                 median:    "median_values(group, nan)",
                                } %}
+    {% description, result = {
+         sum:       {"Sums the values".id, "[4.0, 6.0]".id},
+         prod:      {"Multiplies the values".id, "[3.0, 8.0]".id},
+         mean:      {"Computes the arithmetic mean".id, "[2.0, 3.0]".id},
+         kahan_sum: {"Sums the values with Kahan compensation".id, "[4.0, 6.0]".id},
+         rms:       {"Computes the root mean square".id, "[Math.sqrt(5), Math.sqrt(10)]".id},
+         min:       {"Finds the smallest value".id, "[1.0, 2.0]".id},
+         max:       {"Finds the largest value".id, "[3.0, 4.0]".id},
+         ptp:       {"Subtracts the smallest value from the largest".id, "[2.0, 2.0]".id},
+         argmin:    {"Finds the group-relative index of the first smallest value".id, "[1, 1]".id},
+         argmax:    {"Finds the group-relative index of the first largest value".id, "[0, 0]".id},
+         min_index: {"Finds the flat array index of the first smallest value".id, "[1, 3]".id},
+         max_index: {"Finds the flat array index of the first largest value".id, "[0, 2]".id},
+         median:    {"Computes the median".id, "[2.0, 3.0]".id},
+       }[method] %}
+    # {{description}} for each group along *axis*.
+    {% if method == :median %}
+      # NaNs are skipped by default. Pass `nan: true` to propagate them within a group.
+    {% end %}
+    #
+    # ```crystal
+    # a = NArray(Float64)[[3, 1], [4, 2]]
+    # a.{{method.id}}(axis: 1).to_a # => {{result}}
+    # ```
     def {{ method.id }}(*, axis, keepdims : Bool = false, nan : Bool = false)
       reduce_axis(axis, keepdims) { |group| {{ expression.id }} }
     end
   {% end %}
 
+  # Returns the minima and maxima along *axis* as a pair of arrays.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 3], [6, 2]]
+  # low, high = a.minmax(axis: 1)
+  # low.to_a  # => [1, 2]
+  # high.to_a # => [3, 6]
+  # ```
   def minmax(*, axis, keepdims : Bool = false, nan : Bool = false)
     {min(axis: axis, keepdims: keepdims, nan: nan), max(axis: axis, keepdims: keepdims, nan: nan)}
   end
 
+  # Computes variance for each group along *axis*.
+  #
+  # ```
+  # a = NArray(Float64)[[1, 3], [2, 6]]
+  # a.var(axis: 1).to_a # => [2.0, 8.0]
+  # ```
   def var(*, axis, keepdims : Bool = false, ddof : Int32 = 1, nan : Bool = false)
     reduce_axis(axis, keepdims) { |group| variance(group, ddof, nan) }
   end
 
+  # Computes the standard deviation along *axis*, for a sample by default.
+  #
+  # ```
+  # a = NArray(Float64)[[1, 3], [2, 6]]
+  # a.stddev(axis: 1, ddof: 0).to_a # => [1.0, 2.0]
+  # ```
   def stddev(*, axis, keepdims : Bool = false, ddof : Int32 = 1, nan : Bool = false)
     reduce_axis(axis, keepdims) { |group| ::Math.sqrt(variance(group, ddof, nan)) }
   end
 
+  # Computes the population standard deviation along *axis*.
+  #
+  # ```
+  # a = NArray(Float64)[[1, 3], [2, 6]]
+  # a.std(axis: 1).to_a # => [1.0, 2.0]
+  # ```
   def std(*, axis, keepdims : Bool = false, nan : Bool = false)
     stddev(axis: axis, keepdims: keepdims, ddof: 0, nan: nan)
   end
 
+  # Computes percentile *q* independently for each group along *axis*.
+  #
+  # ```
+  # a = NArray(Float64)[[0, 10], [20, 40]]
+  # a.percentile(50, axis: 1).to_a # => [5.0, 30.0]
+  # ```
   def percentile(q : Number, *, axis, keepdims : Bool = false, nan : Bool = false)
     fraction = percentile_fraction(q)
     reduce_axis(axis, keepdims) { |group| percentile_values(group, fraction, nan) }
   end
 
+  # Computes running sums. Without an axis, the accumulation follows row-major order through the whole array.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.cumsum(axis: 1).to_a # => [1, 3, 3, 7]
+  # a.cumsum.to_a          # => [1, 3, 6, 10]
+  # ```
   def cumsum(*, axis : Int32? = nil, nan : Bool = false)
     {% if T <= Int::Primitive && T.union? %}
       type = promoted_integer_type({{ T.union_types }})
@@ -292,6 +452,12 @@ class NArray(T)
     {% end %}
   end
 
+  # Computes running products, restarting at each group along *axis* when supplied.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.cumprod(axis: 0).to_a # => [1, 2, 3, 8]
+  # ```
   def cumprod(*, axis : Int32? = nil, nan : Bool = false)
     {% if T <= Int::Primitive && T.union? %}
       type = promoted_integer_type({{ T.union_types }})
@@ -301,6 +467,13 @@ class NArray(T)
     {% end %}
   end
 
+  # Sorts values in ascending order. With an axis, each group is sorted separately.
+  #
+  # ```
+  # a = NArray(Int32)[[4, 1], [2, 3]]
+  # a.sort(axis: 1).to_a # => [1, 4, 2, 3]
+  # a.sort.to_a          # => [1, 2, 3, 4]
+  # ```
   def sort(*, axis : Int32? = nil) : NArray(T)
     {% if (T <= Int::Primitive && !T.union? && T != Int128 && T != UInt128) || T == Float32 || T == Float64 %}
       if axis.nil? || Layout.axis(axis, ndim) == ndim - 1
@@ -311,6 +484,12 @@ class NArray(T)
     each_axis_group(axis, T) { |group| group.to_a.sort { |a, b| compare_values(a, b) } }
   end
 
+  # Returns the flat source indices of the sorted values, including when sorting along an axis.
+  #
+  # ```
+  # a = NArray(Int32)[[4, 1], [3, 2]]
+  # a.sort_index(axis: 1).to_a # => [1, 0, 3, 2]
+  # ```
   def sort_index(*, axis : Int32? = nil) : NArray(Int32)
     unless axis
       indices = (0...size).to_a
@@ -322,6 +501,12 @@ class NArray(T)
     end
   end
 
+  # Returns the group-relative indices that sort values along *axis*. Ties retain their original order.
+  #
+  # ```
+  # a = NArray(Int32)[[4, 1], [3, 2]]
+  # a.argsort.to_a # => [1, 0, 1, 0]
+  # ```
   def argsort(*, axis : Int32 = -1) : NArray(Int32)
     each_axis_group(axis, Int32) { |group| sorted_indices(group) }
   end
@@ -541,8 +726,12 @@ class NArray(T)
     a == b ? a : a * (1.0 - weight) + b * weight
   end
 
-  private def median_values(values) : T
-    sorted = values.reject { |value| nan_value?(value) }.sort!
+  private def median_values(values, nan : Bool) : T
+    sorted = values.reject do |value|
+      is_nan = nan_value?(value)
+      return value if is_nan && nan
+      is_nan
+    end.sort!
     if sorted.empty?
       {% if T <= Float %}
         return T::NAN

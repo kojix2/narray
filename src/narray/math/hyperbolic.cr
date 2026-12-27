@@ -1,5 +1,4 @@
 class NArray(T)
-  # Hyperbolic functions module
   module Math
     # Computes the hyperbolic sine of each element in the array.
     #

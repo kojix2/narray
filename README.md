@@ -35,6 +35,8 @@ Use `==` and `!=` for whole-array comparisons, and `eq` and `ne` for element-wis
 
 The API guide covers [indexing and slicing](https://kojix2.github.io/narray/NArray.html#indexing-and-slicing), [views, copies, and in-place updates](https://kojix2.github.io/narray/NArray.html#views-copies-and-in-place-updates), and [reductions along an axis](https://kojix2.github.io/narray/NArray.html#reductions-along-an-axis). See also the [sample programs](https://github.com/kojix2/narray/tree/main/examples).
 
+The [broadcasting and matrix products example](https://kojix2.github.io/narray/NArray.html#broadcasting-and-matrix-products) puts these operations together by centering rows and comparing them with a matrix product. The [array math reference](https://kojix2.github.io/narray/NArray/Math.html) shows element-wise functions and their in-place variants.
+
 ## Scoped arenas (Experimental)
 
 Use `NArray::Arena.open` to group temporary arrays with the same lifetime. See the [Arena guide](https://kojix2.github.io/narray/NArray/Arena.html) for examples of keeping a result after the block ends and reusing memory across loop iterations.

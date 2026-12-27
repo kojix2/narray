@@ -1,5 +1,20 @@
 class NArray(T)
-  # Exponential and logarithmic functions module
+  # Element-wise mathematical functions for arrays.
+  #
+  # Use functions such as `.sqrt` to produce a new array with the same shape.
+  # When a bang form is available, it writes back using the input's element type.
+  # Trigonometric functions work with radians, and binary functions such as
+  # `.hypot` broadcast their operands.
+  #
+  # ```
+  # require "narray"
+  #
+  # values = NArray(Float64)[1, 4, 9]
+  # NArray::Math.sqrt(values).to_a # => [1.0, 2.0, 3.0]
+  # values.to_a                    # => [1.0, 4.0, 9.0]
+  # NArray::Math.sqrt!(values)
+  # values.to_a # => [1.0, 2.0, 3.0]
+  # ```
   module Math
     # Computes the exponential of each element in the array.
     #

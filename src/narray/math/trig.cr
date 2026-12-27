@@ -1,5 +1,4 @@
 class NArray(T)
-  # Trigonometric functions module
   module Math
     # Computes the sine of each element in the array.
     #
@@ -52,10 +51,10 @@ class NArray(T)
     # Computes the tangent of each element in the array.
     #
     # ```
-    # a = NArray.new([2, 2], [0.0, Math::PI/4, Math::PI/2 - 0.01, Math::PI])
+    # a = NArray.new([2, 2], [0.0, Math::PI/4, -Math::PI/4, Math::PI])
     # b = NArray::Math.tan(a)
     # b.shape # => [2, 2]
-    # b.data  # => [0.0, 1.0, very large value, 0.0] (approximately)
+    # b.data  # => [0.0, 1.0, -1.0, 0.0] (approximately)
     # ```
     def self.tan(arr : NArray(T)) forall T
       arr.map { |value| ScalarMath.tan(value) }
@@ -64,9 +63,9 @@ class NArray(T)
     # Computes the tangent of each element in the array in-place.
     #
     # ```
-    # a = NArray.new([2, 2], [0.0, Math::PI/4, Math::PI/2 - 0.01, Math::PI])
+    # a = NArray.new([2, 2], [0.0, Math::PI/4, -Math::PI/4, Math::PI])
     # NArray::Math.tan!(a)
-    # a.data # => [0.0, 1.0, very large value, 0.0] (approximately)
+    # a.data # => [0.0, 1.0, -1.0, 0.0] (approximately)
     # ```
     def self.tan!(arr : NArray(T)) : NArray(T) forall T
       arr.mutable_elements.map! { |value| T.new(ScalarMath.tan(value)) }
