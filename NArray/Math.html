@@ -120,7 +120,18 @@
     Overview
   </h2>
 
-  <p>Exponential and logarithmic functions module</p>
+  <p>Element-wise mathematical functions for arrays.</p>
+<p>Use functions such as <code><a href="../NArray/Math.html#sqrt%28arr%3ANArray%28T%29%29forallT-class-method">.sqrt</a></code> to produce a new array with the same shape.
+When a bang form is available, it writes back using the input's element type.
+Trigonometric functions work with radians, and binary functions such as
+<code><a href="../NArray/Math.html#hypot%28a%3ANArray%2Cb%3ANArray%29-class-method">.hypot</a></code> broadcast their operands.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+values <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1</span>, <span class="n">4</span>, <span class="n">9</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.sqrt(values).to_a <span class="c"># =&gt; [1.0, 2.0, 3.0]</span>
+values.to_a                    <span class="c"># =&gt; [1.0, 4.0, 9.0]</span>
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.sqrt!(values)
+values.to_a <span class="c"># =&gt; [1.0, 2.0, 3.0]</span></code></pre>
 
 
 
@@ -147,35 +158,35 @@
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L330" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L607" target="_blank">
         narray/elementwise.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L3" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L18" target="_blank">
         narray/math/exponential.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L3" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L2" target="_blank">
         narray/math/hyperbolic.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/scalar.cr#L2" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/scalar.cr#L2" target="_blank">
         narray/math/scalar.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L3" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L2" target="_blank">
         narray/math/trig.cr
       </a>
     
@@ -216,6 +227,8 @@
       <li class="entry-summary">
         <a href="#acosh%28array%3ANArray%29-class-method" class="signature"><strong>.acosh</strong>(array : NArray)</a>
         
+          <div class="summary"><p>Computes the inverse hyperbolic cosine.</p></div>
+        
       </li>
     
       <li class="entry-summary">
@@ -234,6 +247,8 @@
     
       <li class="entry-summary">
         <a href="#asinh%28array%3ANArray%29-class-method" class="signature"><strong>.asinh</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Computes the inverse hyperbolic sine.</p></div>
         
       </li>
     
@@ -254,20 +269,28 @@
       <li class="entry-summary">
         <a href="#atan2%28a%3ANArray%2Cb%3ANArray%29-class-method" class="signature"><strong>.atan2</strong>(a : NArray, b : NArray)</a>
         
+          <div class="summary"><p>Computes the angle of (x, y) in radians from the arguments y and x.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#atan2%28a%3ANArray%2Cb%3ANumber%29-class-method" class="signature"><strong>.atan2</strong>(a : NArray, b : Number)</a>
+        
+          <div class="summary"><p>Computes the angle of (x, y) in radians from the arguments y and x.</p></div>
         
       </li>
     
       <li class="entry-summary">
         <a href="#atanh%28array%3ANArray%29-class-method" class="signature"><strong>.atanh</strong>(array : NArray)</a>
         
+          <div class="summary"><p>Computes the inverse hyperbolic tangent.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#cbrt%28array%3ANArray%29-class-method" class="signature"><strong>.cbrt</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Computes the cube root of each element.</p></div>
         
       </li>
     
@@ -302,10 +325,14 @@
       <li class="entry-summary">
         <a href="#erf%28array%3ANArray%29-class-method" class="signature"><strong>.erf</strong>(array : NArray)</a>
         
+          <div class="summary"><p>Computes the Gaussian error function.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#erfc%28array%3ANArray%29-class-method" class="signature"><strong>.erfc</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Computes the complementary error function.</p></div>
         
       </li>
     
@@ -326,40 +353,56 @@
       <li class="entry-summary">
         <a href="#exp10%28array%3ANArray%29-class-method" class="signature"><strong>.exp10</strong>(array : NArray)</a>
         
+          <div class="summary"><p>Raises ten to the power of each element.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#exp2%28array%3ANArray%29-class-method" class="signature"><strong>.exp2</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Raises two to the power of each element.</p></div>
         
       </li>
     
       <li class="entry-summary">
         <a href="#expm1%28array%3ANArray%29-class-method" class="signature"><strong>.expm1</strong>(array : NArray)</a>
         
+          <div class="summary"><p>Computes exp(x) minus one, including for values close to zero.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#frexp%28array%3ANArray%29-class-method" class="signature"><strong>.frexp</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Splits each value into a fraction and an integer exponent of two.</p></div>
         
       </li>
     
       <li class="entry-summary">
         <a href="#hypot%28a%3ANArray%2Cb%3ANArray%29-class-method" class="signature"><strong>.hypot</strong>(a : NArray, b : NArray)</a>
         
+          <div class="summary"><p>Computes the Euclidean length from two components.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#hypot%28a%3ANArray%2Cb%3ANumber%29-class-method" class="signature"><strong>.hypot</strong>(a : NArray, b : Number)</a>
+        
+          <div class="summary"><p>Computes the Euclidean length from two components.</p></div>
         
       </li>
     
       <li class="entry-summary">
         <a href="#ldexp%28a%3ANArray%2Cb%3ANArray%29-class-method" class="signature"><strong>.ldexp</strong>(a : NArray, b : NArray)</a>
         
+          <div class="summary"><p>Scales a value by two raised to an integer exponent.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#ldexp%28a%3ANArray%2Cb%3ANumber%29-class-method" class="signature"><strong>.ldexp</strong>(a : NArray, b : Number)</a>
+        
+          <div class="summary"><p>Scales a value by two raised to an integer exponent.</p></div>
         
       </li>
     
@@ -394,10 +437,14 @@
       <li class="entry-summary">
         <a href="#log1p%28array%3ANArray%29-class-method" class="signature"><strong>.log1p</strong>(array : NArray)</a>
         
+          <div class="summary"><p>Computes the natural logarithm of one plus each element.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#log2%28array%3ANArray%29-class-method" class="signature"><strong>.log2</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Computes the base-two logarithm of each element.</p></div>
         
       </li>
     
@@ -431,6 +478,8 @@
     
       <li class="entry-summary">
         <a href="#sinc%28array%3ANArray%29-class-method" class="signature"><strong>.sinc</strong>(array : NArray)</a>
+        
+          <div class="summary"><p>Computes sin(x) / x with the value at zero defined as one.</p></div>
         
       </li>
     
@@ -534,7 +583,7 @@ b.data  <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.5708] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L108" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L107" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -558,7 +607,7 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.5708] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L119" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L118" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -571,10 +620,17 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.5708] (approximately)</sp
         <a class="method-permalink" href="#acosh%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the inverse hyperbolic cosine.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">2.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.acosh(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 1.3170</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -599,7 +655,7 @@ b.data  <span class="c"># =&gt; [0.0, 0.5236, 0.7854, 1.5708] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L84" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L83" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -623,7 +679,7 @@ a.data <span class="c"># =&gt; [0.0, 0.5236, 0.7854, 1.5708] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L95" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L94" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -636,10 +692,17 @@ a.data <span class="c"># =&gt; [0.0, 0.5236, 0.7854, 1.5708] (approximately)</sp
         <a class="method-permalink" href="#asinh%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the inverse hyperbolic sine.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.asinh(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 0.8814</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -664,7 +727,7 @@ b.data  <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.4711] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L132" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L131" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -688,7 +751,7 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.4711] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L143" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L142" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -701,10 +764,18 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.4711] (approximately)</sp
         <a class="method-permalink" href="#atan2%28a%3ANArray%2Cb%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the angle of (x, y) in radians from the arguments y and x. The operands broadcast to the result shape.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.0</span>, <span class="n">1.0</span>]
+b <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">-1.0</span>, <span class="n">0.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.atan2(a, b).map { <span class="o">|</span>x<span class="o">|</span> x.round(<span class="n">4</span>) }.to_a <span class="c"># =&gt; [3.1416, 1.5708]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L343" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -717,10 +788,17 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.4711] (approximately)</sp
         <a class="method-permalink" href="#atan2%28a%3ANArray%2Cb%3ANumber%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the angle of (x, y) in radians from the arguments y and x. The second argument applies to every element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.0</span>, <span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.atan2(a, <span class="n">1.0</span>).map { <span class="o">|</span>x<span class="o">|</span> x.round(<span class="n">4</span>) }.to_a <span class="c"># =&gt; [0.0, 0.7854]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L343" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -733,10 +811,17 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.4711] (approximately)</sp
         <a class="method-permalink" href="#atanh%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the inverse hyperbolic tangent.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.5</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.atanh(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 0.5493</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -749,10 +834,17 @@ a.data <span class="c"># =&gt; [0.0, 0.7854, 1.0472, 1.4711] (approximately)</sp
         <a class="method-permalink" href="#cbrt%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the cube root of each element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">8.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.cbrt(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 2.0</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -777,7 +869,7 @@ b.data  <span class="c"># =&gt; [1.0, 0.0, -1.0, 0.0] (approximately)</span></co
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L36" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L35" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -801,7 +893,7 @@ a.data <span class="c"># =&gt; [1.0, 0.0, -1.0, 0.0] (approximately)</span></cod
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L47" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L46" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -826,7 +918,7 @@ b.data  <span class="c"># =&gt; [1.0, 1.1276, 1.5431, 3.7622] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L36" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L35" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -850,7 +942,7 @@ a.data <span class="c"># =&gt; [1.0, 1.1276, 1.5431, 3.7622] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L47" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L46" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -863,10 +955,17 @@ a.data <span class="c"># =&gt; [1.0, 1.1276, 1.5431, 3.7622] (approximately)</sp
         <a class="method-permalink" href="#erf%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the Gaussian error function.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.erf(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 0.8427</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L331" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L608" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -879,10 +978,17 @@ a.data <span class="c"># =&gt; [1.0, 1.1276, 1.5431, 3.7622] (approximately)</sp
         <a class="method-permalink" href="#erfc%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the complementary error function.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.erfc(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 0.1573</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L331" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L608" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -907,7 +1013,7 @@ b.data  <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L12" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L27" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -931,7 +1037,7 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L23" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L38" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -944,10 +1050,17 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#exp10%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Raises ten to the power of each element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">2.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.exp10(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 100.0</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -960,10 +1073,17 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#exp2%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Raises two to the power of each element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">3.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.exp2(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 8.0</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -976,10 +1096,17 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#expm1%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes exp(x) minus one, including for values close to zero.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.expm1(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 1.7183</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L331" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L608" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -992,10 +1119,20 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#frexp%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Splits each value into a fraction and an integer exponent of two. The two arrays reconstruct the input through <code><a href="../NArray/Math.html#ldexp%28a%3ANArray%2Cb%3ANArray%29-class-method">.ldexp</a></code>.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.5</span>, <span class="n">8.0</span>]
+fraction, exponent <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.frexp(a)
+fraction.to_a                               <span class="c"># =&gt; [0.5, 0.5]</span>
+exponent.to_a                               <span class="c"># =&gt; [0, 4]</span>
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.ldexp(fraction, exponent).to_a <span class="c"># =&gt; [0.5, 8.0]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L353" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L685" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1008,10 +1145,18 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#hypot%28a%3ANArray%2Cb%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the Euclidean length from two components. The operands broadcast to the result shape.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">3.0</span>, <span class="n">0.0</span>]
+b <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">4.0</span>, <span class="n">5.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.hypot(a, b).map { <span class="o">|</span>x<span class="o">|</span> x.round(<span class="n">4</span>) }.to_a <span class="c"># =&gt; [5.0, 5.0]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L343" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1024,10 +1169,17 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#hypot%28a%3ANArray%2Cb%3ANumber%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the Euclidean length from two components. The second argument applies to every element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">3.0</span>, <span class="n">0.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.hypot(a, <span class="n">4.0</span>).map { <span class="o">|</span>x<span class="o">|</span> x.round(<span class="n">4</span>) }.to_a <span class="c"># =&gt; [5.0, 4.0]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L343" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1040,10 +1192,18 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#ldexp%28a%3ANArray%2Cb%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Scales a value by two raised to an integer exponent. The operands broadcast to the result shape.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.5</span>, <span class="n">1.0</span>]
+b <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Int32</span>)[<span class="n">3</span>, <span class="n">2</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.ldexp(a, b).map { <span class="o">|</span>x<span class="o">|</span> x.round(<span class="n">4</span>) }.to_a <span class="c"># =&gt; [4.0, 4.0]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L343" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1056,10 +1216,17 @@ a.data <span class="c"># =&gt; [1.0, 2.7183, 7.3891, 20.0855] (approximately)</s
         <a class="method-permalink" href="#ldexp%28a%3ANArray%2Cb%3ANumber%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Scales a value by two raised to an integer exponent. The second argument applies to every element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.5</span>, <span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.ldexp(a, <span class="n">3</span>).map { <span class="o">|</span>x<span class="o">|</span> x.round(<span class="n">4</span>) }.to_a <span class="c"># =&gt; [4.0, 8.0]</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L343" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1084,7 +1251,7 @@ b.data  <span class="c"># =&gt; [0.0, 0.6931, 1.6094, 2.3026] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L36" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L51" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1108,7 +1275,7 @@ a.data <span class="c"># =&gt; [0.0, 0.6931, 1.6094, 2.3026] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L47" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L62" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1133,7 +1300,7 @@ b.data  <span class="c"># =&gt; [0.0, 1.0, 2.0, 3.0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L60" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L75" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1157,7 +1324,7 @@ a.data <span class="c"># =&gt; [0.0, 1.0, 2.0, 3.0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L71" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L86" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1170,10 +1337,17 @@ a.data <span class="c"># =&gt; [0.0, 1.0, 2.0, 3.0]</span></code></pre>
         <a class="method-permalink" href="#log1p%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the natural logarithm of one plus each element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.log1p(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 0.6931</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L331" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L608" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1186,10 +1360,17 @@ a.data <span class="c"># =&gt; [0.0, 1.0, 2.0, 3.0]</span></code></pre>
         <a class="method-permalink" href="#log2%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes the base-two logarithm of each element.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">8.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.log2(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 3.0</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1214,7 +1395,7 @@ b.data  <span class="c"># =&gt; [1.0, 4.0, 9.0, 16.0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L119" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L134" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1238,7 +1419,7 @@ a.data <span class="c"># =&gt; [1.0, 4.0, 9.0, 16.0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L130" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L145" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1263,7 +1444,7 @@ b.data  <span class="c"># =&gt; [0.0, 1.0, 0.0, -1.0] (approximately)</span></co
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L12" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L11" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1287,7 +1468,7 @@ a.data <span class="c"># =&gt; [0.0, 1.0, 0.0, -1.0] (approximately)</span></cod
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L23" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L22" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1300,10 +1481,17 @@ a.data <span class="c"># =&gt; [0.0, 1.0, 0.0, -1.0] (approximately)</span></cod
         <a class="method-permalink" href="#sinc%28array%3ANArray%29-class-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Computes sin(x) / x with the value at zero defined as one.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">0.0</span>]
+<span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.sinc(a)[<span class="n">0</span>].round(<span class="n">4</span>) <span class="c"># =&gt; 1.0</span></code></pre>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/elementwise.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/elementwise.cr#L626" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1328,7 +1516,7 @@ b.data  <span class="c"># =&gt; [0.0, 0.5211, 1.1752, 3.6269] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L12" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L11" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1352,7 +1540,7 @@ a.data <span class="c"># =&gt; [0.0, 0.5211, 1.1752, 3.6269] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L23" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L22" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1377,7 +1565,7 @@ b.data  <span class="c"># =&gt; [1.0, 2.0, 3.0, 4.0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L84" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L99" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1401,7 +1589,7 @@ a.data <span class="c"># =&gt; [1.0, 2.0, 3.0, 4.0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/exponential.cr#L106" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/exponential.cr#L121" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1417,16 +1605,16 @@ a.data <span class="c"># =&gt; [1.0, 2.0, 3.0, 4.0]</span></code></pre>
         <div class="doc">
           
           <p>Computes the tangent of each element in the array.</p>
-<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">0.0</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">4</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">2</span> <span class="o">-</span> <span class="n">0.01</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span>])
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">0.0</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">4</span>, <span class="o">-</span><span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">4</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span>])
 b <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.tan(a)
 b.shape <span class="c"># =&gt; [2, 2]</span>
-b.data  <span class="c"># =&gt; [0.0, 1.0, very large value, 0.0] (approximately)</span></code></pre>
+b.data  <span class="c"># =&gt; [0.0, 1.0, -1.0, 0.0] (approximately)</span></code></pre>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L60" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L59" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1442,15 +1630,15 @@ b.data  <span class="c"># =&gt; [0.0, 1.0, very large value, 0.0] (approximately
         <div class="doc">
           
           <p>Computes the tangent of each element in the array in-place.</p>
-<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">0.0</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">4</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">2</span> <span class="o">-</span> <span class="n">0.01</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span>])
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">2</span>, <span class="n">2</span>], [<span class="n">0.0</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">4</span>, <span class="o">-</span><span class="t">Math</span><span class="t">::</span><span class="t">PI</span><span class="o">/</span><span class="n">4</span>, <span class="t">Math</span><span class="t">::</span><span class="t">PI</span>])
 <span class="t">NArray</span><span class="t">::</span><span class="t">Math</span>.tan!(a)
-a.data <span class="c"># =&gt; [0.0, 1.0, very large value, 0.0] (approximately)</span></code></pre>
+a.data <span class="c"># =&gt; [0.0, 1.0, -1.0, 0.0] (approximately)</span></code></pre>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/trig.cr#L71" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/trig.cr#L70" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1475,7 +1663,7 @@ b.data  <span class="c"># =&gt; [0.0, 0.4621, 0.7616, 0.9640] (approximately)</s
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L60" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L59" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1499,7 +1687,7 @@ a.data <span class="c"># =&gt; [0.0, 0.4621, 0.7616, 0.9640] (approximately)</sp
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/9b2e83b9b6fdb1ae9cb73c7aa54c95b9e90aea06/src/narray/math/hyperbolic.cr#L71" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/e340309bff8038504e0bc80d54beda53b1c0e9cb/src/narray/math/hyperbolic.cr#L70" target="_blank">View source</a>]
         
       </div>
     </div>

@@ -132,6 +132,7 @@ a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span>
 <p>Use <code><a href="NArray.html">NArray</a>(T)</code> to choose the element type, or <code>NArray.new(shape, data)</code> to infer it from a Crystal array. <code>shape</code> and <code>data</code> return copies.</p>
 <p>Use <code>==</code> and <code>!=</code> for whole-array comparisons, and <code>eq</code> and <code>ne</code> for element-wise masks. A zero-dimensional NArray can also compare with a scalar.</p>
 <p>The API guide covers <a href="https://kojix2.github.io/narray/NArray.html#indexing-and-slicing">indexing and slicing</a>, <a href="https://kojix2.github.io/narray/NArray.html#views-copies-and-in-place-updates">views, copies, and in-place updates</a>, and <a href="https://kojix2.github.io/narray/NArray.html#reductions-along-an-axis">reductions along an axis</a>. See also the <a href="https://github.com/kojix2/narray/tree/main/examples">sample programs</a>.</p>
+<p>The <a href="https://kojix2.github.io/narray/NArray.html#broadcasting-and-matrix-products">broadcasting and matrix products example</a> puts these operations together by centering rows and comparing them with a matrix product. The <a href="https://kojix2.github.io/narray/NArray/Math.html">array math reference</a> shows element-wise functions and their in-place variants.</p>
 <h2><a id="scoped-arenas-experimental" class="anchor" href="#scoped-arenas-experimental">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
