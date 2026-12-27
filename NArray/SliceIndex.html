@@ -57,11 +57,6 @@
   <div class="types-list">
     <ul>
   
-  <li class=" " data-id="narray/Fiber" data-name="fiber">
-      <a href="../Fiber.html">Fiber</a>
-      
-    </li>
-  
   <li class="parent open current" data-id="narray/NArray" data-name="narray(t)">
       <a href="../NArray.html">NArray</a>
       
@@ -116,6 +111,20 @@
 
 
 
+  <h2>
+    <a id="overview" class="anchor" href="#overview">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Overview
+  </h2>
+
+  <p>A selector for one axis. An integer selects one position, a range or index array selects several, and <code>true</code> selects the whole axis.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Int32</span>)[[<span class="n">1</span>, <span class="n">2</span>], [<span class="n">3</span>, <span class="n">4</span>]]
+selectors <span class="o">=</span> [<span class="n">true</span>, <span class="n">1</span>] <span class="k">of</span> <span class="t">NArray</span><span class="t">::</span><span class="t">SliceIndex</span>
+a.slice(selectors).to_a <span class="c"># =&gt; [2, 4]</span></code></pre>
+
 
 
   <h2>
@@ -151,7 +160,7 @@
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/83722dab487567bbb0e83bfc08ad79531fde2a83/src/narray.cr#L498" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/6f7f85c3dd9a77697344fde630f80bd42fee940f/src/narray.cr#L521" target="_blank">
         narray.cr
       </a>
     

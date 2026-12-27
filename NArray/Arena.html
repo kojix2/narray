@@ -57,11 +57,6 @@
   <div class="types-list">
     <ul>
   
-  <li class=" " data-id="narray/Fiber" data-name="fiber">
-      <a href="../Fiber.html">Fiber</a>
-      
-    </li>
-  
   <li class="parent open current" data-id="narray/NArray" data-name="narray(t)">
       <a href="../NArray.html">NArray</a>
       
@@ -199,7 +194,7 @@ on exceptions.</p>
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/83722dab487567bbb0e83bfc08ad79531fde2a83/src/narray/arena.cr#L53" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/6f7f85c3dd9a77697344fde630f80bd42fee940f/src/narray/arena.cr#L53" target="_blank">
         narray/arena.cr
       </a>
     
@@ -294,12 +289,16 @@ on exceptions.</p>
 <p><em>chunk_size</em> sets the minimum size of a newly allocated chunk in bytes.
 The arena acquires more chunks as needed. A nonpositive size raises
 <code>ArgumentError</code>.</p>
+<pre><code class="language-crystal">total <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open(chunk_size: <span class="n">4096</span>) <span class="k">do</span>
+  <span class="t">NArray</span>(<span class="t">Int32</span>)[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>].sum
+<span class="k">end</span>
+total <span class="c"># =&gt; 6</span></code></pre>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/83722dab487567bbb0e83bfc08ad79531fde2a83/src/narray/arena.cr#L104" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/6f7f85c3dd9a77697344fde630f80bd42fee940f/src/narray/arena.cr#L121" target="_blank">View source</a>]
         
       </div>
     </div>

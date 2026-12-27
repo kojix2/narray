@@ -57,11 +57,6 @@
   <div class="types-list">
     <ul>
   
-  <li class=" " data-id="narray/Fiber" data-name="fiber">
-      <a href="../../Fiber.html">Fiber</a>
-      
-    </li>
-  
   <li class="parent open current" data-id="narray/NArray" data-name="narray(t)">
       <a href="../../NArray.html">NArray</a>
       
@@ -128,6 +123,13 @@
   </h2>
 
   <p>Raised when accessing array storage owned by a closed arena.</p>
+<pre><code class="language-crystal">a <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open { <span class="t">NArray</span>(<span class="t">Int32</span>)[<span class="n">1</span>, <span class="n">2</span>] }
+status <span class="o">=</span> <span class="k">begin</span>
+  a[<span class="n">0</span>]
+<span class="k">rescue</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span><span class="t">::</span><span class="t">ClosedError</span>
+  <span class="n">:closed</span>
+<span class="k">end</span>
+status <span class="c"># =&gt; :closed</span></code></pre>
 
 
 
@@ -154,7 +156,7 @@
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/83722dab487567bbb0e83bfc08ad79531fde2a83/src/narray/arena.cr#L55" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/6f7f85c3dd9a77697344fde630f80bd42fee940f/src/narray/arena.cr#L65" target="_blank">
         narray/arena.cr
       </a>
     
