@@ -163,8 +163,7 @@ class NArray(T)
 
     def data : Slice(U) | PackedBits
       @arena.try &.check_access
-      source = @data
-      source.is_a?(Projection(U)) ? source.contiguous(@arena) : source
+      contiguous_data
     end
 
     def projection : Projection(U)?
@@ -197,11 +196,12 @@ class NArray(T)
     end
 
     def writable_data
+      @arena.try &.check_access
       if @shared
         @data = copy_data(@arena)
         @shared = false
       end
-      data
+      contiguous_data
     end
 
     def unsafe_fetch(index : Int32) : U
@@ -213,6 +213,11 @@ class NArray(T)
       {% else %}
         source.as(Slice(U)).unsafe_fetch(index)
       {% end %}
+    end
+
+    private def contiguous_data : Slice(U) | PackedBits
+      source = @data
+      source.is_a?(Projection(U)) ? source.contiguous(@arena) : source
     end
   end
 

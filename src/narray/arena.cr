@@ -7,6 +7,8 @@ class NArray(T)
   # `Bool` array data in native memory on the calling fiber. Array metadata and
   # other element types use garbage-collected storage. Arrays created before
   # opening the arena retain their storage lifetime when updated inside it.
+  # Each fiber can open its own arena in a parallel execution context. Copy an
+  # arena-backed array in its owning fiber before sending it to another fiber.
   #
   # ## Keeping a result
   #
@@ -87,7 +89,9 @@ class NArray(T)
 
     @chunks = [] of Chunk
     @used = 0_i64
-    @closed = false
+    # Other fibers can inspect this flag when rejecting access. Only the owning
+    # fiber can use the chunks, so the flag does not publish their contents.
+    @closed = Atomic(Bool).new(false)
 
     private def initialize(@chunk_size : Int64, @fiber_id : UInt64, @pool : Pool?, @owns_pool : Bool)
     end
@@ -120,7 +124,9 @@ class NArray(T)
 
     # :nodoc:
     def check_access : Nil
-      raise ClosedError.new("NArray arena has closed. Call copy inside the arena to keep its data.") if @closed
+      if @closed.get(:relaxed)
+        raise ClosedError.new("NArray arena has closed. Call copy inside the arena to keep its data.")
+      end
       unless Fiber.current.object_id == @fiber_id
         raise ArgumentError.new("NArray arena storage belongs to a different fiber")
       end
@@ -143,7 +149,7 @@ class NArray(T)
     end
 
     protected def release : Nil
-      @closed = true
+      @closed.set(true, :relaxed)
       if @owns_pool
         @chunks.each { |chunk| LibC.free(chunk.data.as(Void*)) }
         pool.release
