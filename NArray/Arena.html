@@ -131,7 +131,9 @@
 <p><code><a href="../NArray/Arena.html#open%28%2A%2Cchunk_size%3AInt%3D64%2A1024%2C%26%29-class-method">NArray::Arena.open</a></code> places new primitive numeric, <code>Complex</code>, and packed
 <code>Bool</code> array data in native memory on the calling fiber. Array metadata and
 other element types use garbage-collected storage. Arrays created before
-opening the arena retain their storage lifetime when updated inside it.</p>
+opening the arena retain their storage lifetime when updated inside it.
+Each fiber can open its own arena in a parallel execution context. Copy an
+arena-backed array in its owning fiber before sending it to another fiber.</p>
 <h2><a id="keeping-a-result" class="anchor" href="#keeping-a-result">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
@@ -197,7 +199,7 @@ on exceptions.</p>
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/arena.cr#L51" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/83722dab487567bbb0e83bfc08ad79531fde2a83/src/narray/arena.cr#L53" target="_blank">
         narray/arena.cr
       </a>
     
@@ -297,7 +299,7 @@ The arena acquires more chunks as needed. A nonpositive size raises
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/arena.cr#L100" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/83722dab487567bbb0e83bfc08ad79531fde2a83/src/narray/arena.cr#L104" target="_blank">View source</a>]
         
       </div>
     </div>
