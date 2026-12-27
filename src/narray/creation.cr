@@ -198,6 +198,8 @@ class NArray(T)
     size == 0
   end
 
+  # Copies the shape and element storage. Objects referenced by elements are shared.
+  # A copy of an arena-backed array can outlive its arena.
   def copy : NArray(T)
     copy = {% if T == Bool %}
              @buffer.copy_data.as(PackedBits)
@@ -207,7 +209,8 @@ class NArray(T)
     NArray(T).from_storage(@shape.dup, copy)
   end
 
-  # Shares element updates with this array.
+  # Returns an array with separate shape metadata and shared element storage.
+  # Element updates through either array are visible to the other.
   def view : NArray(T)
     NArray(T).from_storage(@shape.dup, @buffer)
   end

@@ -19,6 +19,7 @@ class NArray(T)
     end
   end
 
+  # Sums all elements and returns a scalar. Pass `nan: true` to skip NaNs.
   def sum(*, nan : Bool = false)
     source = elements
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
@@ -29,6 +30,8 @@ class NArray(T)
     sum_reduction(source, nan)
   end
 
+  # Sums along *axis* and returns an array over the remaining axes.
+  # Use `keepdims: true` to retain the reduced axis with size 1.
   def sum(*, axis : Int32, keepdims : Bool = false, nan : Bool = false)
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
       if ndim == 2 && !nan
@@ -113,6 +116,8 @@ class NArray(T)
     prod_values(elements, nan)
   end
 
+  # Returns the arithmetic mean across all elements as a scalar.
+  # Pass `nan: true` to skip NaNs.
   def mean(*, nan : Bool = false)
     values = elements
     {% if [Int8, UInt8, Int16, UInt16, Int32, UInt32].includes?(T) %}

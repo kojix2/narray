@@ -1,10 +1,3 @@
-# Broadcasting functionality for NArray
-#
-# Broadcasting allows operations between arrays of different shapes.
-# It follows NumPy's broadcasting rules:
-# 1. Arrays with fewer dimensions are padded with ones on the left.
-# 2. Arrays with dimension size 1 are stretched to match the other array's size.
-# 3. Arrays with incompatible shapes cannot be broadcast.
 class NArray(T)
   # Checks if two shapes are broadcast compatible and returns the resulting shape.
   #

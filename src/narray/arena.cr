@@ -2,8 +2,54 @@ require "c/stdlib"
 
 class NArray(T)
   # **Experimental API.** The interface may change in future releases.
-  # Stores temporary numeric array elements in native memory owned by a block.
+  #
+  # `NArray::Arena.open` places new primitive numeric, `Complex`, and packed
+  # `Bool` array data in native memory on the calling fiber. Array metadata and
+  # other element types use garbage-collected storage. Arrays created before
+  # opening the arena retain their storage lifetime when updated inside it.
+  #
+  # ## Keeping a result
+  #
+  # Arena-backed data, including views of that data, becomes invalid when its
+  # block ends. Reading those elements afterward raises `ClosedError`. Return a
+  # scalar or call `NArray#copy` inside the block to keep an independent array.
+  #
+  # ```
+  # require "narray"
+  #
+  # total, saved = NArray::Arena.open do
+  #   values = NArray(Float64)[1, 2, 3] + 10
+  #   {values.sum, values.copy}
+  # end
+  #
+  # p total      # => 36.0
+  # p saved.to_a # => [11.0, 12.0, 13.0]
+  # ```
+  #
+  # ## Reusing memory in a loop
+  #
+  # Use one block for a group of arrays with the same lifetime. To reuse memory
+  # between loop iterations, open another block inside each iteration. Closing
+  # an inner block makes its chunks available for reuse and keeps the outer
+  # arrays valid. The outermost block frees all chunks when it exits, including
+  # on exceptions.
+  #
+  # ```
+  # require "narray"
+  #
+  # NArray::Arena.open do
+  #   input = NArray(Float64)[1, 2, 3]
+  #   2.times do
+  #     total = NArray::Arena.open do
+  #       (input + 2).sum
+  #     end
+  #     p total # => 12.0 on each iteration
+  #   end
+  #   p input.to_a # => [1.0, 2.0, 3.0]
+  # end
+  # ```
   class Arena
+    # Raised when accessing array storage owned by a closed arena.
     class ClosedError < Exception
     end
 
@@ -46,8 +92,11 @@ class NArray(T)
     private def initialize(@chunk_size : Int64, @fiber_id : UInt64, @pool : Pool?, @owns_pool : Bool)
     end
 
-    # **Experimental.** Uses this arena for new numeric array data on the calling fiber.
-    # Call `NArray#copy` inside the block to keep an array after it ends.
+    # Runs a block with an active arena and returns the block's result.
+    #
+    # *chunk_size* sets the minimum size of a newly allocated chunk in bytes.
+    # The arena acquires more chunks as needed. A nonpositive size raises
+    # `ArgumentError`.
     def self.open(*, chunk_size : Int = 64 * 1024, &)
       raise ArgumentError.new("Arena chunk size must be positive") unless chunk_size > 0
 

@@ -1,10 +1,3 @@
-# Operations for NArray
-#
-# This module provides various array manipulation operations for NArray, including:
-# - Reshaping arrays (reshape, reshape!)
-# - Transposing arrays (transpose, transpose!)
-# - Concatenating arrays (concatenate, vstack, hstack)
-# - Masking operations (mask, mask_set)
 class NArray(T)
   # Reshapes the array to the new shape.
   #

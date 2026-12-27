@@ -29,38 +29,15 @@ a[a.gt(3)].to_a          # => [4.0, 5.0, 6.0]
 a.dot(a.transpose).to_a  # => [14.0, 32.0, 32.0, 77.0]
 ```
 
-Use `NArray(T)` to choose the element type, or `NArray.new(shape, data)` to infer it from a Crystal array. `shape` and `data` return copies. Use `a[-1]` to read the last element or `a.view` to share element storage.
+Use `NArray(T)` to choose the element type, or `NArray.new(shape, data)` to infer it from a Crystal array. `shape` and `data` return copies.
 
 Use `==` and `!=` for whole-array comparisons, and `eq` and `ne` for element-wise masks. A zero-dimensional NArray can also compare with a scalar.
 
-Use `inplace` to update the receiver with one of `+`, `-`, `*`, or `/`.
-
-```crystal
-a.inplace + offset # updates a and returns it
-a.inplace * 2      # updates a again
-```
-
-The right operand can be a scalar or an array of the same element type. Later operators in the expression use ordinary array arithmetic.
-
-For more examples, see the [sample programs](examples/).
+The API guide covers [indexing and slicing](https://kojix2.github.io/narray/NArray.html#indexing-and-slicing), [views, copies, and in-place updates](https://kojix2.github.io/narray/NArray.html#views-copies-and-in-place-updates), and [reductions along an axis](https://kojix2.github.io/narray/NArray.html#reductions-along-an-axis). See also the [sample programs](https://github.com/kojix2/narray/tree/main/examples).
 
 ## Scoped arenas (Experimental)
 
-Use `NArray::Arena.open` to group temporary arrays with the same lifetime. Inside the block, new fixed-width numeric, complex, and packed boolean array data uses native memory released at block exit, including on exceptions.
-
-```crystal
-total = NArray::Arena.open do
-  (a + offset).abs.sum
-end
-
-saved = NArray::Arena.open do
-  (a + offset).copy
-end
-```
-
-Use `copy` inside the block to keep an independent array afterward. Views retain the lifetime of their source, and accessing arena data after the block raises `NArray::Arena::ClosedError`. Arenas are local to the calling fiber and can be nested. Existing arrays retain their storage lifetime when updated inside an arena.
-
-The optional `chunk_size:` keyword sets the minimum chunk size in bytes. For a loop, put `Arena.open` around the loop and use a nested `Arena.open` for each group of temporary arrays. Each inner scope invalidates its arrays and makes its chunks available for reuse. The outer scope releases the native memory when it ends. Array metadata and elements containing Crystal references use GC-managed memory.
+Use `NArray::Arena.open` to group temporary arrays with the same lifetime. See the [Arena guide](https://kojix2.github.io/narray/NArray/Arena.html) for examples of keeping a result after the block ends and reusing memory across loop iterations.
 
 ## Optional BLAS acceleration
 
@@ -79,4 +56,4 @@ Run `crystal spec`. The linear algebra comparisons require NumPy in the environm
 
 ## License
 
-[MIT](LICENSE). Maintained by [kojix2](https://github.com/kojix2).
+[MIT](https://github.com/kojix2/narray/blob/main/LICENSE). Maintained by [kojix2](https://github.com/kojix2).

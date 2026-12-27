@@ -1,10 +1,3 @@
-# Linear algebra operations for NArray
-#
-# This module provides various linear algebra operations for NArray, including:
-# - Determinant calculation
-# - Matrix inversion
-# - Eigenvalue decomposition
-# - Singular Value Decomposition (SVD)
 class NArray(T)
   # Computes the determinant of a square matrix.
   #

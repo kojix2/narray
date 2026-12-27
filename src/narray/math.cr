@@ -9,8 +9,9 @@ class NArray(T)
     end
   end
 
-  # Applies the next arithmetic operator to this array and returns the array.
-  # Supports addition, subtraction, multiplication, and division.
+  # Applies the next `+`, `-`, `*`, or `/` to this array and returns the receiver.
+  # The right operand can be a scalar or an array of the same element type.
+  # Later operators in the expression use ordinary array arithmetic.
   def inplace : Inplace(T)
     Inplace(T).new(self)
   end

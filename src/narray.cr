@@ -1,17 +1,67 @@
-# NArray: A multi-dimensional numerical array library for Crystal
+# A multidimensional array with elements of type `T` and a runtime shape.
+# Create one from a nested Crystal array with `NArray(Float64)[[1, 2], [3, 4]]`,
+# or pass a shape and flat data to `NArray.new`. Element-wise arithmetic
+# broadcasts compatible shapes along their trailing axes.
 #
-# NArray is a library for scientific computing with Crystal, inspired by NumPy and Numo::NArray.
-# It provides support for multi-dimensional arrays and various mathematical operations.
+# ## Indexing and slicing
 #
-# ## Features
+# Indices start at zero. A single integer indexes the flat, row-major order,
+# and a negative index counts from the end. With one index per axis, `true`
+# selects the whole axis and a `Range` selects part of it. Slices omit axes
+# selected by an integer. A boolean array mask selects elements into a flat array.
 #
-# * Support for multi-dimensional arrays (N-dimensional arrays)
-# * Various array creation functions (zeros, ones, arange, linspace, etc.)
-# * Array manipulation functions (reshape, transpose, concatenate, etc.)
-# * Mathematical operations (basic arithmetic operations, element-wise functions)
-# * Broadcasting support for operations between arrays of different shapes
-# * Linear algebra functions (matrix multiplication, determinant, inverse, eigenvalues, SVD)
-# * Statistical functions (mean, variance, standard deviation, etc.)
+# ```
+# require "narray"
+#
+# a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+# p a[0, 1]            # => 2
+# p a[-1]              # => 6
+# p a[1, true].shape   # => [3]
+# p a[true, 1..2].to_a # => [2, 3, 5, 6]
+# p a[a.gt(3)].to_a    # => [4, 5, 6]
+# ```
+#
+# ## Views, copies, and in-place updates
+#
+# A `#view` shares element updates with its source. A `#copy` has independent
+# element storage. A slice selected with a range preserves its values when the
+# source is updated. Use `#inplace` to update the receiver with `+`, `-`, `*`, or `/`.
+#
+# ```
+# require "narray"
+#
+# a = NArray(Int32)[1, 2, 3]
+# shared = a.view
+# saved = a.copy
+# slice = a[0..1]
+#
+# updated = shared.inplace + 10
+# p updated.same?(shared) # => true
+# p a.to_a                # => [11, 12, 13]
+# p saved.to_a            # => [1, 2, 3]
+# p slice.to_a            # => [1, 2]
+# ```
+#
+# ## Reductions along an axis
+#
+# For a matrix, `axis: 0` reduces the rows and gives one result per column.
+# `axis: 1` reduces the columns and gives one result per row. Negative axes
+# count from the end. Pass `keepdims: true` to retain reduced axes with size 1.
+#
+# ```
+# require "narray"
+#
+# a = NArray(Float64)[[1, 2, 3], [4, 5, 6]]
+# p a.sum                                # => 21.0
+# p a.sum(axis: 0).to_a                  # => [5.0, 7.0, 9.0]
+# p a.sum(axis: 1).to_a                  # => [6.0, 15.0]
+# p a.mean(axis: -1).to_a                # => [2.0, 5.0]
+# p a.sum(axis: 1, keepdims: true).shape # => [2, 1]
+# ```
+#
+# ## Temporary arrays
+#
+# Use `NArray::Arena` to give temporary array data a block-scoped lifetime.
 class NArray(T)
   VERSION = "0.1.0"
 
@@ -454,6 +504,8 @@ class NArray(T)
   end
 
   # Bracket slicing drops integer-indexed dimensions.
+  # Use `true` for a whole axis or a `Range` for part of it. A single selector
+  # operates on the flat, row-major order.
   def [](*indices : SliceIndex) : NArray(T)
     if indices.size == 1
       return NArray(T).from_storage([size], @buffer).select_slice(indices, false)
@@ -474,6 +526,7 @@ class NArray(T)
     view
   end
 
+  # Returns a one-dimensional array of elements selected by a same-shape mask.
   def [](mask : NArray(Bool)) : NArray(T)
     self.mask(mask)
   end
