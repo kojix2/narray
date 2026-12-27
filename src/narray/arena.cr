@@ -52,6 +52,16 @@ class NArray(T)
   # ```
   class Arena
     # Raised when accessing array storage owned by a closed arena.
+    #
+    # ```
+    # a = NArray::Arena.open { NArray(Int32)[1, 2] }
+    # status = begin
+    #   a[0]
+    # rescue NArray::Arena::ClosedError
+    #   :closed
+    # end
+    # status # => :closed
+    # ```
     class ClosedError < Exception
     end
 
@@ -101,6 +111,13 @@ class NArray(T)
     # *chunk_size* sets the minimum size of a newly allocated chunk in bytes.
     # The arena acquires more chunks as needed. A nonpositive size raises
     # `ArgumentError`.
+    #
+    # ```
+    # total = NArray::Arena.open(chunk_size: 4096) do
+    #   NArray(Int32)[1, 2, 3].sum
+    # end
+    # total # => 6
+    # ```
     def self.open(*, chunk_size : Int = 64 * 1024, &)
       raise ArgumentError.new("Arena chunk size must be positive") unless chunk_size > 0
 
@@ -166,6 +183,7 @@ class NArray(T)
   end
 end
 
+# :nodoc:
 class Fiber
   # :nodoc:
   property narray_active_arena : NArray::Arena?

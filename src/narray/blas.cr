@@ -2,6 +2,11 @@ require "complex"
 
 class NArray(T)
   # Whether this build enables the CBLAS backend.
+  # The default build uses Crystal kernels. With `-D narray_blas` and compatible linker flags, this method returns `true`.
+  #
+  # ```
+  # NArray.blas_enabled? # => false
+  # ```
   def self.blas_enabled? : Bool
     {{ flag?(:narray_blas) }}
   end

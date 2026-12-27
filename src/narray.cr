@@ -224,12 +224,21 @@ class NArray(T)
   protected getter buffer : Buffer(T)
 
   # Returns a copy of the dimensions, such as [2, 3] for a 2x3 array.
+  #
+  # ```
+  # NArray(Int32)[[1, 2], [3, 4]].shape # => [2, 2]
+  # ```
   def shape : ::Array(Int32)
     @shape.dup
   end
 
   # Returns a flat, shallow copy of the elements in row-major order (C-style).
   # Use `[]=` or `at_set` to change elements of this array.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.data # => [1, 2, 3, 4]
+  # ```
   def data : ::Array(T)
     elements.to_a
   end
@@ -407,6 +416,13 @@ class NArray(T)
   end
 
   # Gathers broadcasted coordinate arrays, one for each axis.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+  # rows = NArray(Int32)[0, 1]
+  # cols = NArray(Int32)[2, 0]
+  # a.at(rows, cols).to_a # => [3, 4]
+  # ```
   def at(*indices : NArray(Int32)) : NArray(T)
     unless indices.size == ndim
       raise IndexError.new("Wrong number of indices (#{indices.size} for #{ndim})")
@@ -495,15 +511,33 @@ class NArray(T)
     at_set(indices, value)
   end
 
+  # A selector for one axis. An integer selects one position, a range or index array selects several, and `true` selects the whole axis.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # selectors = [true, 1] of NArray::SliceIndex
+  # a.slice(selectors).to_a # => [2, 4]
+  # ```
   alias SliceIndex = Int32 | Range(Int32?, Int32?) | Range(Int32, Int32) |
                      Range(Nil, Int32) | Range(Int32, Nil) | Range(Nil, Nil) |
                      ::Array(Int32) | Bool
 
   # A single integer addresses the flat row-major data.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a[2]  # => 3
+  # a[-1] # => 4
+  # ```
   def [](index : Int32) : T
     @buffer.unsafe_fetch(normalize_index(index, size))
   end
 
+  # Returns the element at the given coordinates, with one integer per axis.
+  #
+  # ```
+  # NArray(Int32)[[1, 2], [3, 4]][1, 0] # => 3
+  # ```
   def [](*indices : Int32) : T
     at(*indices)
   end
@@ -511,6 +545,12 @@ class NArray(T)
   # Bracket slicing drops integer-indexed dimensions.
   # Use `true` for a whole axis or a `Range` for part of it. A single selector
   # operates on the flat, row-major order.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+  # a[1, 0..1].shape # => [2]
+  # a[1, 0..1].to_a  # => [4, 5]
+  # ```
   def [](*indices : SliceIndex) : NArray(T)
     if indices.size == 1
       return NArray(T).from_storage([size], @buffer).select_slice(indices, false)
@@ -518,6 +558,13 @@ class NArray(T)
     select_slice(indices, false)
   end
 
+  # Gathers flat positions and returns an array with the shape of *indices*.
+  #
+  # ```
+  # a = NArray(Int32)[10, 20, 30, 40]
+  # indices = NArray(Int32)[[3, 0], [1, 1]]
+  # a[indices].to_a(Array(Array(Int32))) # => [[40, 10], [20, 20]]
+  # ```
   def [](indices : NArray(Int32)) : NArray(T)
     positions = indices.elements
     shape = indices.dimensions.dup
@@ -527,20 +574,47 @@ class NArray(T)
     NArray(T).build(shape, positions.size) { |i| source[positions.unsafe_fetch(i)] }
   end
 
+  # Returns a view with shared element storage, like `#view`.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2]
+  # shared = a[]
+  # shared[0] = 9
+  # a[0] # => 9
+  # ```
   def [] : NArray(T)
     view
   end
 
   # Returns a one-dimensional array of elements selected by a same-shape mask.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a[a.gt(2)].to_a # => [3, 4]
+  # ```
   def [](mask : NArray(Bool)) : NArray(T)
     self.mask(mask)
   end
 
+  # Writes a converted value at a flat position. Negative positions count from the end.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a[-1] = 9
+  # a.to_a # => [1, 2, 3, 9]
+  # ```
   def []=(index : Int32, value : T | Number | Complex | Bool)
     converted = self.class.convert(value)
     mutable_elements[index] = converted
   end
 
+  # Writes values at flat positions. Array inputs broadcast to the shape of *indices*.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3, 4]
+  # a[NArray(Int32)[3, 0]] = NArray(Int32)[8, 9]
+  # a.to_a # => [9, 2, 3, 8]
+  # ```
   def []=(indices : NArray(Int32), value : T | NArray(T))
     offsets = indices.elements.map { |index| normalize_index(index, size) }
     if value.is_a?(NArray(T))
@@ -555,6 +629,13 @@ class NArray(T)
     end
   end
 
+  # Replaces the elements selected by a same-shape boolean mask.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3, 4]
+  # a[a.gt(2)] = 0
+  # a.to_a # => [1, 2, 0, 0]
+  # ```
   def []=(mask : NArray(Bool), value : T | Number | Complex | Bool | NArray(T))
     if value.is_a?(NArray(T))
       mask_set(mask, value)
@@ -563,6 +644,14 @@ class NArray(T)
     end
   end
 
+  # Writes an element at coordinates or assigns values to a slice selected with ranges or whole axes.
+  #
+  # ```
+  # a = NArray(Int32).zeros(2, 3)
+  # a[0, 1] = 8
+  # a[1, true] = NArray(Int32)[1, 2, 3]
+  # a.to_a # => [0, 8, 0, 1, 2, 3]
+  # ```
   def []=(first, second, *rest)
     args = {first, second, *rest}
     indices = args[0...-1]
@@ -579,10 +668,24 @@ class NArray(T)
   end
 
   # Slicing retains integer-indexed dimensions with length one.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+  # indices = [1, true] of NArray::SliceIndex
+  # a.slice(indices).shape # => [1, 3]
+  # a.slice(indices).to_a  # => [4, 5, 6]
+  # ```
   def slice(indices : ::Array(SliceIndex)) : NArray(T)
     select_slice(indices, true)
   end
 
+  # Selects a slice while keeping integer-indexed axes with length one.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+  # a.slice(true, 1).shape # => [2, 1]
+  # a.slice(true, 1).to_a  # => [2, 5]
+  # ```
   def slice(*indices : SliceIndex) : NArray(T)
     if indices.size == 1 && ndim != 1
       return NArray(T).from_storage([size], @buffer).select_slice(indices, true)
@@ -590,10 +693,26 @@ class NArray(T)
     select_slice(indices, true)
   end
 
+  # Assigns a slice and returns the receiver. An array value must match the slice shape, including axes of length one.
+  #
+  # ```
+  # a = NArray(Int32).zeros(2, 3)
+  # indices = [true, 1] of NArray::SliceIndex
+  # a.slice_set(indices, NArray(Int32)[[8], [9]])
+  # a.to_a # => [0, 8, 0, 0, 9, 0]
+  # ```
   def slice_set(indices : ::Array(SliceIndex), value : NArray(T) | T) : self
     assign_slice(indices, value, true)
   end
 
+  # Assigns an array to a slice with one selector per axis, like `#slice_set`.
+  #
+  # ```
+  # a = NArray(Int32).zeros(2, 2)
+  # indices = [true, 0] of NArray::SliceIndex
+  # a[indices] = NArray(Int32)[[8], [9]]
+  # a.to_a # => [8, 0, 9, 0]
+  # ```
   def []=(indices : ::Array(SliceIndex), value : NArray(T))
     slice_set(indices, value)
   end

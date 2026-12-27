@@ -67,6 +67,11 @@ describe NArray do
       arr = NArray(Float32).linspace(0, 1, 3)
       arr.data[0].should be_a(Float32)
     end
+
+    it "preserves both endpoints and accepts descending unsigned bounds" do
+      NArray(Float64).linspace(1e16, 1.0, 2).data.should eq([1e16, 1.0])
+      NArray(Float64).linspace(5_u32, 1_u32, 3).data.should eq([5.0, 3.0, 1.0])
+    end
   end
 
   describe ".new" do
