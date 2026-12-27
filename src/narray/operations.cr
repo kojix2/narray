@@ -87,10 +87,22 @@ class NArray(T)
     transpose((0...ndim).to_a.reverse!)
   end
 
+  # Permutes the axes into the given order. Each old axis must appear once.
+  #
+  # ```
+  # a = NArray(Int32).zeros(2, 3, 4)
+  # a.transpose(2, 0, 1).shape # => [4, 2, 3]
+  # ```
   def transpose(*axes : Int32) : NArray(T)
     transpose(axes.to_a)
   end
 
+  # Permutes axes from an array of indices. Axis numbers can be negative.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.transpose([-1, 0]).to_a(Array(Array(Int32))) # => [[1, 3], [2, 4]]
+  # ```
   def transpose(axes : ::Array(Int32)) : NArray(T)
     axes = axes.map { |axis| Layout.axis(axis, ndim) }
     unless axes.size == ndim && axes.uniq.size == ndim
@@ -135,10 +147,24 @@ class NArray(T)
     transpose!((0...ndim).to_a.reverse!)
   end
 
+  # Permutes the receiver's axes in place, using positional indices.
+  #
+  # ```
+  # a = NArray(Int32).zeros(2, 3, 4)
+  # a.transpose!(2, 0, 1)
+  # a.shape # => [4, 2, 3]
+  # ```
   def transpose!(*axes : Int32) : self
     transpose!(axes.to_a)
   end
 
+  # Permutes the receiver's axes in place using an array of axis indices.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.transpose!([1, 0])
+  # a.to_a # => [1, 3, 2, 4]
+  # ```
   def transpose!(axes : ::Array(Int32)) : self
     result = transpose(axes)
     @shape = result.dimensions
@@ -683,32 +709,63 @@ class NArray(T)
   # Operator overloads for comparison operations
 
   # Compares shapes and all corresponding elements. Use `eq` for an element-wise mask.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2]
+  # (a == NArray(Int32)[1, 2]) # => true
+  # (a == NArray(Int32)[1, 3]) # => false
+  # ```
   def ==(other : NArray) : Bool
     same_values?(other)
   end
 
   # Greater than operator (>)
+  #
+  # ```
+  # a = NArray(Int32)[1, 3]
+  # (a > NArray(Int32)[2, 2]).to_a # => [false, true]
+  # ```
   def >(other : NArray(T)) : NArray(Bool)
     gt(other)
   end
 
   # Greater than or equal to operator (>=)
+  #
+  # ```
+  # a = NArray(Int32)[1, 3]
+  # (a >= NArray(Int32)[2, 3]).to_a # => [false, true]
+  # ```
   def >=(other : NArray(T)) : NArray(Bool)
     ge(other)
   end
 
   # Less than operator (<)
+  #
+  # ```
+  # a = NArray(Int32)[1, 3]
+  # (a < NArray(Int32)[2, 2]).to_a # => [true, false]
+  # ```
   def <(other : NArray(T)) : NArray(Bool)
     lt(other)
   end
 
   # Less than or equal to operator (<=)
+  #
+  # ```
+  # a = NArray(Int32)[1, 3]
+  # (a <= NArray(Int32)[1, 2]).to_a # => [true, false]
+  # ```
   def <=(other : NArray(T)) : NArray(Bool)
     le(other)
   end
 
   # Compares a zero-dimensional array with a scalar. Numeric arrays cast the
   # scalar to their element type before comparison.
+  #
+  # ```
+  # (NArray(Int32).cast(5) == 5) # => true
+  # (NArray(Int32)[5] == 5)      # => false
+  # ```
   def ==(value other : T | Number | Complex | Bool) : Bool
     return false unless ndim == 0
 
@@ -720,21 +777,41 @@ class NArray(T)
   end
 
   # Greater than operator (>) with scalar
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3]
+  # (a > 2).to_a # => [false, false, true]
+  # ```
   def >(value other : T | Number | Complex | Bool) : NArray(Bool)
     gt(other)
   end
 
   # Greater than or equal to operator (>=) with scalar
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3]
+  # (a >= 2).to_a # => [false, true, true]
+  # ```
   def >=(value other : T | Number | Complex | Bool) : NArray(Bool)
     ge(other)
   end
 
   # Less than operator (<) with scalar
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3]
+  # (a < 2).to_a # => [true, false, false]
+  # ```
   def <(value other : T | Number | Complex | Bool) : NArray(Bool)
     lt(other)
   end
 
   # Less than or equal to operator (<=) with scalar
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3]
+  # (a <= 2).to_a # => [true, true, false]
+  # ```
   def <=(value other : T | Number | Complex | Bool) : NArray(Bool)
     le(other)
   end

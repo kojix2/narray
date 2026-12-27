@@ -12,6 +12,13 @@ class NArray(T)
   # Applies the next `+`, `-`, `*`, or `/` to this array and returns the receiver.
   # The right operand can be a scalar or an array of the same element type.
   # Later operators in the expression use ordinary array arithmetic.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2]
+  # updated = a.inplace + 3
+  # updated.same?(a) # => true
+  # a.to_a           # => [4, 5]
+  # ```
   def inplace : Inplace(T)
     Inplace(T).new(self)
   end
@@ -32,10 +39,32 @@ class NArray(T)
       end
     {% end %}
 
+    {% description, array_result, scalar_result = {
+         "+": {"Adds".id, "[3, 6]".id, "[4, 6]".id},
+         "-": {"Subtracts".id, "[1, 2]".id, "[0, 2]".id},
+         "*": {"Multiplies by".id, "[2, 8]".id, "[4, 8]".id},
+         "/": {"Divides by".id, "[2, 2]".id, "[1, 2]".id},
+       }[op.id.symbolize] %}
+    # {{description}} *other* element by element. The two shapes broadcast along their trailing axes.
+    #
+    # ```crystal
+    # a = NArray(Int32)[2, 4]
+    # b = NArray(Int32)[1, 2]
+    # (a {{op.id}} b).to_a # => {{array_result}}
+    # ```
     def {{ op.id }}(other : NArray(U)) forall U
       {{ zip_op }}(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
     end
 
+    # {{description}} the same *scalar* for each element of the array.
+    {% if op == "/" %}
+      # Integer quotients truncate toward zero.
+    {% end %}
+    #
+    # ```crystal
+    # a = NArray(Int32)[2, 4]
+    # (a {{op.id}} 2).to_a # => {{scalar_result}}
+    # ```
     def {{ op.id }}(scalar : Number | Complex)
       map_numeric(primitive_operand: scalar.is_a?(Number::Primitive), transpose_result: {{ op != "/" }}) do |a|
         {{ element_op }}(a, scalar)
@@ -86,11 +115,22 @@ class NArray(T)
     a / b
   end
 
+  # Negates each element and returns a new array of the same type.
+  #
+  # ```
+  # (-NArray(Int32)[1, -2]).to_a # => [-1, 2]
+  # ```
   def - : NArray(T)
     map { |value| T.new(-value) }
   end
 
   # Broadcasts two arrays and applies a block to each pair of elements.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # b = NArray(Int32)[10, 20]
+  # a.zip_map(b) { |value, offset| value + offset }.to_a # => [11, 22, 13, 24]
+  # ```
   def zip_map(other : NArray(U), & : T, U -> V) : NArray(V) forall U, V
     result_shape = zip_shape(other.dimensions, "combine")
     zip_values(other, result_shape, elements, other.elements) { |a, b| yield a, b }
@@ -316,28 +356,64 @@ class NArray(T)
     self
   end
 
+  # Contracts vectors or multiplies matrices, like `NArray.dot`.
+  #
+  # ```
+  # a = NArray(Int32)[2, 3]
+  # a.dot(NArray(Int32)[4, 5]).extract # => 23
+  # ```
   def dot(other : NArray(U)) forall U
     NArray.dot(self, other)
   end
 
+  # Multiplies this array by a matrix or vector, using the same rules as `#dot`.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.matmul(NArray(Int32)[10, 20]).to_a # => [50, 110]
+  # ```
   def matmul(other : NArray(U)) forall U
     dot(other)
   end
 
+  # Multiplies the broadcast operands element by element and sums the products to a scalar.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2, 3]
+  # a.mulsum(NArray(Int32)[2, 4, 6]) # => 28
+  # ```
   def mulsum(other : NArray(U), *, nan : Bool = false) forall U
     product = self * other
     product.sum_values(product.elements, nan)
   end
 
+  # Multiplies the broadcast operands and sums the products along *axis*.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.mulsum(NArray(Int32)[10, 20], axis: 1).to_a # => [50, 110]
+  # ```
   def mulsum(other : NArray(U), *, axis, keepdims : Bool = false, nan : Bool = false) forall U
     product = self * other
     product.reduce_axis(axis, keepdims) { |group| product.sum_values(group, nan) }
   end
 
+  # Computes the sum of element-wise products along one axis, defaulting to the last axis.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.inner(NArray(Int32)[2, 1]).to_a # => [4, 10]
+  # ```
   def inner(other : NArray(U), *, axis : Int32 = -1) forall U
     mulsum(other, axis: axis)
   end
 
+  # Forms an outer product. Two vectors produce a matrix with one value for each pair of elements.
+  #
+  # ```
+  # a = NArray(Int32)[1, 2]
+  # a.outer(NArray(Int32)[3, 4, 5]).to_a(Array(Array(Int32))) # => [[3, 4, 5], [6, 8, 10]]
+  # ```
   def outer(other : NArray(U), *, axis : Int32? = nil) forall U
     if axis
       relative = Layout.axis(axis, ndim) - {ndim, other.ndim}.max
@@ -352,6 +428,14 @@ class NArray(T)
     end
   end
 
+  # Forms a Kronecker product by multiplying the right operand by each element of the left operand.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # b = NArray(Int32)[[0, 1], [1, 0]]
+  # a.kron(b).shape         # => [4, 4]
+  # a.kron(b)[0, true].to_a # => [0, 1, 0, 2]
+  # ```
   def kron(other : NArray(U)) forall U
     rank = {ndim, other.ndim}.max
     left = ::Array(Int32).new(rank - ndim, 1).concat(@shape)
@@ -365,6 +449,12 @@ class NArray(T)
   # Matrix multiplication with vector contraction and broadcasting of batch axes.
   # A vector-vector product returns a zero-dimensional array.
   # A CBLAS library can change the order of floating-point operations.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # b = NArray(Int32)[[5, 6], [7, 8]]
+  # NArray.dot(a, b).to_a(Array(Array(Int32))) # => [[19, 22], [43, 50]]
+  # ```
   def self.dot(a : NArray(T), b : NArray(U)) forall T, U
     {% if T <= Int::Primitive && U <= Int::Primitive %}
       dot_with_type(a, b, promoted_integer_type({{ T.union_types + U.union_types }}))
@@ -590,6 +680,12 @@ class NArray(T)
     {% end %}
   {% end %}
 
+  # Multiplies two arrays using the same contraction and broadcasting rules as `.dot`.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # NArray.matmul(a, NArray(Int32).eye(2)).to_a # => [1, 2, 3, 4]
+  # ```
   def self.matmul(a : NArray, b : NArray)
     dot(a, b)
   end

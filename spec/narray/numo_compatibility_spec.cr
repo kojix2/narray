@@ -93,6 +93,7 @@ describe "Numo-style NArray operations" do
     a.repeat(2).data.should eq([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6])
     a.tile(2, 1).data.should eq(a.data + a.data)
     a.delete(-2, 1).data.should eq([1, 3, 4, 6])
+    a.delete(0..1).data.should eq([3, 4, 5, 6])
     a.insert(1, 0, axis: 0).data.should eq([1, 2, 3, 0, 0, 0, 4, 5, 6])
     a.append(a, axis: 0).shape.should eq([4, 3])
     a.diff(2).data.should eq([0, 0])

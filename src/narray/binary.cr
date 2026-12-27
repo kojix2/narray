@@ -1,4 +1,10 @@
 class NArray(T)
+  # Decodes elements from a byte slice in the selected byte order. Supply a shape or read the values as a vector.
+  #
+  # ```
+  # bytes = Bytes[1, 0, 2, 0]
+  # NArray(UInt16).from_binary(bytes, [1, 2], format: IO::ByteFormat::LittleEndian).to_a # => [1_u16, 2_u16]
+  # ```
   def self.from_binary(bytes : Bytes, shape : ::Array(Int32)? = nil, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian)
     count = binary_element_count(bytes)
     dimensions = shape ? shape.dup : [count]
@@ -30,10 +36,21 @@ class NArray(T)
     {% end %}
   end
 
+  # Decodes the raw bytes of a string. For printable numbers, use `.parse`.
+  #
+  # ```
+  # NArray(UInt8).from_binary("\x01\x02").to_a # => [1_u8, 2_u8]
+  # ```
   def self.from_binary(bytes : String, shape : ::Array(Int32)? = nil, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian)
     from_binary(bytes.to_slice, shape, format: format)
   end
 
+  # Encodes elements in row-major order using the requested byte order. Boolean elements are encoded as one byte each.
+  #
+  # ```
+  # a = NArray(UInt16)[258]
+  # a.to_binary(format: IO::ByteFormat::BigEndian).to_a # => [1_u8, 2_u8]
+  # ```
   def to_binary(*, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : Bytes
     {% if T == Bool %}
       native_binary_bytes
@@ -55,6 +72,14 @@ class NArray(T)
     {% end %}
   end
 
+  # Decodes bytes into the receiver's existing shape. The byte count must match the number and type of elements.
+  #
+  # ```
+  # a = NArray(UInt16).zeros(1, 2)
+  # a.store_binary(Bytes[0, 3, 0, 4], format: IO::ByteFormat::BigEndian)
+  # a.shape # => [1, 2]
+  # a.to_a  # => [3_u16, 4_u16]
+  # ```
   def store_binary(bytes : Bytes | String, *, format : IO::ByteFormat = IO::ByteFormat::SystemEndian) : self
     {% if T <= Number::Primitive && !T.union? %}
       if IO::ByteFormat::SystemEndian == format
@@ -94,10 +119,20 @@ class NArray(T)
     output.to_slice(length)
   end
 
+  # Parses printable numbers with configurable value and row separators, like `.parse`.
+  #
+  # ```
+  # NArray(Int32).from_string("1,2;3,4", delimiter: /,/).to_a(Array(Array(Int32))) # => [[1, 2], [3, 4]]
+  # ```
   def self.from_string(source : String, *, delimiter : Regex = /\s+/, rows : Regex = /[;\n]+/)
     parse(source, delimiter: delimiter, rows: rows)
   end
 
+  # Parses an array from text. By default whitespace separates values and semicolons or newlines separate rows.
+  #
+  # ```
+  # NArray(Int32).parse("1 2; 3 4").to_a(Array(Array(Int32))) # => [[1, 2], [3, 4]]
+  # ```
   def self.parse(source : String, *, delimiter : Regex = /\s+/, rows : Regex = /[;\n]+/)
     values = source.strip.split(rows, remove_empty: true).map do |row|
       row.strip.split(delimiter, remove_empty: true).map { |item| parse_element(item) }
@@ -117,18 +152,39 @@ class NArray(T)
     {% end %}
   end
 
+  # Reports the row-major layout convention used to index the array.
+  #
+  # ```
+  # NArray(Int32).zeros(2, 3).row_major? # => true
+  # ```
   def row_major? : Bool
     true
   end
 
+  # Reports whether the array uses column-major order as its primary layout convention.
+  #
+  # ```
+  # NArray(Int32).zeros(2, 3).column_major? # => false
+  # ```
   def column_major? : Bool
     false
   end
 
+  # Reports contiguous storage in the logical row-major representation, which a slice can materialize on demand.
+  #
+  # ```
+  # NArray(Int32)[[1, 2], [3, 4]].contiguous? # => true
+  # ```
   def contiguous? : Bool
     true
   end
 
+  # Reports whether column-major and row-major traversal are equivalent for this shape.
+  #
+  # ```
+  # NArray(Int32).zeros(3).fortran_contiguous?    # => true
+  # NArray(Int32).zeros(2, 3).fortran_contiguous? # => false
+  # ```
   def fortran_contiguous? : Bool
     @shape.count(&.>(1)) <= 1 || empty?
   end

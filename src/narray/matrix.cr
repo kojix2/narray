@@ -1,4 +1,10 @@
 class NArray(T)
+  # Extracts the diagonal in the two selected axes. The diagonal becomes the last axis of the result.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+  # a.diagonal(1).to_a # => [2, 6]
+  # ```
   def diagonal(offset : Int32 = 0, axis : Tuple(Int32, Int32) | ::Array(Int32) = {-2, -1}) : NArray(T)
     raise ArgumentError.new("Expected two diagonal axes") unless axis.size == 2
     a, b = Layout.axis(axis[0], ndim), Layout.axis(axis[1], ndim)
@@ -20,6 +26,11 @@ class NArray(T)
     NArray(T).from_storage(result_shape, result)
   end
 
+  # Builds a square diagonal matrix from each vector along the last axis.
+  #
+  # ```
+  # NArray(Int32)[2, 3].diag.to_a(Array(Array(Int32))) # => [[2, 0], [0, 3]]
+  # ```
   def diag(k : Int32 = 0) : NArray(T)
     length = @shape.last? || raise ArgumentError.new("diag requires an array of rank one or greater")
     width = (length.to_i64 + k.to_i64.abs).to_i32
@@ -35,15 +46,36 @@ class NArray(T)
     result
   end
 
+  # Sums the diagonal of each matrix over two axes. A single matrix gives a zero-dimensional result.
+  #
+  # ```
+  # a = NArray(Int32)[[1, 2], [3, 4]]
+  # a.trace.extract # => 5
+  # ```
   def trace(offset : Int32 = 0, axis : Tuple(Int32, Int32) | ::Array(Int32) = {-2, -1}, *, nan : Bool = false)
     diagonal(offset, axis).sum(axis: -1, nan: nan)
   end
 
   {% for name, comparison in {tril: ">=", triu: "<="} %}
+    {% side = name.id == "tril".id ? "below".id : "above".id %}
+    {% result = name.id == "tril".id ? "[1, 0, 3, 4]".id : "[1, 2, 0, 4]".id %}
+    # Returns a copy with only elements on and {{side}} diagonal *k* retained.
+    #
+    # ```crystal
+    # a = NArray(Int32)[[1, 2], [3, 4]]
+    # a.{{name.id}}.to_a # => {{result}}
+    # ```
     def {{ name.id }}(k : Int32 = 0) : NArray(T)
       copy.{{ (name.stringify + "!").id }}(k)
     end
 
+    # Zeros elements outside the triangle on and {{side}} diagonal *k* in the receiver.
+    #
+    # ```crystal
+    # a = NArray(Int32)[[1, 2], [3, 4]]
+    # a.{{(name.stringify + "!").id}}
+    # a.to_a # => {{result}}
+    # ```
     def {{ (name.stringify + "!").id }}(k : Int32 = 0) : self
       rows, cols = matrix_dimensions
       zero = self.class.convert(0)
@@ -63,6 +95,13 @@ class NArray(T)
   {% end %}
 
   {% for name in %w[diag_indices tril_indices triu_indices] %}
+    {% region, result = {diag_indices: {"on".id, "[0, 3]".id}, tril_indices: {"on and below".id, "[0, 2, 3]".id}, triu_indices: {"on and above".id, "[0, 1, 3]".id}}[name.id.symbolize] %}
+    # Returns flat indices {{region}} diagonal *k*, based on the last two axes.
+    #
+    # ```crystal
+    # a = NArray(Int32)[[1, 2], [3, 4]]
+    # a.{{name.id}}.to_a # => {{result}}
+    # ```
     def {{ name.id }}(k : Int32 = 0)
       rows, cols = matrix_dimensions
       NArray.{{ name.id }}(rows, cols, k)
@@ -75,6 +114,12 @@ class NArray(T)
   end
 
   # Rows are variables and columns are observations.
+  # Returns the covariance matrix. The default `ddof: 1` computes sample covariance.
+  #
+  # ```
+  # a = NArray(Float64)[[1, 2, 3], [2, 4, 6]]
+  # a.cov.to_a(Array(Array(Float64))) # => [[1.0, 2.0], [2.0, 4.0]]
+  # ```
   def cov(other : NArray? = nil, *, ddof : Int32 = 1, fweights : NArray? = nil, aweights : NArray? = nil)
     raise ArgumentError.new("ddof must be nonnegative") if ddof < 0
     unless 1 <= ndim <= 2 && (other.nil? || 1 <= other.ndim <= 2)
@@ -111,6 +156,11 @@ class NArray(T)
     weights
   end
 
+  # Returns the flat, row-major indices of diagonal *k* in a matrix of the given size.
+  #
+  # ```
+  # NArray.diag_indices(2, 3, 1).to_a # => [1, 5]
+  # ```
   def self.diag_indices(rows : Int32, cols : Int32 = rows, k : Int32 = 0)
     Layout.size([rows, cols])
     row, col, length = Layout.diagonal(rows, cols, k)
@@ -118,10 +168,20 @@ class NArray(T)
     NArray(Int32).from_storage([length], values)
   end
 
+  # Returns the flat indices on and below diagonal *k* in a matrix of the given size.
+  #
+  # ```
+  # NArray.tril_indices(2, 3).to_a # => [0, 3, 4]
+  # ```
   def self.tril_indices(rows : Int32, cols : Int32 = rows, k : Int32 = 0)
     triangle_indices(rows, cols, k, upper: false)
   end
 
+  # Returns the flat indices on and above diagonal *k* in a matrix of the given size.
+  #
+  # ```
+  # NArray.triu_indices(2, 3).to_a # => [0, 1, 2, 4, 5]
+  # ```
   def self.triu_indices(rows : Int32, cols : Int32 = rows, k : Int32 = 0)
     triangle_indices(rows, cols, k, upper: true)
   end
