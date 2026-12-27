@@ -134,28 +134,15 @@ a[<span class="n">1</span>, <span class="n">true</span>].to_a          <span cla
 a.sum(axis: <span class="n">1</span>).to_a      <span class="c"># =&gt; [6.0, 15.0]</span>
 a[a.gt(<span class="n">3</span>)].to_a          <span class="c"># =&gt; [4.0, 5.0, 6.0]</span>
 a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span></code></pre>
-<p>Use <code><a href="NArray.html">NArray</a>(T)</code> to choose the element type, or <code>NArray.new(shape, data)</code> to infer it from a Crystal array. <code>shape</code> and <code>data</code> return copies. Use <code>a[-1]</code> to read the last element or <code>a.view</code> to share element storage.</p>
+<p>Use <code><a href="NArray.html">NArray</a>(T)</code> to choose the element type, or <code>NArray.new(shape, data)</code> to infer it from a Crystal array. <code>shape</code> and <code>data</code> return copies.</p>
 <p>Use <code>==</code> and <code>!=</code> for whole-array comparisons, and <code>eq</code> and <code>ne</code> for element-wise masks. A zero-dimensional NArray can also compare with a scalar.</p>
-<p>Use <code>inplace</code> to update the receiver with one of <code>+</code>, <code>-</code>, <code>*</code>, or <code>/</code>.</p>
-<pre><code class="language-crystal">a.inplace <span class="o">+</span> offset <span class="c"># updates a and returns it</span>
-a.inplace <span class="o">*</span> <span class="n">2</span>      <span class="c"># updates a again</span></code></pre>
-<p>The right operand can be a scalar or an array of the same element type. Later operators in the expression use ordinary array arithmetic.</p>
-<p>For more examples, see the <a href="examples/">sample programs</a>.</p>
+<p>The API guide covers <a href="https://kojix2.github.io/narray/NArray.html#indexing-and-slicing">indexing and slicing</a>, <a href="https://kojix2.github.io/narray/NArray.html#views-copies-and-in-place-updates">views, copies, and in-place updates</a>, and <a href="https://kojix2.github.io/narray/NArray.html#reductions-along-an-axis">reductions along an axis</a>. See also the <a href="https://github.com/kojix2/narray/tree/main/examples">sample programs</a>.</p>
 <h2><a id="scoped-arenas-experimental" class="anchor" href="#scoped-arenas-experimental">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
   </svg>
 </a>Scoped arenas (Experimental)</h2>
-<p>Use <code>NArray::Arena.open</code> to group temporary arrays with the same lifetime. Inside the block, new fixed-width numeric, complex, and packed boolean array data uses native memory released at block exit, including on exceptions.</p>
-<pre><code class="language-crystal">total <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open <span class="k">do</span>
-  (a <span class="o">+</span> offset).abs.sum
-<span class="k">end</span>
-
-saved <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open <span class="k">do</span>
-  (a <span class="o">+</span> offset).copy
-<span class="k">end</span></code></pre>
-<p>Use <code>copy</code> inside the block to keep an independent array afterward. Views retain the lifetime of their source, and accessing arena data after the block raises <code><a href="NArray/Arena/ClosedError.html">NArray::Arena::ClosedError</a></code>. Arenas are local to the calling fiber and can be nested. Existing arrays retain their storage lifetime when updated inside an arena.</p>
-<p>The optional <code>chunk_size:</code> keyword sets the minimum chunk size in bytes. For a loop, put <code>Arena.open</code> around the loop and use a nested <code>Arena.open</code> for each group of temporary arrays. Each inner scope invalidates its arrays and makes its chunks available for reuse. The outer scope releases the native memory when it ends. Array metadata and elements containing Crystal references use GC-managed memory.</p>
+<p>Use <code>NArray::Arena.open</code> to group temporary arrays with the same lifetime. See the <a href="https://kojix2.github.io/narray/NArray/Arena.html">Arena guide</a> for examples of keeping a result after the block ends and reusing memory across loop iterations.</p>
 <h2><a id="optional-blas-acceleration" class="anchor" href="#optional-blas-acceleration">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
@@ -176,7 +163,7 @@ crystal spec -D narray_blas --link-flags=&quot;-lopenblas&quot;</code></pre>
     <use href="#octicon-link"/>
   </svg>
 </a>License</h2>
-<p><a href="LICENSE">MIT</a>. Maintained by <a href="https://github.com/kojix2">kojix2</a>.</p>
+<p><a href="https://github.com/kojix2/narray/blob/main/LICENSE">MIT</a>. Maintained by <a href="https://github.com/kojix2">kojix2</a>.</p>
 </div>
 </body>
 </html>

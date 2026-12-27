@@ -127,14 +127,69 @@
     Overview
   </h2>
 
-  <p>Operations for NArray</p>
-<p>This module provides various array manipulation operations for NArray, including:</p>
-<ul>
-<li>Reshaping arrays (reshape, reshape!)</li>
-<li>Transposing arrays (transpose, transpose!)</li>
-<li>Concatenating arrays (concatenate, vstack, hstack)</li>
-<li>Masking operations (mask, mask_set)</li>
-</ul>
+  <p>A multidimensional array with elements of type <code>T</code> and a runtime shape.
+Create one from a nested Crystal array with <code><a href="NArray.html">NArray</a>(Float64)[[1, 2], [3, 4]]</code>,
+or pass a shape and flat data to <code><a href="NArray.html#new-class-method">NArray.new</a></code>. Element-wise arithmetic
+broadcasts compatible shapes along their trailing axes.</p>
+<h2><a id="indexing-and-slicing" class="anchor" href="#indexing-and-slicing">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Indexing and slicing</h2>
+<p>Indices start at zero. A single integer indexes the flat, row-major order,
+and a negative index counts from the end. With one index per axis, <code>true</code>
+selects the whole axis and a <code>Range</code> selects part of it. Slices omit axes
+selected by an integer. A boolean array mask selects elements into a flat array.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Int32</span>)[[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+p a[<span class="n">0</span>, <span class="n">1</span>]            <span class="c"># =&gt; 2</span>
+p a[<span class="n">-1</span>]              <span class="c"># =&gt; 6</span>
+p a[<span class="n">1</span>, <span class="n">true</span>].shape   <span class="c"># =&gt; [3]</span>
+p a[<span class="n">true</span>, <span class="n">1</span>..<span class="n">2</span>].to_a <span class="c"># =&gt; [2, 3, 5, 6]</span>
+p a[a.gt(<span class="n">3</span>)].to_a    <span class="c"># =&gt; [4, 5, 6]</span></code></pre>
+<h2><a id="views-copies-and-in-place-updates" class="anchor" href="#views-copies-and-in-place-updates">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Views, copies, and in-place updates</h2>
+<p>A <code><a href="NArray.html#view%3ANArray%28T%29-instance-method">#view</a></code> shares element updates with its source. A <code><a href="NArray.html#copy%3ANArray%28T%29-instance-method">#copy</a></code> has independent
+element storage. A slice selected with a range preserves its values when the
+source is updated. Use <code><a href="NArray.html#inplace%3AInplace%28T%29-instance-method">#inplace</a></code> to update the receiver with <code><a href="NArray.html#%2B%28other%3ANArray%28U%29%29forallU-instance-method">#+</a></code>, <code><a href="NArray.html#-%3ANArray%28T%29-instance-method">#-</a></code>, <code><a href="NArray.html#%2A%28other%3ANArray%28U%29%29forallU-instance-method">#*</a></code>, or <code><a href="NArray.html#/%28other%3ANArray%28U%29%29forallU-instance-method">#/</a></code>.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Int32</span>)[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+shared <span class="o">=</span> a.view
+saved <span class="o">=</span> a.copy
+slice <span class="o">=</span> a[<span class="n">0</span>..<span class="n">1</span>]
+
+updated <span class="o">=</span> shared.inplace <span class="o">+</span> <span class="n">10</span>
+p updated.same?(shared) <span class="c"># =&gt; true</span>
+p a.to_a                <span class="c"># =&gt; [11, 12, 13]</span>
+p saved.to_a            <span class="c"># =&gt; [1, 2, 3]</span>
+p slice.to_a            <span class="c"># =&gt; [1, 2]</span></code></pre>
+<h2><a id="reductions-along-an-axis" class="anchor" href="#reductions-along-an-axis">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Reductions along an axis</h2>
+<p>For a matrix, <code>axis: 0</code> reduces the rows and gives one result per column.
+<code>axis: 1</code> reduces the columns and gives one result per row. Negative axes
+count from the end. Pass <code>keepdims: true</code> to retain reduced axes with size 1.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+p a.sum                                <span class="c"># =&gt; 21.0</span>
+p a.sum(axis: <span class="n">0</span>).to_a                  <span class="c"># =&gt; [5.0, 7.0, 9.0]</span>
+p a.sum(axis: <span class="n">1</span>).to_a                  <span class="c"># =&gt; [6.0, 15.0]</span>
+p a.mean(axis: <span class="n">-1</span>).to_a                <span class="c"># =&gt; [2.0, 5.0]</span>
+p a.sum(axis: <span class="n">1</span>, keepdims: <span class="n">true</span>).shape <span class="c"># =&gt; [2, 1]</span></code></pre>
+<h2><a id="temporary-arrays" class="anchor" href="#temporary-arrays">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Temporary arrays</h2>
+<p>Use <code><a href="NArray/Arena.html">NArray::Arena</a></code> to give temporary array data a block-scoped lifetime.</p>
 
 
 
@@ -175,154 +230,154 @@
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L15" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L65" target="_blank">
         narray.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/arena.cr#L3" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/arena.cr#L3" target="_blank">
         narray/arena.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L1" target="_blank">
         narray/binary.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/blas.cr#L3" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/blas.cr#L3" target="_blank">
         narray/blas.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/broadcast.cr#L8" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/broadcast.cr#L1" target="_blank">
         narray/broadcast.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/cpu_features.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/cpu_features.cr#L1" target="_blank">
         narray/cpu_features.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L3" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L3" target="_blank">
         narray/creation.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L1" target="_blank">
         narray/elementwise.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/layout.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/layout.cr#L1" target="_blank">
         narray/layout.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L8" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L1" target="_blank">
         narray/linalg.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L1" target="_blank">
         narray/manipulation.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L1" target="_blank">
         narray/masks.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L6" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L6" target="_blank">
         narray/math.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math/exponential.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math/exponential.cr#L1" target="_blank">
         narray/math/exponential.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math/hyperbolic.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math/hyperbolic.cr#L1" target="_blank">
         narray/math/hyperbolic.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math/scalar.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math/scalar.cr#L1" target="_blank">
         narray/math/scalar.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math/trig.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math/trig.cr#L1" target="_blank">
         narray/math/trig.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L1" target="_blank">
         narray/matrix.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L8" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L1" target="_blank">
         narray/operations.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/packed_bits.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/packed_bits.cr#L1" target="_blank">
         narray/packed_bits.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/primitive_sort.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/primitive_sort.cr#L1" target="_blank">
         narray/primitive_sort.cr
       </a>
     
     <br/>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L1" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L1" target="_blank">
         narray/statistics.cr
       </a>
     
@@ -876,6 +931,8 @@
       <li class="entry-summary">
         <a href="#%5B%5D%28mask%3ANArray%28Bool%29%29%3ANArray%28T%29-instance-method" class="signature"><strong>#[]</strong>(mask : NArray(Bool)) : NArray(T)</a>
         
+          <div class="summary"><p>Returns a one-dimensional array of elements selected by a same-shape mask.</p></div>
+        
       </li>
     
       <li class="entry-summary">
@@ -1128,6 +1185,8 @@
     
       <li class="entry-summary">
         <a href="#copy%3ANArray%28T%29-instance-method" class="signature"><strong>#copy</strong> : NArray(T)</a>
+        
+          <div class="summary"><p>Copies the shape and element storage.</p></div>
         
       </li>
     
@@ -1431,7 +1490,7 @@
       <li class="entry-summary">
         <a href="#inplace%3AInplace%28T%29-instance-method" class="signature"><strong>#inplace</strong> : Inplace(T)</a>
         
-          <div class="summary"><p>Applies the next arithmetic operator to this array and returns the array.</p></div>
+          <div class="summary"><p>Applies the next <code><a href="NArray.html#%2B%28other%3ANArray%28U%29%29forallU-instance-method">#+</a></code>, <code><a href="NArray.html#-%3ANArray%28T%29-instance-method">#-</a></code>, <code><a href="NArray.html#%2A%28other%3ANArray%28U%29%29forallU-instance-method">#*</a></code>, or <code><a href="NArray.html#/%28other%3ANArray%28U%29%29forallU-instance-method">#/</a></code> to this array and returns the receiver.</p></div>
         
       </li>
     
@@ -1611,6 +1670,8 @@
     
       <li class="entry-summary">
         <a href="#mean%28%2A%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#mean</strong>(*, nan : Bool = <span class="n">false</span>)</a>
+        
+          <div class="summary"><p>Returns the arithmetic mean across all elements as a scalar.</p></div>
         
       </li>
     
@@ -2046,10 +2107,14 @@
       <li class="entry-summary">
         <a href="#sum%28%2A%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#sum</strong>(*, nan : Bool = <span class="n">false</span>)</a>
         
+          <div class="summary"><p>Sums all elements and returns a scalar.</p></div>
+        
       </li>
     
       <li class="entry-summary">
         <a href="#sum%28%2A%2Caxis%3AInt32%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#sum</strong>(*, axis : Int32, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+          <div class="summary"><p>Sums along <em>axis</em> and returns an array over the remaining axes.</p></div>
         
       </li>
     
@@ -2211,7 +2276,7 @@
       <li class="entry-summary">
         <a href="#view%3ANArray%28T%29-instance-method" class="signature"><strong>#view</strong> : NArray(T)</a>
         
-          <div class="summary"><p>Shares element updates with this array.</p></div>
+          <div class="summary"><p>Returns an array with separate shape metadata and shared element storage.</p></div>
         
       </li>
     
@@ -2317,7 +2382,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L216" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L266" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2333,7 +2398,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L14" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L14" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2349,7 +2414,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L6" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L6" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2365,7 +2430,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L10" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L10" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2393,7 +2458,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L83" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L83" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2409,7 +2474,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L18" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L18" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2425,7 +2490,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L87" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L87" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2446,7 +2511,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L63" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L63" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2462,7 +2527,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L108" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L108" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2478,7 +2543,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L112" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L112" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2499,7 +2564,7 @@ arr.data  <span class="c"># =&gt; [1, 2, 3, 4]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/blas.cr#L5" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/blas.cr#L5" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2537,7 +2602,7 @@ result2.data  <span class="c"># =&gt; [1, 1, 1, 2, 2, 2]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/broadcast.cr#L91" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/broadcast.cr#L84" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2579,7 +2644,7 @@ result2.data  <span class="c"># =&gt; [1, 1, 1, 2, 2, 2]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/broadcast.cr#L34" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/broadcast.cr#L27" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2606,7 +2671,7 @@ of broadcasting would match the target shape.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/broadcast.cr#L149" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/broadcast.cr#L142" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2622,7 +2687,7 @@ of broadcasting would match the target shape.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L91" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L91" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2638,7 +2703,7 @@ of broadcasting would match the target shape.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L96" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L96" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2654,7 +2719,7 @@ of broadcasting would match the target shape.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L100" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L100" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2670,7 +2735,7 @@ of broadcasting would match the target shape.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L104" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L104" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2686,7 +2751,7 @@ of broadcasting would match the target shape.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L253" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L253" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2736,7 +2801,7 @@ c.data  <span class="c"># =&gt; [1, 2, 5, 6, 7, 3, 4, 8, 9, 10]</span></code></p
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L354" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L347" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2788,7 +2853,7 @@ a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">4<
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L47" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L40" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2812,7 +2877,7 @@ a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">4<
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L138" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L131" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2828,7 +2893,7 @@ a <span class="o">=</span> <span class="t">NArray</span>.new([<span class="n">4<
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L114" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L114" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2851,7 +2916,7 @@ A CBLAS library can change the order of floating-point operations.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L367" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L368" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2867,7 +2932,7 @@ A CBLAS library can change the order of floating-point operations.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L242" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L242" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2916,7 +2981,7 @@ Raises <code>ArgumentError</code> for invalid shapes or unsupported eigenvalues.
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L322" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L315" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2941,7 +3006,7 @@ eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L454" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L447" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2957,7 +3022,7 @@ eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L58" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L58" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2973,7 +3038,7 @@ eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L2" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L2" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -2989,7 +3054,7 @@ eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L33" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L33" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3005,7 +3070,7 @@ eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L97" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L97" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3021,7 +3086,7 @@ eigenvalues, eigenvectors <span class="o">=</span> <span class="t">NArray</span>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L44" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L44" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3059,7 +3124,7 @@ c.data  <span class="c"># =&gt; [1, 2, 5, 6, 7, 3, 4, 8, 9, 10]</span></code></p
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L449" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L442" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3099,7 +3164,7 @@ inv_a <span class="o">=</span> <span class="t">NArray</span>.inv(a)
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L168" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L161" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3123,7 +3188,7 @@ inv_a <span class="o">=</span> <span class="t">NArray</span>.inv(a)
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L284" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L277" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3145,7 +3210,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L72" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L72" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3161,7 +3226,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L79" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L79" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3177,7 +3242,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L592" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L593" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3193,7 +3258,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L142" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L142" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3209,7 +3274,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L142" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L142" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3225,7 +3290,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L22" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L22" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3241,7 +3306,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L30" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L30" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3257,7 +3322,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L34" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L34" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3273,7 +3338,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L34" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L34" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3289,7 +3354,7 @@ If <em>num</em> is 1, the result contains <em>start</em>.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L101" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L101" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3319,7 +3384,7 @@ nonfinite values, or the Jacobi iteration does not converge.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/linalg.cr#L473" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/linalg.cr#L466" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3335,7 +3400,7 @@ nonfinite values, or the Jacobi iteration does not converge.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L121" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L121" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3351,7 +3416,7 @@ nonfinite values, or the Jacobi iteration does not converge.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L125" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L125" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3388,7 +3453,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L422" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L415" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3404,7 +3469,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L26" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L26" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3420,7 +3485,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L34" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L34" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3436,7 +3501,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L34" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L34" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3466,7 +3531,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L25" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L25" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3482,7 +3547,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L29" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L29" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3498,7 +3563,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3514,7 +3579,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3530,7 +3595,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3546,7 +3611,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3562,7 +3627,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3578,7 +3643,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L57" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L57" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3594,7 +3659,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3610,7 +3675,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3626,7 +3691,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3642,7 +3707,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3658,7 +3723,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L88" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L89" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3674,7 +3739,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3690,7 +3755,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L21" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3711,7 +3776,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L708" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L701" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3732,7 +3797,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L740" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L733" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3748,7 +3813,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3764,7 +3829,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3785,7 +3850,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L713" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L706" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3806,7 +3871,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L745" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L738" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3827,7 +3892,7 @@ c.data  <span class="c"># =&gt; [1, 2, 3, 4, 5, 6, 7, 8, 9]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L693" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L686" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3849,7 +3914,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L719" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L712" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3870,7 +3935,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L698" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L691" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3891,7 +3956,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L730" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L723" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3912,7 +3977,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L703" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L696" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3933,7 +3998,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L735" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L728" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3949,7 +4014,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3965,7 +4030,7 @@ scalar to their element type before comparison.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -3992,7 +4057,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L423" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L473" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4013,7 +4078,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L448" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L498" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4029,7 +4094,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L464" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L516" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4042,10 +4107,15 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
         <a class="method-permalink" href="#%5B%5D%28mask%3ANArray%28Bool%29%29%3ANArray%28T%29-instance-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Returns a one-dimensional array of elements selected by a same-shape mask.</p>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L477" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L530" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4061,7 +4131,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L473" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L525" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4077,7 +4147,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L452" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L502" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4092,13 +4162,15 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       
         <div class="doc">
           
-          <p>Bracket slicing drops integer-indexed dimensions.</p>
+          <p>Bracket slicing drops integer-indexed dimensions.
+Use <code>true</code> for a whole axis or a <code>Range</code> for part of it. A single selector
+operates on the flat, row-major order.</p>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L457" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L509" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4126,7 +4198,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L439" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L489" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4142,7 +4214,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L481" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L534" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4158,7 +4230,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L486" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L539" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4174,7 +4246,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L500" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L553" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4190,7 +4262,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L539" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L592" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4206,7 +4278,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L508" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L561" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4222,7 +4294,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4238,7 +4310,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4254,7 +4326,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4270,7 +4342,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L7" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4286,7 +4358,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L45" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L45" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4302,7 +4374,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L74" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L74" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4329,7 +4401,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L68" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L68" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4345,7 +4417,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4361,7 +4433,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L208" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L208" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4377,7 +4449,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4393,7 +4465,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L91" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L91" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4409,7 +4481,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L87" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L87" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4425,7 +4497,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L204" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L204" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4441,7 +4513,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L220" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L225" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4457,7 +4529,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4473,7 +4545,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L216" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L221" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4489,7 +4561,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4505,7 +4577,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L320" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L325" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4532,7 +4604,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L337" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L387" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4557,7 +4629,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L350" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L400" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4578,7 +4650,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L355" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L405" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4606,7 +4678,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L382" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L432" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4634,7 +4706,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L400" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L450" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4650,7 +4722,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L92" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L92" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4666,7 +4738,7 @@ Raises <code>IndexError</code> if any index is out of bounds.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L84" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L84" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4693,7 +4765,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/broadcast.cr#L170" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/broadcast.cr#L163" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4709,7 +4781,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L181" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L181" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4725,7 +4797,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L161" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L161" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4741,7 +4813,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4757,7 +4829,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L129" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L129" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4773,7 +4845,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L148" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L148" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4789,7 +4861,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L153" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L153" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4805,7 +4877,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L124" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L124" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4821,7 +4893,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L83" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L83" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4837,7 +4909,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L172" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L172" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4853,7 +4925,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L180" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L180" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4869,7 +4941,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L128" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L128" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4882,10 +4954,16 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
         <a class="method-permalink" href="#copy%3ANArray%28T%29-instance-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Copies the shape and element storage. Objects referenced by elements are shared.
+A copy of an arena-backed array can outlive its arena.</p>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L201" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L203" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4901,7 +4979,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L278" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L278" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4917,7 +4995,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L282" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L282" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4933,7 +5011,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L25" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L25" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4949,7 +5027,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L17" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L17" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4965,7 +5043,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4981,7 +5059,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L49" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L49" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -4997,7 +5075,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5013,7 +5091,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L45" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L45" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5029,7 +5107,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5045,7 +5123,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L41" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L41" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5061,7 +5139,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5077,7 +5155,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L37" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L37" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5093,7 +5171,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5114,7 +5192,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L78" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L78" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5130,7 +5208,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L290" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L295" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5146,7 +5224,7 @@ result.data  <span class="c"># =&gt; [1, 2, 3, 1, 2, 3]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L281" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L286" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5168,7 +5246,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L178" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L228" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5184,7 +5262,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L318" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L318" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5200,7 +5278,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L143" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L143" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5216,7 +5294,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L23" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L23" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5232,7 +5310,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L65" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L65" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5248,7 +5326,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L2" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L2" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5264,7 +5342,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L219" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L219" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5280,7 +5358,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L300" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L300" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5296,7 +5374,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L304" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L304" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5312,7 +5390,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L318" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L319" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5328,7 +5406,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L132" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L132" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5355,7 +5433,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L215" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L218" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5380,7 +5458,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L352" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L355" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5396,7 +5474,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L74" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L74" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5427,7 +5505,7 @@ Use <code><a href="NArray.html#%5B%5D%3D%28indices%3AArray%28Int32%29%2Cvalue%3A
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L197" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L197" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5452,7 +5530,7 @@ mask.data <span class="c"># =&gt; [false, true, false, true, false]</span></code
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L463" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L456" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5480,7 +5558,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L481" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L474" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5496,7 +5574,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L14" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L14" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5512,7 +5590,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L347" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L350" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5528,7 +5606,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L329" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L332" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5544,7 +5622,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L235" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L238" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5560,7 +5638,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L10" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L10" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5576,7 +5654,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L58" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L58" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5592,7 +5670,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L54" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L54" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5608,7 +5686,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5624,7 +5702,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L322" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L322" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5640,7 +5718,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L326" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L326" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5656,7 +5734,7 @@ mask.data <span class="c"># =&gt; [true, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L132" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L132" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5681,7 +5759,7 @@ mask.data <span class="c"># =&gt; [false, false, true, true, true]</span></code>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L606" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L599" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5709,7 +5787,7 @@ mask.data <span class="c"># =&gt; [true, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L624" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L617" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5734,7 +5812,7 @@ mask.data <span class="c"># =&gt; [false, false, false, true, true]</span></code
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L575" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L568" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5762,7 +5840,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L593" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L586" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5778,7 +5856,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L128" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L128" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5794,7 +5872,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L200" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L200" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5810,7 +5888,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L192" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L192" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5826,7 +5904,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L228" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L228" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5842,7 +5920,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L236" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L236" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5858,7 +5936,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L262" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L265" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5874,7 +5952,7 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L336" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L337" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5889,14 +5967,15 @@ mask.data <span class="c"># =&gt; [true, false, false]</span></code></pre>
       
         <div class="doc">
           
-          <p>Applies the next arithmetic operator to this array and returns the array.
-Supports addition, subtraction, multiplication, and division.</p>
+          <p>Applies the next <code><a href="NArray.html#%2B%28other%3ANArray%28U%29%29forallU-instance-method">#+</a></code>, <code><a href="NArray.html#-%3ANArray%28T%29-instance-method">#-</a></code>, <code><a href="NArray.html#%2A%28other%3ANArray%28U%29%29forallU-instance-method">#*</a></code>, or <code><a href="NArray.html#/%28other%3ANArray%28U%29%29forallU-instance-method">#/</a></code> to this array and returns the receiver.
+The right operand can be a scalar or an array of the same element type.
+Later operators in the expression use ordinary array arithmetic.</p>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L14" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L15" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5912,7 +5991,7 @@ Supports addition, subtraction, multiplication, and division.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L152" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L152" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5928,7 +6007,7 @@ Supports addition, subtraction, multiplication, and division.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L165" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L165" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5953,7 +6032,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L713" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L766" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5969,7 +6048,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L244" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L244" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -5985,7 +6064,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L252" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L252" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6001,7 +6080,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L240" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6017,7 +6096,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L260" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L260" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6033,7 +6112,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L260" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L260" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6049,7 +6128,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L130" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L135" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6065,7 +6144,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6081,7 +6160,7 @@ arr.inspect <span class="c"># =&gt; &quot;NArray(Int32)[shape=[2, 2], ndim=2, si
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L354" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L355" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6106,7 +6185,7 @@ mask.data <span class="c"># =&gt; [true, true, true, false, false]</span></code>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L668" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L661" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6134,7 +6213,7 @@ mask.data <span class="c"># =&gt; [false, true, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L686" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L679" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6150,7 +6229,7 @@ mask.data <span class="c"># =&gt; [false, true, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L189" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L189" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6166,7 +6245,7 @@ mask.data <span class="c"># =&gt; [false, true, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L266" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L269" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6191,7 +6270,7 @@ mask.data <span class="c"># =&gt; [true, true, false, false, false]</span></code
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L637" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L630" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6219,7 +6298,7 @@ mask.data <span class="c"># =&gt; [false, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L655" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L648" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6245,7 +6324,7 @@ mask.data <span class="c"># =&gt; [false, false, true]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L357" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L360" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6274,7 +6353,7 @@ from there.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L412" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L415" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6304,7 +6383,7 @@ result.data  <span class="c"># =&gt; [1, 3, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L172" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L165" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6320,7 +6399,7 @@ result.data  <span class="c"># =&gt; [1, 3, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L76" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L76" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6348,7 +6427,7 @@ result.data  <span class="c"># =&gt; [3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L218" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L211" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6380,7 +6459,7 @@ Raises <code>ArgumentError</code> if the values array does not have the correct 
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L273" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L266" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6409,7 +6488,7 @@ arr.data <span class="c"># =&gt; [0, 2, 0, 4, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L241" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L234" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6436,7 +6515,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L312" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L305" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6452,7 +6531,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L322" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L323" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6468,7 +6547,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L195" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L200" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6484,7 +6563,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6500,7 +6579,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L228" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L233" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6516,7 +6595,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6529,10 +6608,16 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
         <a class="method-permalink" href="#mean%28%2A%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Returns the arithmetic mean across all elements as a scalar.
+Pass <code>nan: true</code> to skip NaNs.</p>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L116" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L121" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6548,7 +6633,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6564,7 +6649,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L236" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L241" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6580,7 +6665,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6596,7 +6681,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L183" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L188" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6612,7 +6697,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6628,7 +6713,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L224" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L229" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6644,7 +6729,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6660,7 +6745,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L207" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L212" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6676,7 +6761,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L260" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L265" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6692,7 +6777,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L295" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L295" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6708,7 +6793,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L326" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L327" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6724,7 +6809,7 @@ arr.data <span class="c"># =&gt; [1, 2, 0, 0, 0]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L331" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L332" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6747,7 +6832,7 @@ arr.ndim <span class="c"># =&gt; 2</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L312" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L362" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6772,7 +6857,7 @@ mask.data <span class="c"># =&gt; [true, false, true, false, true]</span></code>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L544" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L537" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6800,7 +6885,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L562" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L555" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6816,7 +6901,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L158" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L158" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6832,7 +6917,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L231" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L234" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6848,7 +6933,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L219" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L222" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6864,7 +6949,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L227" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L230" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6880,7 +6965,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L223" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L226" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6896,7 +6981,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L53" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6912,7 +6997,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L340" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L341" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6928,7 +7013,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L232" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L237" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6944,7 +7029,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L276" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L281" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6960,7 +7045,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L308" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L308" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6976,7 +7061,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L61" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L61" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -6992,7 +7077,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L112" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L115" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7008,7 +7093,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7024,7 +7109,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L211" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L216" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7040,7 +7125,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7056,7 +7141,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L314" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L314" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7072,7 +7157,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L302" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L305" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7088,7 +7173,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L271" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L274" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7104,7 +7189,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L279" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L282" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7120,7 +7205,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L298" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L301" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7136,7 +7221,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L306" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L309" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7152,7 +7237,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L185" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L185" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7168,7 +7253,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L184" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L184" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7184,7 +7269,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L224" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L224" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7200,7 +7285,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L232" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L232" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7216,7 +7301,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L124" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L124" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7232,7 +7317,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L172" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L172" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7248,7 +7333,7 @@ mask.data <span class="c"># =&gt; [false, true, false]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L183" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L183" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7284,7 +7369,7 @@ reshaped2.ndim  <span class="c"># =&gt; 1</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L31" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L24" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7300,7 +7385,7 @@ reshaped2.ndim  <span class="c"># =&gt; 1</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L2" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L2" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7331,7 +7416,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L53" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L46" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7347,7 +7432,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L6" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L6" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7363,7 +7448,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L40" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L40" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7379,7 +7464,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L28" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L28" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7395,7 +7480,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L32" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L32" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7411,7 +7496,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L36" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L36" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7427,7 +7512,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7443,7 +7528,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L147" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L152" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7459,7 +7544,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7475,7 +7560,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L62" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L62" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7491,7 +7576,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7507,7 +7592,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L120" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L120" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7528,7 +7613,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L115" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L115" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7544,7 +7629,7 @@ arr.data  <span class="c"># =&gt; [0, 1, 2, 3, 4, 5]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L257" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L260" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7566,7 +7651,7 @@ ameba:disable Naming/AccessorMethodName</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L220" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L220" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7588,7 +7673,7 @@ ameba:disable Naming/AccessorMethodName</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L214" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L214" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7609,7 +7694,7 @@ ameba:disable Naming/AccessorMethodName</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L172" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L222" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7625,7 +7710,7 @@ ameba:disable Naming/AccessorMethodName</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L89" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L89" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7641,7 +7726,7 @@ ameba:disable Naming/AccessorMethodName</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L274" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L274" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7664,7 +7749,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L322" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L372" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7680,7 +7765,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L177" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L177" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7701,7 +7786,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L524" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L577" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7717,7 +7802,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L528" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L581" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7733,7 +7818,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L535" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L588" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7749,7 +7834,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L299" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L304" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7765,7 +7850,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L309" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L314" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7781,7 +7866,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L95" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L95" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7797,7 +7882,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L105" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L105" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7813,7 +7898,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L120" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L120" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7834,7 +7919,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L143" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L148" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7850,7 +7935,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L272" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L277" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7866,7 +7951,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L138" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L143" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7882,7 +7967,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L268" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L273" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7898,7 +7983,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L241" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L244" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7914,7 +7999,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L253" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L256" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7930,7 +8015,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L58" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L58" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7943,10 +8028,15 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
         <a class="method-permalink" href="#sum%28%2A%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Sums all elements and returns a scalar. Pass <code>nan: true</code> to skip NaNs.</p>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L22" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L23" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7959,10 +8049,16 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
         <a class="method-permalink" href="#sum%28%2A%2Caxis%3AInt32%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
       </div>
       
+        <div class="doc">
+          
+          <p>Sums along <em>axis</em> and returns an array over the remaining axes.
+Use <code>keepdims: true</code> to retain the reduced axis with size 1.</p>
+        </div>
+      
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L32" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L35" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7978,7 +8074,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L240" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L245" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -7994,7 +8090,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L20" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L20" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8010,7 +8106,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L136" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L136" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8026,7 +8122,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L198" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L198" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8042,7 +8138,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L194" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L194" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8063,7 +8159,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L424" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L427" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8084,7 +8180,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L419" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L422" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8100,7 +8196,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/binary.cr#L37" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/binary.cr#L37" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8116,7 +8212,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L173" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L173" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8132,7 +8228,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L169" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L169" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8148,7 +8244,7 @@ arr.size <span class="c"># =&gt; 6</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L165" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L165" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8171,7 +8267,7 @@ arr.to_s <span class="c"># =&gt; &quot;NArray(Int32).new([2, 2], [1, 2, 3, 4])&q
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray.cr#L696" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray.cr#L749" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8187,7 +8283,7 @@ arr.to_s <span class="c"># =&gt; &quot;NArray(Int32).new([2, 2], [1, 2, 3, 4])&q
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L193" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L193" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8203,7 +8299,7 @@ arr.to_s <span class="c"># =&gt; &quot;NArray(Int32).new([2, 2], [1, 2, 3, 4])&q
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L38" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L38" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8219,7 +8315,7 @@ arr.to_s <span class="c"># =&gt; &quot;NArray(Int32).new([2, 2], [1, 2, 3, 4])&q
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L101" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L94" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8261,7 +8357,7 @@ transposed.data  <span class="c"># =&gt; [1, 5, 3, 7, 2, 6, 4, 8]</span></code><
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L85" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L78" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8277,7 +8373,7 @@ transposed.data  <span class="c"># =&gt; [1, 5, 3, 7, 2, 6, 4, 8]</span></code><
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L97" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L90" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8293,7 +8389,7 @@ transposed.data  <span class="c"># =&gt; [1, 5, 3, 7, 2, 6, 4, 8]</span></code><
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L149" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L142" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8330,7 +8426,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L140" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L133" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8346,7 +8442,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/operations.cr#L145" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/operations.cr#L138" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8362,7 +8458,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L42" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L42" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8378,7 +8474,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L42" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L42" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8394,7 +8490,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L65" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L65" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8410,7 +8506,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L42" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L42" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8426,7 +8522,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L42" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L42" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8442,7 +8538,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/matrix.cr#L65" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/matrix.cr#L65" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8458,7 +8554,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/elementwise.cr#L105" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8474,7 +8570,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L134" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L139" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8490,7 +8586,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/statistics.cr#L264" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/statistics.cr#L269" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8505,13 +8601,14 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       
         <div class="doc">
           
-          <p>Shares element updates with this array.</p>
+          <p>Returns an array with separate shape metadata and shared element storage.
+Element updates through either array are visible to the other.</p>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/creation.cr#L211" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/creation.cr#L214" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8527,7 +8624,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/manipulation.cr#L124" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/manipulation.cr#L124" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8543,7 +8640,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L2" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L2" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8559,7 +8656,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/masks.cr#L8" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/masks.cr#L8" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -8580,7 +8677,7 @@ arr.data  <span class="c"># =&gt; [1, 4, 2, 5, 3, 6]</span></code></pre>
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/math.cr#L93" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/math.cr#L94" target="_blank">View source</a>]
         
       </div>
     </div>

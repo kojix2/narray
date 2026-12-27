@@ -127,8 +127,50 @@
     Overview
   </h2>
 
-  <p><strong>Experimental API.</strong> The interface may change in future releases.
-Stores temporary numeric array elements in native memory owned by a block.</p>
+  <p><strong>Experimental API.</strong> The interface may change in future releases.</p>
+<p><code><a href="../NArray/Arena.html#open%28%2A%2Cchunk_size%3AInt%3D64%2A1024%2C%26%29-class-method">NArray::Arena.open</a></code> places new primitive numeric, <code>Complex</code>, and packed
+<code>Bool</code> array data in native memory on the calling fiber. Array metadata and
+other element types use garbage-collected storage. Arrays created before
+opening the arena retain their storage lifetime when updated inside it.</p>
+<h2><a id="keeping-a-result" class="anchor" href="#keeping-a-result">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Keeping a result</h2>
+<p>Arena-backed data, including views of that data, becomes invalid when its
+block ends. Reading those elements afterward raises <code><a href="../NArray/Arena/ClosedError.html">ClosedError</a></code>. Return a
+scalar or call <code><a href="../NArray.html#copy%3ANArray%28T%29-instance-method">NArray#copy</a></code> inside the block to keep an independent array.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+total, saved <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open <span class="k">do</span>
+  values <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>] <span class="o">+</span> <span class="n">10</span>
+  {values.sum, values.copy}
+<span class="k">end</span>
+
+p total      <span class="c"># =&gt; 36.0</span>
+p saved.to_a <span class="c"># =&gt; [11.0, 12.0, 13.0]</span></code></pre>
+<h2><a id="reusing-memory-in-a-loop" class="anchor" href="#reusing-memory-in-a-loop">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Reusing memory in a loop</h2>
+<p>Use one block for a group of arrays with the same lifetime. To reuse memory
+between loop iterations, open another block inside each iteration. Closing
+an inner block makes its chunks available for reuse and keeps the outer
+arrays valid. The outermost block frees all chunks when it exits, including
+on exceptions.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+<span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open <span class="k">do</span>
+  input <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float64</span>)[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+  <span class="n">2</span>.times <span class="k">do</span>
+    total <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Arena</span>.open <span class="k">do</span>
+      (input <span class="o">+</span> <span class="n">2</span>).sum
+    <span class="k">end</span>
+    p total <span class="c"># =&gt; 12.0 on each iteration</span>
+  <span class="k">end</span>
+  p input.to_a <span class="c"># =&gt; [1.0, 2.0, 3.0]</span>
+<span class="k">end</span></code></pre>
 
 
 
@@ -155,7 +197,7 @@ Stores temporary numeric array elements in native memory owned by a block.</p>
   </h2>
   
     
-      <a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/arena.cr#L6" target="_blank">
+      <a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/arena.cr#L51" target="_blank">
         narray/arena.cr
       </a>
     
@@ -182,7 +224,7 @@ Stores temporary numeric array elements in native memory owned by a block.</p>
       <li class="entry-summary">
         <a href="#open%28%2A%2Cchunk_size%3AInt%3D64%2A1024%2C%26%29-class-method" class="signature"><strong>.open</strong>(*, chunk_size : Int = <span class="n">64</span> <span class="o">*</span> <span class="n">1024</span>, &)</a>
         
-          <div class="summary"><p><strong>Experimental.</strong> Uses this arena for new numeric array data on the calling fiber.</p></div>
+          <div class="summary"><p>Runs a block with an active arena and returns the block's result.</p></div>
         
       </li>
     
@@ -246,14 +288,16 @@ Stores temporary numeric array elements in native memory owned by a block.</p>
       
         <div class="doc">
           
-          <p><strong>Experimental.</strong> Uses this arena for new numeric array data on the calling fiber.
-Call <code><a href="../NArray.html#copy%3ANArray%28T%29-instance-method">NArray#copy</a></code> inside the block to keep an array after it ends.</p>
+          <p>Runs a block with an active arena and returns the block's result.</p>
+<p><em>chunk_size</em> sets the minimum size of a newly allocated chunk in bytes.
+The arena acquires more chunks as needed. A nonpositive size raises
+<code>ArgumentError</code>.</p>
         </div>
       
       <br/>
       <div>
         
-          [<a href="https://github.com/kojix2/narray/blob/48b86f40356d7eac27b9eb9c150677a2cb3ec7bc/src/narray/arena.cr#L51" target="_blank">View source</a>]
+          [<a href="https://github.com/kojix2/narray/blob/890569b2ba9308fe39a2743f27971d3953b02b4d/src/narray/arena.cr#L100" target="_blank">View source</a>]
         
       </div>
     </div>
