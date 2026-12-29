@@ -3,22 +3,27 @@ name: build
 on:
   push:
   pull_request:
-  workflow_dispatch: 
+  workflow_dispatch:
 jobs:
   build:
-    name: ${{ matrix.os }}
+    name: ${{ matrix.name || matrix.os }}
     runs-on: ${{ matrix.os }}-latest
     strategy:
       fail-fast: false
       matrix:
         os: ["ubuntu", "macos", "windows"]
+        crystal: ["latest"]
+        include:
+          - os: ubuntu
+            crystal: "1.15.1"
+            name: "ubuntu (Crystal 1.15.1)"
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: true
       - uses: crystal-lang/install-crystal@v1
         with:
-          crystal: latest
+          crystal: ${{ matrix.crystal }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
@@ -29,15 +34,18 @@ jobs:
       - name: Run tests
         run: |
           crystal spec
+      - name: Check benchmark results on the minimum supported compiler
+        if: matrix.crystal == '1.15.1'
+        run: crystal run bench/simd.cr -- 2048
       - name: Test portable kernels
-        if: matrix.os == 'ubuntu'
+        if: matrix.os == 'ubuntu' && matrix.crystal == 'latest'
         run: >
           crystal spec -D narray_disable_avx2
           spec/narray/arena_spec.cr spec/narray/packed_bool_spec.cr
           spec/narray/numeric_extrema_spec.cr spec/narray/unary_layout_spec.cr
           spec/narray/mulsum_spec.cr spec/narray/division_spec.cr
       - name: Test optimized kernels
-        if: matrix.os == 'ubuntu'
+        if: matrix.os == 'ubuntu' && matrix.crystal == 'latest'
         run: >
           crystal spec --release
           spec/narray/arena_spec.cr spec/narray/packed_bool_spec.cr

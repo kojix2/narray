@@ -54,20 +54,20 @@ private def products(type, a, b)
   measure(type, size, "inner") { |i| x.inner(y)[i % rows].to_f64 }
 end
 
-private def division(type : T.class, a, b) forall T
+private def division(type : T.class, a, b, left, right) forall T
   size = a.size
   width = size.divisible_by?(1024) ? 1024 : size
   matrix = a.reshape(size // width, width)
-  row = b[0...width].copy
+  # NArray#copy always escapes the arena. Construct both inputs in this scope.
+  row = NArray(T).new([width], right.first(width))
   scalar = T.new(3)
   # Divisors near one keep repeated updates away from overflow and underflow.
   weights = NArray(T).new([size], Array.new(size) { |i| T.new(i.even? ? 1.000001 : 0.999999) })
-  target = a.copy
-  left = a.data
-  raise "div" unless (a / b).data == left.map_with_index { |v, i| v / b[i] }
+  target = NArray(T).new([size], left)
+  raise "div" unless (a / b).data == left.map_with_index { |v, i| v / right[i] }
   raise "div scalar" unless (a / scalar).data == left.map { |v| v / scalar }
-  raise "div row" unless (matrix / row).data == left.map_with_index { |v, i| v / row[i % width] }
-  raise "div inplace" unless (target.inplace / weights) == a / weights
+  raise "div row" unless (matrix / row).data == left.map_with_index { |v, i| v / right[i % width] }
+  raise "div inplace" unless (target.inplace / weights).data == left.map_with_index { |v, i| v / weights[i] }
 
   measure(type, size, "div") { |i| (a / b)[i].to_f64 }
   measure(type, size, "div_scalar") { |i| (a / scalar)[i].to_f64 }
@@ -94,7 +94,7 @@ private def run(type : T.class, size : Int32) forall T
   measure(type, size, "max") { a.max.to_f64 }
   extrema(type, a)
   products(type, a, b)
-  division(type, a, b)
+  division(type, a, b, left, right)
   measure(type, size, "sqrt") { |i| NArray::Math.sqrt(a)[i].to_f64 }
   measure(type, size, "add") { |i| (a + b)[i].to_f64 }
 end

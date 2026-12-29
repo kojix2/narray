@@ -56,6 +56,9 @@ product buffer and preserve the order of addition within each output. The
 axis-zero loop processes independent columns together. The row division cases
 broadcast a vector of 1,024 elements. GC timings for large output allocations
 varied considerably, so the table uses arena rows for those operations.
+In these historical runs, `copy` allocated the in-place target and broadcast
+row on the GC heap even inside the arena. Current runs allocate both inputs
+in the selected storage mode.
 
 In separate trials, widening add, subtract and multiply to AVX2 did not
 consistently improve both sizes. Division did, so only division received a
