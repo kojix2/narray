@@ -511,10 +511,7 @@ class NArray(T)
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
     @[TargetFeature("+avx2")]
     private def equal_32bit_avx2(left : Pointer(T), right : Pointer(T), count : Int32) : PackedBits
-      full_words, tail = count.divmod(PackedBits::WORD_BITS)
-      words = Slice(UInt32).new(full_words + (tail == 0 ? 0 : 1), 0_u32)
-      full_words.times do |word_index|
-        offset = word_index * PackedBits::WORD_BITS
+      bits = PackedBits.build_full_words(count) do |offset|
         word = 0_u32
         \{% for lane in 0..3 %}
           first = left + offset + \{{8 * lane}}
@@ -536,18 +533,13 @@ class NArray(T)
           \{% end %}
           word |= mask << \{{8 * lane}}
         \{% end %}
-        words.unsafe_put(word_index, word)
+        word
       end
 
-      if tail > 0
-        offset = full_words * PackedBits::WORD_BITS
-        word = 0_u32
-        tail.times do |i|
-          word |= (left[offset + i] == right[offset + i] ? 1_u32 : 0_u32) << i
-        end
-        words.unsafe_put(full_words, word)
+      (count - count % PackedBits::WORD_BITS).upto(count - 1) do |i|
+        bits.unsafe_put(i, left[i] == right[i])
       end
-      PackedBits.new(count, words)
+      bits
     end
   {% end %}
 

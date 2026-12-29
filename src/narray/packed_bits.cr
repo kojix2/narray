@@ -24,6 +24,16 @@ class NArray(T)
     def initialize(@size : Int32, @words : Slice(UInt32), @arena : Arena? = nil)
     end
 
+    # Yield only complete words. The caller fills the remaining bits individually.
+    def self.build_full_words(size : Int32, & : Int32 -> UInt32) : self
+      bits = new(size)
+      words = bits.words
+      (size // WORD_BITS).times do |index|
+        words.unsafe_put(index, yield(index * WORD_BITS))
+      end
+      bits
+    end
+
     def self.build(size : Int32, & : Int32 -> Bool) : self
       bits = new(size)
       words = bits.words

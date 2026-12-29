@@ -1,6 +1,29 @@
 require "../spec_helper"
 
+private def check_mask_lifetime(input)
+  size = input.size
+  outer, saved = NArray::Arena.open do
+    parent = input.eq(input)
+    child, copy = NArray::Arena.open do
+      mask = input.eq(input)
+      {mask, mask.copy}
+    end
+    expect_raises(NArray::Arena::ClosedError) { child[0] }
+    parent.count_true.should eq(size)
+    {parent, copy}
+  end
+  expect_raises(NArray::Arena::ClosedError) { outer.count_true }
+  saved.count_true.should eq(size)
+end
+
 describe NArray::Arena do
+  it "allocates equality masks in the innermost arena across the AVX2 threshold" do
+    [1023, 1024, 1025].each do |size|
+      check_mask_lifetime(NArray(Int32).ones(size))
+      check_mask_lifetime(NArray(Float32).ones(size))
+    end
+  end
+
   it "allocates arithmetic, matrix products and packed masks in the scope" do
     input = NArray(Float64)[[1, 2], [3, 4]]
     sum, product, mask, saved = NArray::Arena.open do

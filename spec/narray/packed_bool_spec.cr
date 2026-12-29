@@ -1,6 +1,20 @@
 require "../spec_helper"
 
 describe "NArray(Bool)" do
+  it "packs equality masks with zero padding across the AVX2 threshold" do
+    [1023, 1024, 1025, 1055, 1056].each do |size|
+      values = Array.new(size) { |i| i.even? ? -1 : i }
+      ints = NArray(Int32).new([size], values)
+      mask = ints.eq(NArray(Int32).full([size], -1))
+      mask.count_true.should eq((size + 1) // 2)
+      mask.to_binary.to_a.should eq(values.map { |v| v == -1 ? 1_u8 : 0_u8 })
+
+      floats = NArray(Float32).new([size], Array.new(size) { |i| i.even? ? -0_f32 : Float32::NAN })
+      floats.eq(NArray(Float32).zeros(size)).should eq(mask)
+      floats.eq(floats).should eq(mask)
+    end
+  end
+
   it "preserves values, counts, and binary bytes on both sides of word boundaries" do
     [0, 1, 31, 32, 33, 63, 64, 65].each do |size|
       values = Array(Bool).new(size) { |index| index % 3 == 0 }
