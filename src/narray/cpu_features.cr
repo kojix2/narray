@@ -1,4 +1,11 @@
 class NArray(T)
+  # This switch controls NArray's own kernels. LLVM may still vectorize portable loops.
+  {% if flag?(:darwin) && flag?(:aarch64) && !flag?(:narray_disable_neon) %}
+    private USE_NEON_KERNELS = true
+  {% else %}
+    private USE_NEON_KERNELS = false
+  {% end %}
+
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
     private module CpuFeatures
       private def self.cpuid(leaf : UInt32) : Tuple(UInt32, UInt32, UInt32)

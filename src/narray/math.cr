@@ -566,7 +566,7 @@ class NArray(T)
 
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
     private MATMUL_TILES = :avx2
-  {% elsif flag?(:darwin) && flag?(:aarch64) && !flag?(:narray_blas) %}
+  {% elsif USE_NEON_KERNELS && !flag?(:narray_blas) %}
     private MATMUL_TILES = :neon
   {% else %}
     private MATMUL_TILES = nil

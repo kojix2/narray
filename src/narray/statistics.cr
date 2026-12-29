@@ -659,7 +659,7 @@ class NArray(T)
   # and FMAXNM ignore them too. The caller restores the first zero's sign.
   @[AlwaysInline]
   private def minmax_neon(first : Pointer(T), limit : Pointer(T), lows : Pointer(T), highs : Pointer(T))
-    {% if flag?(:darwin) && flag?(:aarch64) %}
+    {% if USE_NEON_KERNELS %}
       {% suffix = T == Float32 ? "4s" : "2d" %}
       asm("ldp q0, q1, [$0]
            ldp q2, q3, [$1]
@@ -696,11 +696,10 @@ class NArray(T)
         i += 1
       end
 
-      {% neon = flag?(:darwin) && flag?(:aarch64) %}
-      {% width = neon && T == Float64 ? 4 : 8 %}
+      {% width = USE_NEON_KERNELS && T == Float64 ? 4 : 8 %}
       lows = StaticArray(T, {{ width }}).new(low)
       highs = StaticArray(T, {{ width }}).new(high)
-      {% if neon %}
+      {% if USE_NEON_KERNELS %}
         blocks = (count - i) // {{ width }}
         if blocks > 0
           first = input + i

@@ -24,15 +24,23 @@ larger than the last-level cache when studying memory traffic.
 
 ## Apple Silicon
 
-Compare the same benchmark on two revisions. The AVX2 switch only affects
-x86-64 Linux. For example, copy this directory into each source tree and run
-these commands from each root.
+On macOS arm64, `-D narray_disable_neon` selects the portable floating-point
+`minmax` and `ptp` loop and disables NArray's tiled matrix multiplication.
+LLVM can still emit NEON instructions in portable loops. The flag leaves
+optional BLAS and Linux AVX2 dispatch unchanged.
+
+Build both variants from the same revision without BLAS. Use `--emit=asm`
+to inspect the generated code.
 
 ```sh
-crystal build --release --no-debug --emit=asm bench/simd.cr -o simd
-crystal build --release --no-debug --emit=asm bench/matmul.cr -o matmul
-./simd 128 1024 16384 262144
-./matmul
+crystal build --release --no-debug bench/simd.cr -o /tmp/simd
+crystal build --release --no-debug -D narray_disable_neon bench/simd.cr -o /tmp/simd-portable
+crystal build --release --no-debug bench/matmul.cr -o /tmp/matmul
+crystal build --release --no-debug -D narray_disable_neon bench/matmul.cr -o /tmp/matmul-portable
+/tmp/simd 128 1024 16384 262144
+/tmp/simd-portable 128 1024 16384 262144
+/tmp/matmul
+/tmp/matmul-portable
 ```
 
 `matmul.cr` checks every output against sequential multiplication before

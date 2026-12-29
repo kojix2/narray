@@ -44,6 +44,11 @@ jobs:
           spec/narray/arena_spec.cr spec/narray/packed_bool_spec.cr
           spec/narray/numeric_extrema_spec.cr spec/narray/unary_layout_spec.cr
           spec/narray/mulsum_spec.cr spec/narray/division_spec.cr
+      - name: Test portable kernels on Apple Silicon
+        if: matrix.os == 'macos'
+        run: >
+          crystal spec -D narray_disable_neon
+          spec/narray/numeric_extrema_spec.cr spec/narray/math_spec.cr spec/narray/linalg_spec.cr
       - name: Test optimized kernels
         if: (matrix.os == 'ubuntu' || matrix.os == 'macos') && matrix.crystal == 'latest'
         run: >
