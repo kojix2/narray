@@ -68,7 +68,7 @@ class NArray(T)
     def {{ op.id }}(scalar : Number | Complex)
       {% if op == "/" && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
         \{% if T == Float32 || T == Float64 %}
-          if scalar.is_a?(T) && size >= AVX2_DIVISION_MIN_RUN && CpuFeatures::AVX2 && !@buffer.projection
+          if scalar.is_a?(T) && size >= AVX2_DIVISION_MIN_RUN && CpuFeatures::AVX2 && @buffer.materialized?
             return divide_avx2(scalar)
           end
         \{% end %}
@@ -218,7 +218,7 @@ class NArray(T)
         if operation == "divide" && CpuFeatures::AVX2
           # A broadcast only processes the last dimension as one contiguous run.
           length = @shape == other.dimensions ? size : result_shape.last
-          if length >= AVX2_DIVISION_MIN_RUN && !@buffer.projection && !other.buffer.projection
+          if length >= AVX2_DIVISION_MIN_RUN && @buffer.materialized? && other.buffer.materialized?
             return divide_avx2(other, result_shape)
           end
         end
@@ -455,7 +455,7 @@ class NArray(T)
 
   private def dense_product?(other : NArray(T)) : Bool
     @shape == other.dimensions && size == other.size && size == Layout.size(@shape) &&
-      !@buffer.projection && !other.buffer.projection
+      @buffer.materialized? && other.buffer.materialized?
   end
 
   # Match the materialized product's rounding and left-to-right sum.

@@ -474,7 +474,7 @@ class NArray(T)
   # projections lazy and preserve the usual comparison rules for mixed types.
   private def compare_scalar(value : U, & : T, U -> Bool) : NArray(Bool) forall U
     {% if T == U && (T == Float32 || T == Float64 || T == Int32) %}
-      unless @buffer.projection
+      if @buffer.materialized?
         source = elements
         return NArray(Bool).build(@shape.dup, source.size) do |i|
           yield source.unsafe_fetch(i), value

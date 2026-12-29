@@ -67,6 +67,31 @@ describe NArray::Arena do
     expect_raises(NArray::Arena::ClosedError) { escaped_mask.count(true) }
   end
 
+  it "reuses cached projections without extending their lifetime or losing snapshot data" do
+    escaped = NArray::Arena.open do
+      original = NArray(Float32).new([1025, 2]).seq(1)
+      snapshot = original.transpose
+      divisor = NArray(Float32).full([2, 1025], 3_f32)
+      expected = snapshot.copy
+      snapshot.gt(100_f32).should eq(expected.gt(100_f32))
+
+      # Materializing in a child scope must keep the parent as the owner.
+      NArray::Arena.open { snapshot.data.should eq(expected.data) }
+      original[0] = -1_f32
+      snapshot.gt(100_f32).should eq(expected.gt(100_f32))
+      (snapshot / divisor).should eq(expected / divisor)
+      (snapshot / 3_f32).should eq(expected / 3_f32)
+      snapshot.mulsum(divisor).should eq(expected.mulsum(divisor))
+      divisor.mulsum(snapshot, axis: 0).should eq(divisor.mulsum(expected, axis: 0))
+      snapshot.transpose[0].should eq(1_f32)
+      snapshot
+    end
+
+    expect_raises(NArray::Arena::ClosedError) { escaped.gt(0_f32) }
+    expect_raises(NArray::Arena::ClosedError) { escaped / 2_f32 }
+    expect_raises(NArray::Arena::ClosedError) { escaped.mulsum(escaped) }
+  end
+
   it "preserves the lifetime of preexisting arrays during writes and materialization" do
     input = NArray(Float64)[[1, 2], [3, 4]]
     snapshot = input.transpose

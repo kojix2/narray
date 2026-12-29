@@ -160,6 +160,10 @@ class NArray(T)
       {% end %}
     end
 
+    def materialized? : Bool
+      !@contiguous.nil?
+    end
+
     def contiguous(arena : Arena?) : Slice(U) | PackedBits
       (@contiguous ||= ContiguousData(U).new(materialize(arena))).elements
     end
@@ -189,6 +193,13 @@ class NArray(T)
     def projection : Projection(U)?
       @arena.try &.check_access
       @data.as?(Projection(U))
+    end
+
+    # A projection retains its layout even after caching a contiguous copy.
+    # Check availability without forcing a copy on first use.
+    def materialized? : Bool
+      source = projection
+      !source || source.materialized?
     end
 
     def copy_data(arena : Arena? = nil) : Slice(U) | PackedBits
