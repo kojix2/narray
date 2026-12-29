@@ -25,7 +25,7 @@ class NArray(T)
         (xcr0_low & 6_u32) == 6_u32 && (cpuid(7_u32)[1] & (1_u32 << 5)) != 0
       end
 
-      AVX2 = avx2_available?
+      AVX2 = !{{ flag?(:narray_disable_avx2) }} && avx2_available?
 
       private def self.l1_data_cache_size : Int64
         if cpuid(0x80000000_u32)[0] >= 0x80000005_u32

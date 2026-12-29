@@ -1,0 +1,57 @@
+require "../src/narray"
+
+# Run each batch in a fresh child scope so an arena can reuse its chunks.
+private def batch(&)
+  if NArray::Arena.current
+    NArray::Arena.open { yield }
+  else
+    yield
+  end
+end
+
+private def measure(type, size, name, &)
+  repetitions = (1_048_576 // size).clamp(1, 4096)
+  checksum = 0.0
+  samples = Array(Float64).new(10) do
+    batch do
+      elapsed = Time.measure do
+        repetitions.times { |i| checksum += yield(i % size) }
+      end
+      elapsed.total_nanoseconds / repetitions / size
+    end
+  end
+  samples.shift # warm-up
+  mode = NArray::Arena.current ? "arena" : "gc"
+  puts "#{mode}\t#{type}\t#{size}\t#{name}\t#{samples.sort[4].round(5)}\t#{checksum}"
+end
+
+private def run(type : T.class, size : Int32) forall T
+  left = Array.new(size) { |i| T.new(i % 251 + 1) }
+  right = Array.new(size) { |i| T.new(i % 250 + 1) }
+  a = NArray(T).new([size], left)
+  b = NArray(T).new([size], right)
+  threshold = T.new(100)
+
+  raise "gt" unless a.gt(threshold).data == left.map { |v| v > threshold }
+  raise "eq" unless a.eq(b).data == left.map_with_index { |v, i| v == right[i] }
+  raise "min/max" unless {a.min, a.max} == left.minmax
+  raise "sqrt" unless NArray::Math.sqrt(a).data == left.map { |v| Math.sqrt(v) }
+  raise "add" unless (a + b).data == left.map_with_index { |v, i| v + right[i] }
+
+  measure(type, size, "gt") { |i| a.gt(threshold)[i] ? 1.0 : 0.0 }
+  measure(type, size, "eq") { |i| a.eq(b)[i] ? 1.0 : 0.0 }
+  measure(type, size, "min") { a.min.to_f64 }
+  measure(type, size, "max") { a.max.to_f64 }
+  measure(type, size, "sqrt") { |i| NArray::Math.sqrt(a)[i].to_f64 }
+  measure(type, size, "add") { |i| (a + b)[i].to_f64 }
+end
+
+sizes = ARGV.empty? ? [128, 1024, 16_384, 262_144] : ARGV.map(&.to_i)
+puts "storage\ttype\tsize\toperation\tns/element\tchecksum"
+sizes.each do |size|
+  raise "Expected a positive size" unless size > 0
+  run(Float32, size)
+  run(Float64, size)
+  NArray::Arena.open { run(Float32, size) }
+  NArray::Arena.open { run(Float64, size) }
+end
