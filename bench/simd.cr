@@ -37,6 +37,23 @@ private def extrema(type, a)
   measure(type, a.size, "ptp") { a.ptp.to_f64 }
 end
 
+private def products(type, a, b)
+  size = a.size
+  columns = size.divisible_by?(128) ? 128 : size
+  rows = size // columns
+  x = a.reshape(rows, columns)
+  y = b.reshape(rows, columns)
+  product = a * b
+  matrix = product.reshape(rows, columns)
+  raise "mulsum" unless a.mulsum(b) == product.sum
+  raise "mulsum axis 0" unless x.mulsum(y, axis: 0) == matrix.sum(axis: 0)
+  raise "inner" unless x.inner(y) == matrix.sum(axis: 1)
+
+  measure(type, size, "mulsum") { a.mulsum(b).to_f64 }
+  measure(type, size, "mulsum0") { |i| x.mulsum(y, axis: 0)[i % columns].to_f64 }
+  measure(type, size, "inner") { |i| x.inner(y)[i % rows].to_f64 }
+end
+
 private def run(type : T.class, size : Int32) forall T
   left = Array.new(size) { |i| T.new(i % 251 + 1) }
   right = Array.new(size) { |i| T.new(i % 250 + 1) }
@@ -55,6 +72,7 @@ private def run(type : T.class, size : Int32) forall T
   measure(type, size, "min") { a.min.to_f64 }
   measure(type, size, "max") { a.max.to_f64 }
   extrema(type, a)
+  products(type, a, b)
   measure(type, size, "sqrt") { |i| NArray::Math.sqrt(a)[i].to_f64 }
   measure(type, size, "add") { |i| (a + b)[i].to_f64 }
 end

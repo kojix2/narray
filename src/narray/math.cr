@@ -383,6 +383,11 @@ class NArray(T)
   # a.mulsum(NArray(Int32)[2, 4, 6]) # => 28
   # ```
   def mulsum(other : NArray(U), *, nan : Bool = false) forall U
+    {% if T == U && (T == Float32 || T == Float64) %}
+      if !nan && dense_product?(other)
+        return sum_products(elements.to_unsafe, other.elements.to_unsafe, size)
+      end
+    {% end %}
     product = self * other
     product.sum_values(product.elements, nan)
   end
@@ -394,8 +399,49 @@ class NArray(T)
   # a.mulsum(NArray(Int32)[10, 20], axis: 1).to_a # => [50, 110]
   # ```
   def mulsum(other : NArray(U), *, axis, keepdims : Bool = false, nan : Bool = false) forall U
+    {% if T == U && (T == Float32 || T == Float64) %}
+      if axis.is_a?(Int32) && ndim == 2 && !nan && dense_product?(other)
+        return matrix_mulsum(other, Layout.axis(axis, ndim), keepdims)
+      end
+    {% end %}
     product = self * other
     product.reduce_axis(axis, keepdims) { |group| product.sum_values(group, nan) }
+  end
+
+  private def dense_product?(other : NArray(T)) : Bool
+    @shape == other.dimensions && size == other.size && size == Layout.size(@shape) &&
+      !@buffer.projection && !other.buffer.projection
+  end
+
+  # Match the materialized product's rounding and left-to-right sum.
+  private def sum_products(left : Pointer(T), right : Pointer(T), count : Int32) : T
+    total = T.zero
+    count.times { |i| total += left[i] * right[i] }
+    total
+  end
+
+  private def matrix_mulsum(other : NArray(T), axis : Int32, keepdims : Bool) : NArray(T)
+    rows, columns = @shape
+    left = elements.to_unsafe
+    right = other.elements.to_unsafe
+    if axis == 1
+      return NArray(T).build(keepdims ? [rows, 1] : [rows], rows) do |row|
+        start = row * columns
+        sum_products(left + start, right + start, columns)
+      end
+    end
+
+    # Vectorize across independent columns, retaining row order within each sum.
+    data = NArray(T).build_buffer(columns) do |output|
+      output.clear(columns)
+      rows.times do |row|
+        start = row * columns
+        a = left + start
+        b = right + start
+        columns.times { |j| output[j] += a[j] * b[j] }
+      end
+    end
+    NArray(T).from_storage(keepdims ? [1, columns] : [columns], data)
   end
 
   # Computes the sum of element-wise products along one axis, defaulting to the last axis.
