@@ -102,16 +102,16 @@ class NArray(T)
     row = 0
     while row <= rows - 4
       {% for i in 0..3 %}
-        input_{{i}} = input + (row + {{i}}) * columns
-        sum_{{i}} = U.zero
+        input_{{ i }} = input + (row + {{ i }}) * columns
+        sum_{{ i }} = U.zero
       {% end %}
       columns.times do |column|
         {% for i in 0..3 %}
-          sum_{{i}} += input_{{i}}[column]
+          sum_{{ i }} += input_{{ i }}[column]
         {% end %}
       end
       {% for i in 0..3 %}
-        output[row + {{i}}] = sum_{{i}}
+        output[row + {{ i }}] = sum_{{ i }}
       {% end %}
       row += 4
     end
@@ -141,7 +141,7 @@ class NArray(T)
     {% if [Int8, UInt8, Int16, UInt16, Int32, UInt32].includes?(T) %}
       # If every partial sum fits in the 53-bit Float64 significand,
       # integer accumulation has exactly the same rounding behavior.
-      magnitude_bits = sizeof(T) * 8 - {{T <= Int::Signed ? 1 : 0}}
+      magnitude_bits = sizeof(T) * 8 - {{ T <= Int::Signed ? 1 : 0 }}
       if values.size.to_i64 <= (1_i64 << (53 - magnitude_bits))
         total = sum_contiguous(values.to_unsafe, values.size, Int64)
         return total.to_f64 / values.size
@@ -383,14 +383,14 @@ class NArray(T)
          max_index: {"Finds the flat array index of the first largest value".id, "[0, 2]".id},
          median:    {"Computes the median".id, "[2.0, 3.0]".id},
        }[method] %}
-    # {{description}} for each group along *axis*.
+    # {{ description }} for each group along *axis*.
     {% if method == :median %}
       # NaNs are skipped by default. Pass `nan: true` to propagate them within a group.
     {% end %}
     #
     # ```crystal
     # a = NArray(Float64)[[3, 1], [4, 2]]
-    # a.{{method.id}}(axis: 1).to_a # => {{result}}
+    # a.{{ method.id }}(axis: 1).to_a # => {{ result }}
     # ```
     def {{ method.id }}(*, axis, keepdims : Bool = false, nan : Bool = false)
       reduce_axis(axis, keepdims) { |group| {{ expression.id }} }
@@ -710,7 +710,7 @@ class NArray(T)
     {low, high}
   end
 
-  private def primitive_extremum(values : Slice(T), &better : T, T -> Bool) : T
+  private def primitive_extremum(values : Slice(T), & : T, T -> Bool) : T
     count = values.size
     raise Enumerable::EmptyError.new if count == 0
     input = values.to_unsafe
@@ -729,13 +729,13 @@ class NArray(T)
     {% if T <= Float || T == Int64 || T == UInt64 %}
       # Independent accumulators keep comparisons from waiting on one another.
       {% width = T == Float32 ? 8 : 4 %}
-      lanes = StaticArray(T, {{width}}).new(first)
-      while i <= count - {{width}}
+      lanes = StaticArray(T, {{ width }}).new(first)
+      while i <= count - {{ width }}
         {% for lane in 0...width %}
-          value = input[i + {{lane}}]
-          lanes[{{lane}}] = value if yield value, lanes[{{lane}}]
+          value = input[i + {{ lane }}]
+          lanes[{{ lane }}] = value if yield value, lanes[{{ lane }}]
         {% end %}
-        i += {{width}}
+        i += {{ width }}
       end
       lanes.each { |value| best = value if yield value, best }
     {% end %}

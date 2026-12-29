@@ -59,22 +59,22 @@ class NArray(T)
   {% for name, comparison in {tril: ">=", triu: "<="} %}
     {% side = name.id == "tril".id ? "below".id : "above".id %}
     {% result = name.id == "tril".id ? "[1, 0, 3, 4]".id : "[1, 2, 0, 4]".id %}
-    # Returns a copy with only elements on and {{side}} diagonal *k* retained.
+    # Returns a copy with only elements on and {{ side }} diagonal *k* retained.
     #
     # ```crystal
     # a = NArray(Int32)[[1, 2], [3, 4]]
-    # a.{{name.id}}.to_a # => {{result}}
+    # a.{{ name.id }}.to_a # => {{ result }}
     # ```
     def {{ name.id }}(k : Int32 = 0) : NArray(T)
       copy.{{ (name.stringify + "!").id }}(k)
     end
 
-    # Zeros elements outside the triangle on and {{side}} diagonal *k* in the receiver.
+    # Zeros elements outside the triangle on and {{ side }} diagonal *k* in the receiver.
     #
     # ```crystal
     # a = NArray(Int32)[[1, 2], [3, 4]]
-    # a.{{(name.stringify + "!").id}}
-    # a.to_a # => {{result}}
+    # a.{{ (name.stringify + "!").id }}
+    # a.to_a # => {{ result }}
     # ```
     def {{ (name.stringify + "!").id }}(k : Int32 = 0) : self
       rows, cols = matrix_dimensions
@@ -96,11 +96,11 @@ class NArray(T)
 
   {% for name in %w[diag_indices tril_indices triu_indices] %}
     {% region, result = {diag_indices: {"on".id, "[0, 3]".id}, tril_indices: {"on and below".id, "[0, 2, 3]".id}, triu_indices: {"on and above".id, "[0, 1, 3]".id}}[name.id.symbolize] %}
-    # Returns flat indices {{region}} diagonal *k*, based on the last two axes.
+    # Returns flat indices {{ region }} diagonal *k*, based on the last two axes.
     #
     # ```crystal
     # a = NArray(Int32)[[1, 2], [3, 4]]
-    # a.{{name.id}}.to_a # => {{result}}
+    # a.{{ name.id }}.to_a # => {{ result }}
     # ```
     def {{ name.id }}(k : Int32 = 0)
       rows, cols = matrix_dimensions

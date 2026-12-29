@@ -191,8 +191,8 @@ class NArray(T)
     # Swap adjacent power-of-two blocks on opposite sides of the diagonal.
     private def transpose_tile(tile : UInt64) : UInt64
       {% for shift, mask in {7 => 0x00aa00aa00aa00aa_u64, 14 => 0x0000cccc0000cccc_u64, 28 => 0x00000000f0f0f0f0_u64} %}
-        changes = (tile ^ (tile >> {{shift}})) & {{mask}}
-        tile ^= changes ^ (changes << {{shift}})
+        changes = (tile ^ (tile >> {{ shift }})) & {{ mask }}
+        tile ^= changes ^ (changes << {{ shift }})
       {% end %}
       tile
     end

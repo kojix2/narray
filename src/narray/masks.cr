@@ -114,11 +114,11 @@ class NArray(T)
          any?:        {"Tests whether each group includes a true value".id, "[true, true]".id},
          none?:       {"Tests whether each group contains no true values".id, "[false, false]".id},
        }[method] %}
-    # {{description}} along the selected *axis*.
+    # {{ description }} along the selected *axis*.
     #
     # ```crystal
     # mask = NArray(Bool)[[true, true], [false, true]]
-    # mask.{{method.id}}(axis: 1).to_a # => {{result}}
+    # mask.{{ method.id }}(axis: 1).to_a # => {{ result }}
     # ```
     def {{ method.id }}(*, axis, keepdims : Bool = false)
       reduce_axis(axis, keepdims) { |group| {{ expression.id }} }

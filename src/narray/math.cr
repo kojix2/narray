@@ -45,25 +45,25 @@ class NArray(T)
          "*": {"Multiplies by".id, "[2, 8]".id, "[4, 8]".id},
          "/": {"Divides by".id, "[2, 2]".id, "[1, 2]".id},
        }[op.id.symbolize] %}
-    # {{description}} *other* element by element. The two shapes broadcast along their trailing axes.
+    # {{ description }} *other* element by element. The two shapes broadcast along their trailing axes.
     #
     # ```crystal
     # a = NArray(Int32)[2, 4]
     # b = NArray(Int32)[1, 2]
-    # (a {{op.id}} b).to_a # => {{array_result}}
+    # (a {{ op.id }} b).to_a # => {{ array_result }}
     # ```
     def {{ op.id }}(other : NArray(U)) forall U
       {{ zip_op }}(other, {{ operation }}) { |a, b| {{ element_op }}(a, b) }
     end
 
-    # {{description}} the same *scalar* for each element of the array.
+    # {{ description }} the same *scalar* for each element of the array.
     {% if op == "/" %}
       # Integer quotients truncate toward zero.
     {% end %}
     #
     # ```crystal
     # a = NArray(Int32)[2, 4]
-    # (a {{op.id}} 2).to_a # => {{scalar_result}}
+    # (a {{ op.id }} 2).to_a # => {{ scalar_result }}
     # ```
     def {{ op.id }}(scalar : Number | Complex)
       {% if op == "/" && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
@@ -235,37 +235,43 @@ class NArray(T)
     return unless left = @buffer.projection
     return unless other.ndim == 2
 
-    rows, columns = shape
     right_shape = other.dimensions
     if right_shape == shape
-      # Fusing the copies helps first use on large inputs; other arithmetic
-      # keeps using the cached contiguous representation on repeated reads.
       return unless right = other.buffer.projection
-      if a = left.transposed_matrix_data(rows, columns)
-        if b = right.transposed_matrix_data(rows, columns)
-          first, second = a.to_unsafe, b.to_unsafe
-          return NArray(V).build([columns, rows], size) { |i| yield first[i], second[i] }.transpose
-        end
-      elsif a_rows = left.matrix_rows(rows, columns)
-        if b_rows = right.matrix_rows(rows, columns)
-          a, a_stride = a_rows
-          b, b_stride = b_rows
-          data = zip_view_rows(a, a_stride, b, b_stride, 1, rows, columns) { |x, y| yield x, y }
-          return NArray(V).from_storage(shape, data)
-        end
+      return zip_matching_matrix_views(left, right, shape) { |x, y| yield x, y }
+    end
+
+    rows, columns = shape
+    by_column = right_shape == [1, columns]
+    return unless by_column || right_shape == [rows, 1]
+    b = other.elements.to_unsafe
+    if a = left.transposed_matrix_data(rows, columns)
+      row_stride, column_stride = by_column ? {1, 0} : {0, 1}
+      data = zip_view_rows(a.to_unsafe, rows, b, row_stride, column_stride, columns, rows) { |x, y| yield x, y }
+      return NArray(V).from_storage([columns, rows], data).transpose
+    elsif a_rows = left.matrix_rows(rows, columns)
+      a, a_stride = a_rows
+      row_stride, column_stride = by_column ? {0, 1} : {1, 0}
+      data = zip_view_rows(a, a_stride, b, row_stride, column_stride, rows, columns) { |x, y| yield x, y }
+      return NArray(V).from_storage(shape, data)
+    end
+    nil
+  end
+
+  # Fuse the two copies on first use. Repeated reads can use cached storage.
+  private def zip_matching_matrix_views(left : Projection(T), right : Projection(U), shape,
+                                        & : T, U -> V) : NArray(V)? forall U, V
+    rows, columns = shape
+    if a = left.transposed_matrix_data(rows, columns)
+      if b = right.transposed_matrix_data(rows, columns)
+        first, second = a.to_unsafe, b.to_unsafe
+        return NArray(V).build([columns, rows], size) { |i| yield first[i], second[i] }.transpose
       end
-    else
-      by_column = right_shape == [1, columns]
-      return unless by_column || right_shape == [rows, 1]
-      b = other.elements.to_unsafe
-      if a = left.transposed_matrix_data(rows, columns)
-        row_stride, column_stride = by_column ? {1, 0} : {0, 1}
-        data = zip_view_rows(a.to_unsafe, rows, b, row_stride, column_stride, columns, rows) { |x, y| yield x, y }
-        return NArray(V).from_storage([columns, rows], data).transpose
-      elsif a_rows = left.matrix_rows(rows, columns)
+    elsif a_rows = left.matrix_rows(rows, columns)
+      if b_rows = right.matrix_rows(rows, columns)
         a, a_stride = a_rows
-        row_stride, column_stride = by_column ? {0, 1} : {1, 0}
-        data = zip_view_rows(a, a_stride, b, row_stride, column_stride, rows, columns) { |x, y| yield x, y }
+        b, b_stride = b_rows
+        data = zip_view_rows(a, a_stride, b, b_stride, 1, rows, columns) { |x, y| yield x, y }
         return NArray(V).from_storage(shape, data)
       end
     end
@@ -601,8 +607,8 @@ class NArray(T)
     {% if T == V && U == V && (V == Float32 || V == Float64) &&
             flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
       {% width = V == Float32 ? 8 : 4 %}
-      wide_tiles = (rows & 3) == 0 && cols % {{width * 2}} == 0
-      tiled = rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{width}} == 0)) && CpuFeatures::AVX2
+      wide_tiles = (rows & 3) == 0 && cols % {{ width * 2 }} == 0
+      tiled = rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{ width }} == 0)) && CpuFeatures::AVX2
     {% end %}
 
     {% if flag?(:narray_blas) && T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
@@ -734,34 +740,34 @@ class NArray(T)
     {% for vectors in 1..2 %}
       {% tile_rows = 8 // vectors %}
       @[TargetFeature("+avx2")]
-      private def self.matmul_float_tiles_{{vectors}}(a : Pointer(V), b : Pointer(V), output : Pointer(V),
+      private def self.matmul_float_tiles_{{ vectors }}(a : Pointer(V), b : Pointer(V), output : Pointer(V),
                                           rows : Int32, length : Int32, cols : Int32) : Nil forall V
-        (0...rows).step({{tile_rows}}) do |row|
-          \{% for i in 0...{{tile_rows}} %}
+        (0...rows).step({{ tile_rows }}) do |row|
+          \{% for i in 0...{{ tile_rows }} %}
             left\{{i}} = a + (row + \{{i}}) * length
           \{% end %}
-          (0...cols).step(\{{V == Float32 ? {{vectors * 8}} : {{vectors * 4}}}}) do |col|
-            \{% for i in 0...{{tile_rows}} %}
-              \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+          (0...cols).step(\{{V == Float32 ? {{ vectors * 8 }} : {{ vectors * 4 }}}}) do |col|
+            \{% for i in 0...{{ tile_rows }} %}
+              \{% for j in 0...(V == Float32 ? {{ vectors * 8 }} : {{ vectors * 4 }}) %}
                 total\{{i}}_\{{j}} = V.zero
               \{% end %}
             \{% end %}
             right = b + col
             length.times do |k|
-              \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+              \{% for j in 0...(V == Float32 ? {{ vectors * 8 }} : {{ vectors * 4 }}) %}
                 value\{{j}} = right[\{{j}}]
               \{% end %}
-              \{% for i in 0...{{tile_rows}} %}
+              \{% for i in 0...{{ tile_rows }} %}
                 factor\{{i}} = left\{{i}}[k]
-                \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+                \{% for j in 0...(V == Float32 ? {{ vectors * 8 }} : {{ vectors * 4 }}) %}
                   total\{{i}}_\{{j}} += factor\{{i}} * value\{{j}}
                 \{% end %}
               \{% end %}
               right += cols
             end
-            \{% for i in 0...{{tile_rows}} %}
+            \{% for i in 0...{{ tile_rows }} %}
               row\{{i}} = output + (row + \{{i}}) * cols + col
-              \{% for j in 0...(V == Float32 ? {{vectors * 8}} : {{vectors * 4}}) %}
+              \{% for j in 0...(V == Float32 ? {{ vectors * 8 }} : {{ vectors * 4 }}) %}
                 row\{{i}}[\{{j}}] = total\{{i}}_\{{j}}
               \{% end %}
             \{% end %}

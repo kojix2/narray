@@ -1,5 +1,15 @@
 require "../spec_helper"
 
+private def compare_nan_last(a, b)
+  if order = a <=> b
+    order
+  elsif a.nan?
+    b.nan? ? 0 : 1
+  else
+    -1
+  end
+end
+
 describe "Primitive radix sorting" do
   it "sorts wide signed and unsigned ranges in each contiguous run" do
     values = Array(Int64).new(258) do |i|
@@ -36,17 +46,9 @@ describe "Primitive radix sorting" do
     values[8] = 0.0
     values[60] = nan2
     values[61] = -0.0
-    expected = values.sort do |a, b|
-      if a.nan?
-        b.nan? ? 0 : 1
-      elsif b.nan?
-        -1
-      else
-        (a <=> b).not_nil!
-      end
-    end
+    expected = values.sort { |a, b| compare_nan_last(a, b) }
     sorted = NArray(Float64).new([83], values).sort
-    sorted.data.map { |value| value.unsafe_as(UInt64) }.should eq(expected.map { |value| value.unsafe_as(UInt64) })
+    sorted.data.map(&.unsafe_as(UInt64)).should eq(expected.map(&.unsafe_as(UInt64)))
   end
 
   it "sorts repeated and distinct floating-point values and preserves special-value ties" do
@@ -61,15 +63,7 @@ describe "Primitive radix sorting" do
     matrix = NArray(Float32).new([rows.size, 67], rows.flatten)
 
     expected = rows.flat_map do |row|
-      row.sort do |a, b|
-        if a.nan?
-          b.nan? ? 0 : 1
-        elsif b.nan?
-          -1
-        else
-          (a <=> b).not_nil!
-        end
-      end
+      row.sort { |a, b| compare_nan_last(a, b) }
     end
     matrix.sort(axis: 1).data.map(&.unsafe_as(UInt32)).should eq(expected.map(&.unsafe_as(UInt32)))
   end
@@ -77,7 +71,7 @@ describe "Primitive radix sorting" do
   it "retains the logical order of noncontiguous inputs" do
     values = Array(Float32).new(276) { |i| ((i * 119) % 257 - 128).to_f32 }
     input = NArray(Float32).new([69, 4], values).transpose[true, 1..68]
-    expected = input.data.each_slice(68).flat_map { |row| row.sort }.to_a
+    expected = input.data.each_slice(68).flat_map(&.sort).to_a
     input.sort(axis: 1).data.should eq(expected)
   end
 end

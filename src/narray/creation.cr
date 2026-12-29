@@ -73,19 +73,19 @@ class NArray(T)
 
   {% for method in %w[zeros ones] %}
     {% value = method == "zeros" ? 0 : 1 %}
-    # Creates a zero-dimensional array filled as described by `.{{method.id}}(shape)`.
+    # Creates a zero-dimensional array filled as described by `.{{ method.id }}(shape)`.
     #
     # ```crystal
-    # NArray(Int32).{{method.id}}.extract # => {{value}}
+    # NArray(Int32).{{ method.id }}.extract # => {{ value }}
     # ```
     def self.{{ method.id }}
       {{ method.id }}([] of Int32)
     end
 
-    # Creates an array of the given dimensions filled as described by `.{{method.id}}(shape)`.
+    # Creates an array of the given dimensions filled as described by `.{{ method.id }}(shape)`.
     #
     # ```crystal
-    # NArray(Int32).{{method.id}}(1, 2).to_a # => [{{value}}, {{value}}]
+    # NArray(Int32).{{ method.id }}(1, 2).to_a # => [{{ value }}, {{ value }}]
     # ```
     def self.{{ method.id }}(*shape : Int32)
       {{ method.id }}(shape.to_a)
@@ -305,7 +305,7 @@ class NArray(T)
   # a.cast_to(Float64).to_a # => [1.0, 2.0]
   # ```
   def cast_to(type : U.class) : NArray(U) forall U
-    map_numeric(transpose_result: {{U == Float32 || U == Float64}}) { |value| NArray(U).convert(value) }
+    map_numeric(transpose_result: {{ U == Float32 || U == Float64 }}) { |value| NArray(U).convert(value) }
   end
 
   # Converts the elements to `Int32`.

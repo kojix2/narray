@@ -146,12 +146,12 @@ class NArray(T)
                 target = output + column.to_i64 * height + row
                 {% for i in 0..3 %}
                   {% for j in 0..3 %}
-                    v{{i}}_{{j}} = source[{{i}}.to_i64 * input_stride + {{j}}]
+                    v{{ i }}_{{ j }} = source[{{ i }}.to_i64 * input_stride + {{ j }}]
                   {% end %}
                 {% end %}
                 {% for j in 0..3 %}
                   {% for i in 0..3 %}
-                    target[{{j}}.to_i64 * height + {{i}}] = v{{i}}_{{j}}
+                    target[{{ j }}.to_i64 * height + {{ i }}] = v{{ i }}_{{ j }}
                   {% end %}
                 {% end %}
               end

@@ -57,10 +57,10 @@ describe "Built-in unary operations on projected arrays" do
   it "preserves large floating-point scalar additions on transposed arrays" do
     {% for precision in [32, 64] %}
       width = 513
-      examples = [Float{{precision}}::NAN, Float{{precision}}::INFINITY, -Float{{precision}}::INFINITY,
-                  -0_f{{precision}}, 0_f{{precision}}, 32_f{{precision}}, -7.5_f{{precision}}]
-      scalar = -0_f{{precision}}
-      source = NArray(Float{{precision}}).new([width, width],
+      examples = [Float{{ precision }}::NAN, Float{{ precision }}::INFINITY, -Float{{ precision }}::INFINITY,
+                  -0_f{{ precision }}, 0_f{{ precision }}, 32_f{{ precision }}, -7.5_f{{ precision }}]
+      scalar = -0_f{{ precision }}
+      source = NArray(Float{{ precision }}).new([width, width],
         Array.new(width * width) { |i| examples[i % examples.size] })
       expected = source.transpose.data.map { |value| value + scalar }
       actual = source.transpose + scalar
@@ -69,7 +69,7 @@ describe "Built-in unary operations on projected arrays" do
         if reference.nan?
           value.nan?.should be_true
         else
-          value.unsafe_as(UInt{{precision}}).should eq(reference.unsafe_as(UInt{{precision}}))
+          value.unsafe_as(UInt{{ precision }}).should eq(reference.unsafe_as(UInt{{ precision }}))
         end
       end
     {% end %}

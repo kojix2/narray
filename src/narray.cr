@@ -122,7 +122,7 @@ class NArray(T)
 
     # A second transpose can use the original storage even after this view
     # has cached its own logical ordering.
-    def untransposed_matrix_data(rows : Int32, columns : Int32) : Slice(U) | PackedBits | Nil
+    def untransposed_matrix_data(rows : Int32, columns : Int32) : (Slice(U) | PackedBits)?
       return unless @layout.transpose_of?(rows, columns)
 
       {% if U == Bool %}

@@ -3,9 +3,9 @@ require "../../spec_helper"
 describe NArray::Math do
   it "preserves square-root results for large projected arrays and their tails" do
     {% for precision in [32, 64] %}
-      samples = [Float{{precision}}::NAN, Float{{precision}}::INFINITY, -Float{{precision}}::INFINITY,
-                 -1_f{{precision}}, -0_f{{precision}}, 0_f{{precision}}, 2_f{{precision}}, 15_f{{precision}}]
-      source = NArray(Float{{precision}}).new([17, 19], Array.new(17 * 19) { |i| samples[i % samples.size] })
+      samples = [Float{{ precision }}::NAN, Float{{ precision }}::INFINITY, -Float{{ precision }}::INFINITY,
+                 -1_f{{ precision }}, -0_f{{ precision }}, 0_f{{ precision }}, 2_f{{ precision }}, 15_f{{ precision }}]
+      source = NArray(Float{{ precision }}).new([17, 19], Array.new(17 * 19) { |i| samples[i % samples.size] })
       input = source.transpose
       expected = input.data.map { |value| ::Math.sqrt(value) }
       result = NArray::Math.sqrt(source.transpose)
@@ -14,7 +14,7 @@ describe NArray::Math do
         if scalar.nan?
           found.nan?.should be_true
         else
-          found.unsafe_as(UInt{{precision}}).should eq(scalar.unsafe_as(UInt{{precision}}))
+          found.unsafe_as(UInt{{ precision }}).should eq(scalar.unsafe_as(UInt{{ precision }}))
         end
       end
     {% end %}
@@ -23,13 +23,13 @@ describe NArray::Math do
   it "matches scalar sine and exponential for large transposed arrays" do
     {% for type, bits in {Float32 => UInt32, Float64 => UInt64} %}
       edge = [
-        {{type}}::NAN, {{type}}::INFINITY, -{{type}}::INFINITY,
-        {{type}}.new(0.0), {{type}}.new(-0.0), {{bits}}.new(1).unsafe_as({{type}}),
+        {{ type }}::NAN, {{ type }}::INFINITY, -{{ type }}::INFINITY,
+        {{ type }}.new(0.0), {{ type }}.new(-0.0), {{ bits }}.new(1).unsafe_as({{ type }}),
       ]
-      data = Array({{type}}).new(17 * 19) do |i|
-        i < edge.size ? edge[i] : {{type}}.new((i - 161) * 192.25)
+      data = Array({{ type }}).new(17 * 19) do |i|
+        i < edge.size ? edge[i] : {{ type }}.new((i - 161) * 192.25)
       end
-      input = NArray({{type}}).new([17, 19], data).transpose
+      input = NArray({{ type }}).new([17, 19], data).transpose
       sine = NArray::Math.sin(input)
       exponential = NArray::Math.exp(input)
       sine.shape.should eq([19, 17])
@@ -42,7 +42,7 @@ describe NArray::Math do
           if b.nan?
             a.nan?.should be_true
           else
-            a.unsafe_as({{bits}}).should eq(b.unsafe_as({{bits}}))
+            a.unsafe_as({{ bits }}).should eq(b.unsafe_as({{ bits }}))
           end
         end
       end

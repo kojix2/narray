@@ -12,12 +12,12 @@ class NArray(T)
          "<<": {"left shift".id, "[4, 24]".id, "[4, 24]".id},
          ">>": {"right shift".id, "[0, 1]".id, "[0, 1]".id},
        }[op.id.symbolize] %}
-    # Applies {{title}} to pairs of elements after broadcasting the arrays.
+    # Applies {{ title }} to pairs of elements after broadcasting the arrays.
     #
     # ```crystal
     # a = NArray(Int32)[1, 6]
     # b = NArray(Int32)[2, 2]
-    # (a {{op.id}} b).to_a # => {{array_result}}
+    # (a {{ op.id }} b).to_a # => {{ array_result }}
     # ```
     def {{ op.id }}(other : NArray(U)) forall U
       {% if op == "&" || op == "|" || op == "^" %}
@@ -31,11 +31,11 @@ class NArray(T)
       zip_map(other) { |a, b| a {{ op.id }} b }
     end
 
-    # Applies {{title}} between each element and the same scalar.
+    # Applies {{ title }} between each element and the same scalar.
     #
     # ```crystal
     # a = NArray(Int32)[1, 6]
-    # (a {{op.id}} 2).to_a # => {{scalar_result}}
+    # (a {{ op.id }} 2).to_a # => {{ scalar_result }}
     # ```
     def {{ op.id }}(other : Number | Bool)
       map { |a| a {{ op.id }} self.class.convert(other) }
@@ -174,10 +174,10 @@ class NArray(T)
          round: {"Rounds to the nearest integer value, with ties away from zero.".id, "[-2.0, 3.0]".id},
          rint:  {"Rounds to the nearest integer value, with ties going to the even value.".id, "[-2.0, 2.0]".id},
        }[name] %}
-    # {{description}}
+    # {{ description }}
     #
     # ```crystal
-    # NArray(Float64)[-1.5, 2.5].{{name.id}}.to_a # => {{result}}
+    # NArray(Float64)[-1.5, 2.5].{{ name.id }}.to_a # => {{ result }}
     # ```
     def {{ name.id }}
       map { |value| apply_round(value) { |x| x.{{ method.id }} } }
@@ -231,12 +231,12 @@ class NArray(T)
 
   {% for name, comparison in {minimum: "<", maximum: ">"} %}
     {% result = name == :minimum ? "[1, 2]".id : "[3, 4]".id %}
-    # Finds the element-wise {{name.id}} of two broadcast-compatible arrays.
+    # Finds the element-wise {{ name.id }} of two broadcast-compatible arrays.
     #
     # ```crystal
     # a = NArray(Int32)[1, 4]
     # b = NArray(Int32)[3, 2]
-    # NArray(Int32).{{name.id}}(a, b).to_a # => {{result}}
+    # NArray(Int32).{{ name.id }}(a, b).to_a # => {{ result }}
     # ```
     def self.{{ name.id }}(a : NArray(T), b : NArray(T))
       a.zip_map(b) { |x, y| x {{ comparison.id }} y ? x : y }
@@ -360,7 +360,6 @@ class NArray(T)
   end
 
   # Numo-compatible spelling.
-  # ameba:disable Naming/AccessorMethodName
   # Replaces the real components in a complex array, broadcasting the input to the receiver's shape.
   #
   # ```
@@ -368,12 +367,11 @@ class NArray(T)
   # a.set_real(NArray(Float64)[8])
   # a.to_a # => [Complex.new(8, 2), Complex.new(8, 4)]
   # ```
-  def set_real(other : NArray(Float64)) : self
+  def set_real(other : NArray(Float64)) : self # ameba:disable Naming/AccessorMethodName
     store(zip_map(other) { |value, real| Complex.new(real, value.imag) })
   end
 
   # Numo-compatible spelling.
-  # ameba:disable Naming/AccessorMethodName
   # Replaces the imaginary components in a complex array, broadcasting the input to the receiver's shape.
   #
   # ```
@@ -381,7 +379,7 @@ class NArray(T)
   # a.set_imag(NArray(Float64)[8, 9])
   # a.to_a # => [Complex.new(1, 8), Complex.new(3, 9)]
   # ```
-  def set_imag(other : NArray(Float64)) : self
+  def set_imag(other : NArray(Float64)) : self # ameba:disable Naming/AccessorMethodName
     store(zip_map(other) { |value, imag| Complex.new(value.real, imag) })
   end
 
@@ -466,11 +464,11 @@ class NArray(T)
 
   {% for method, inf in {isposinf: "Float64::INFINITY", isneginf: "-Float64::INFINITY"} %}
     {% sign, result = method == :isposinf ? {"positive".id, "[false, true, false]".id} : {"negative".id, "[true, false, false]".id} %}
-    # Returns a boolean mask identifying {{sign}} infinities.
+    # Returns a boolean mask identifying {{ sign }} infinities.
     #
     # ```crystal
     # a = NArray(Float64)[-Float64::INFINITY, Float64::INFINITY, 0.0]
-    # a.{{method.id}}.to_a # => {{result}}
+    # a.{{ method.id }}.to_a # => {{ result }}
     # ```
     def {{ method.id }}
       map { |value| has_infinity?(value, {{ inf.id }}) }
@@ -619,11 +617,11 @@ class NArray(T)
            erf:   {"Computes the Gaussian error function.".id, "1.0".id, "0.8427".id},
            erfc:  {"Computes the complementary error function.".id, "1.0".id, "0.1573".id},
          }[name.id.symbolize] %}
-      # {{description}}
+      # {{ description }}
       #
       # ```crystal
-      # a = NArray(Float64)[{{value}}]
-      # NArray::Math.{{name.id}}(a)[0].round(4) # => {{result}}
+      # a = NArray(Float64)[{{ value }}]
+      # NArray::Math.{{ name.id }}(a)[0].round(4) # => {{ result }}
       # ```
       def self.{{ name.id }}(array : NArray)
         array.map { |value| ::Math.{{ name.id }}(value) }
@@ -641,11 +639,11 @@ class NArray(T)
            cbrt:  {"Computes the cube root of each element.".id, "8.0".id, "2.0".id},
            sinc:  {"Computes sin(x) / x with the value at zero defined as one.".id, "0.0".id, "1.0".id},
          }[name.id.symbolize] %}
-      # {{description}}
+      # {{ description }}
       #
       # ```crystal
-      # a = NArray(Float64)[{{value}}]
-      # NArray::Math.{{name.id}}(a)[0].round(4) # => {{result}}
+      # a = NArray(Float64)[{{ value }}]
+      # NArray::Math.{{ name.id }}(a)[0].round(4) # => {{ result }}
       # ```
       def self.{{ name.id }}(array : NArray)
         array.map { |value| ScalarMath.{{ name.id }}(value) }
@@ -658,22 +656,22 @@ class NArray(T)
            hypot: {"Computes the Euclidean length from two components.".id, "[3.0, 0.0]".id, "[4.0, 5.0]".id, "4.0".id, "[5.0, 5.0]".id, "[5.0, 4.0]".id},
            ldexp: {"Scales a value by two raised to an integer exponent.".id, "[0.5, 1.0]".id, "[3, 2]".id, "3".id, "[4.0, 4.0]".id, "[4.0, 8.0]".id},
          }[name.id.symbolize] %}
-      # {{description}} The operands broadcast to the result shape.
+      # {{ description }} The operands broadcast to the result shape.
       #
       # ```crystal
-      # a = NArray(Float64){{left}}
-      # b = NArray({{name == "ldexp" ? "Int32".id : "Float64".id}}){{second}}
-      # NArray::Math.{{name.id}}(a, b).map { |x| x.round(4) }.to_a # => {{array_result}}
+      # a = NArray(Float64){{ left }}
+      # b = NArray({{ name == "ldexp" ? "Int32".id : "Float64".id }}){{ second }}
+      # NArray::Math.{{ name.id }}(a, b).map { |x| x.round(4) }.to_a # => {{ array_result }}
       # ```
       def self.{{ name.id }}(a : NArray, b : NArray)
         a.zip_map(b) { |x, y| ScalarMath.{{ name.id }}(x, y) }
       end
 
-      # {{description}} The second argument applies to every element.
+      # {{ description }} The second argument applies to every element.
       #
       # ```crystal
-      # a = NArray(Float64){{left}}
-      # NArray::Math.{{name.id}}(a, {{scalar}}).map { |x| x.round(4) }.to_a # => {{scalar_result}}
+      # a = NArray(Float64){{ left }}
+      # NArray::Math.{{ name.id }}(a, {{ scalar }}).map { |x| x.round(4) }.to_a # => {{ scalar_result }}
       # ```
       def self.{{ name.id }}(a : NArray, b : Number)
         a.map { |x| ScalarMath.{{ name.id }}(x, b) }
