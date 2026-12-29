@@ -141,22 +141,23 @@ class NArray(T)
   # NArray(Float64).linspace(5_u32, 1_u32, 3).to_a # => [5.0, 3.0, 1.0]
   # ```
   def self.linspace(start : Number, stop : Number, num : Int32 = 50) : NArray(T)
-    span = if num > 2
-             begin
-               stop - start
-             rescue OverflowError
-               stop.to_f64 - start.to_f64
-             end
-           end
-    values = ::Array(T).new(num) do |i|
-      if i == 0
-        T.new(start)
-      elsif i == num - 1
-        T.new(stop)
-      else
-        T.new(start + span.not_nil! * (i / (num - 1).to_f))
+    values = ::Array(T).new(num)
+    values << T.new(start) if num > 0
+    if num > 2
+      span = begin
+        stop - start
+      rescue OverflowError
+        stop.to_f64 - start.to_f64
+      end
+      # Opposite finite endpoints can have an infinite difference.
+      weighted = span.is_a?(Float) && span.infinite? && start.to_f64.finite? && stop.to_f64.finite?
+      (1...(num - 1)).each do |i|
+        fraction = i / (num - 1).to_f
+        value = weighted ? start * (1.0 - fraction) + stop * fraction : start + span * fraction
+        values << T.new(value)
       end
     end
+    values << T.new(stop) if num > 1
     from_storage([num], values)
   end
 

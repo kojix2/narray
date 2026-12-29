@@ -68,6 +68,14 @@ describe NArray do
       arr.data[0].should be_a(Float32)
     end
 
+    it "interpolates finite points even when the endpoint difference overflows" do
+      limit = Float64::MAX
+      NArray(Float64).linspace(-limit, limit, 3).data.should eq([-limit, 0.0, limit])
+      NArray(Float64).linspace(limit, -limit, 3).data.should eq([limit, 0.0, -limit])
+      NArray(Float32).linspace(-Float32::MAX, Float32::MAX, 3)[1].should eq(0_f32)
+      NArray(Float64).linspace(0, 1, 0).data.should be_empty
+    end
+
     it "preserves both endpoints and accepts descending unsigned bounds" do
       NArray(Float64).linspace(1e16, 1.0, 2).data.should eq([1e16, 1.0])
       NArray(Float64).linspace(5_u32, 1_u32, 3).data.should eq([5.0, 3.0, 1.0])
