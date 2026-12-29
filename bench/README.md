@@ -22,6 +22,42 @@ separately. Arena batches reuse memory through nested scopes. Alternate the
 order of the binaries across several runs on an idle machine. Include sizes
 larger than the last-level cache when studying memory traffic.
 
+## Apple Silicon
+
+Compare the same benchmark on two revisions. The AVX2 switch only affects
+x86-64 Linux. For example, copy this directory into each source tree and run
+these commands from each root.
+
+```sh
+crystal build --release --no-debug --emit=asm bench/simd.cr -o simd
+crystal build --release --no-debug --emit=asm bench/matmul.cr -o matmul
+./simd 128 1024 16384 262144
+./matmul
+```
+
+`matmul.cr` checks every output against sequential multiplication before
+timing. It reports median nanoseconds per matrix product over nine batches
+after warm-up, using arena storage. The dimensions describe
+`[rows, length] × [length, cols]`.
+
+On an Apple M2 with Crystal 1.22.3, LLVM 23.1.8 and BLAS disabled, the
+following ratios compare the median times for `8f24f97` and `ad7a7fe` over
+five processes per build in alternating order. Checksums matched.
+
+| Operation | Input | Float32 | Float64 |
+|---|---|---:|---:|
+| `minmax` (GC) | 16,384 elements | 15.99× | 8.00× |
+| `ptp` (GC) | 16,384 elements | 16.06× | 8.00× |
+| `matmul` | 16 × 16 × 16 | 3.71× | 2.68× |
+| `matmul` | 32 × 32 × 32 | 3.29× | 2.29× |
+| `matmul` | 32 × 32 × 33 | 0.98× | 1.00× |
+| `matmul` | 64 × 64 × 64 | 2.27× | 1.95× |
+| `matmul` | 256 × 256 × 256 | 2.00× | 1.99× |
+
+The floating-point extrema loop uses NEON `fminnm` and `fmaxnm`. LLVM
+generates vector `fmul` and `fadd` for the shared matrix tiles. Shapes with
+partial tiles, such as 33 output columns, use the general loop.
+
 ## Initial measurements
 
 The following speedups compare the SIMD changes through `9c3a45b` with
