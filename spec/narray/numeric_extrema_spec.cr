@@ -78,4 +78,22 @@ describe "Primitive extrema" do
     check_float_minmax(Float64)
     expect_raises(Enumerable::EmptyError) { NArray(Float64).zeros(0).minmax }
   end
+
+  it "keeps extrema when a later signaling NaN occupies the same lane" do
+    {% for type in [Float32, Float64] %}
+      signaling_nan = {% if type == Float32 %}
+                        0x7f80_0001_u32.unsafe_as(Float32)
+                      {% else %}
+                        0x7ff0_0000_0000_0001_u64.unsafe_as(Float64)
+                      {% end %}
+      values = Array.new(27, {{ type }}.new(1))
+      values[0] = {{ type }}::NAN
+      values[2] = {{ type }}.new(-3)
+      values[3] = {{ type }}.new(7)
+      values[10] = values[11] = signaling_nan
+      a = NArray({{ type }}).new([values.size], values)
+      a.minmax.should eq({values[2], values[3]})
+      a.ptp.should eq({{ type }}.new(10))
+    {% end %}
+  end
 end

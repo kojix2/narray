@@ -654,6 +654,34 @@ class NArray(T)
     ::Math.sqrt(squares / count)
   end
 
+  # Process two NEON vectors per iteration. Both accumulators start with
+  # the first non-NaN value. Adding zero quiets signaling NaNs so FMINNM
+  # and FMAXNM ignore them too. The caller restores the first zero's sign.
+  @[AlwaysInline]
+  private def minmax_neon(first : Pointer(T), limit : Pointer(T), lows : Pointer(T), highs : Pointer(T))
+    {% if flag?(:darwin) && flag?(:aarch64) %}
+      {% suffix = T == Float32 ? "4s" : "2d" %}
+      asm("ldp q0, q1, [$0]
+           ldp q2, q3, [$1]
+           mov x9, $2
+           movi.16b v6, #0
+           1:
+           ldp q4, q5, [x9], #32
+           fadd.{{ suffix.id }} v4, v4, v6
+           fadd.{{ suffix.id }} v5, v5, v6
+           fminnm.{{ suffix.id }} v0, v0, v4
+           fminnm.{{ suffix.id }} v1, v1, v5
+           fmaxnm.{{ suffix.id }} v2, v2, v4
+           fmaxnm.{{ suffix.id }} v3, v3, v5
+           cmp x9, $3
+           b.lo 1b
+           stp q0, q1, [$0]
+           stp q2, q3, [$1]"
+          : : "r"(lows), "r"(highs), "r"(first), "r"(limit)
+          : "x9", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "memory", "cc" : "volatile")
+    {% end %}
+  end
+
   @[AlwaysInline]
   private def primitive_minmax(values : Slice(T)) : Tuple(T, T)
     count = values.size
@@ -668,19 +696,27 @@ class NArray(T)
         i += 1
       end
 
-      # Eight independent pairs let LLVM pack both Float32 and Float64
-      # comparisons without changing how unordered values are skipped.
-      {% width = 8 %}
+      {% neon = flag?(:darwin) && flag?(:aarch64) %}
+      {% width = neon && T == Float64 ? 4 : 8 %}
       lows = StaticArray(T, {{ width }}).new(low)
       highs = StaticArray(T, {{ width }}).new(high)
-      while i <= count - {{ width }}
-        {% for lane in 0...width %}
-          value = input[i + {{ lane }}]
-          lows[{{ lane }}] = value if value < lows[{{ lane }}]
-          highs[{{ lane }}] = value if value > highs[{{ lane }}]
-        {% end %}
-        i += {{ width }}
-      end
+      {% if neon %}
+        blocks = (count - i) // {{ width }}
+        if blocks > 0
+          first = input + i
+          i += blocks * {{ width }}
+          minmax_neon(first, input + i, lows.to_unsafe, highs.to_unsafe)
+        end
+      {% else %}
+        while i <= count - {{ width }}
+          {% for lane in 0...width %}
+            value = input[i + {{ lane }}]
+            lows[{{ lane }}] = value if value < lows[{{ lane }}]
+            highs[{{ lane }}] = value if value > highs[{{ lane }}]
+          {% end %}
+          i += {{ width }}
+        end
+      {% end %}
       lows.each { |value| low = value if value < low }
       highs.each { |value| high = value if value > high }
       while i < count
