@@ -46,7 +46,15 @@ crystal build --release --no-debug -D narray_disable_neon bench/matmul.cr -o /tm
 `matmul.cr` checks every output against sequential multiplication before
 timing. It reports median nanoseconds per matrix product over nine batches
 after warm-up, using arena storage. The dimensions describe
-`[rows, length] × [length, cols]`.
+`[rows, length] × [length, cols]`. The 16 × 16 × 20, 32 × 32 × 28 and
+64 × 64 × 60 cases exercise the narrow Float64 tile. Float32 uses the general
+loop for these same shapes.
+
+The manual [Compare Apple Silicon kernels](../.github/workflows/bench-neon.yml)
+workflow runs both builds five times in alternating order on one macOS runner.
+It logs GC timings for `minmax` and `ptp` at 16,384 and 262,144 elements
+and the full matrix benchmark. It compares row labels and checksums
+without imposing a timing threshold.
 
 On an Apple M2 with Crystal 1.22.3, LLVM 23.1.8 and BLAS disabled, the
 following ratios compare the median times for `8f24f97` and `ad7a7fe` over

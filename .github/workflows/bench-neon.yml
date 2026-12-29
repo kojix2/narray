@@ -1,0 +1,42 @@
+name: Compare Apple Silicon kernels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - name: Compare NEON and portable kernels
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          sysctl -n machdep.cpu.brand_string
+          crystal --version
+          for bench in simd matmul; do
+            crystal build --release --no-debug "bench/$bench.cr" -o "$RUNNER_TEMP/$bench-neon"
+            crystal build --release --no-debug -D narray_disable_neon "bench/$bench.cr" -o "$RUNNER_TEMP/$bench-portable"
+          done
+
+          cd "$RUNNER_TEMP"
+          for i in 1 2 3 4 5; do
+            order="neon portable"
+            if (( i % 2 == 0 )); then order="portable neon"; fi
+            for mode in $order; do
+              ./simd-"$mode" 16384 262144 > "simd-$mode.tsv"
+              ./matmul-"$mode" > "matmul-$mode.tsv"
+              echo "Run $i ($mode)"
+              awk '$1 == "gc" && ($4 == "minmax" || $4 == "ptp")' "simd-$mode.tsv"
+              cat "matmul-$mode.tsv"
+            done
+            for bench in simd matmul; do
+              diff -u <(cut -f1-4,6 "$bench-neon.tsv") <(cut -f1-4,6 "$bench-portable.tsv")
+            done
+          done
