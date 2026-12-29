@@ -56,6 +56,28 @@ It logs GC timings for `minmax` and `ptp` at 16,384 and 262,144 elements
 and the full matrix benchmark. It compares row labels and checksums
 without imposing a timing threshold.
 
+### Same-revision comparison on Apple M1 (Virtual)
+
+This [macOS 26 arm64 run](https://github.com/kojix2/narray/actions/runs/52529325679)
+used `e1580a5`, Crystal 1.22.3, LLVM 15.0.7 and no BLAS. Each ratio divides
+the median time with `-D narray_disable_neon` by the default build's median
+time across five processes per build. Checksums matched in all five pairs.
+
+| Operation | Input | Float32 | Float64 |
+|---|---|---:|---:|
+| `minmax` (GC) | 16,384 elements | 8.20× | 3.82× |
+| `minmax` (GC) | 262,144 elements | 8.52× | 3.82× |
+| `ptp` (GC) | 16,384 elements | 7.82× | 4.12× |
+| `ptp` (GC) | 262,144 elements | 8.76× | 4.25× |
+| `matmul` | 16 × 16 × 20 | 1.00× | 3.32× |
+| `matmul` | 32 × 32 × 28 | 0.88× | 3.38× |
+| `matmul` | 64 × 64 × 60 | 1.12× | 2.23× |
+
+The Float32 matrix cases use the same general loop in both builds. Their
+ratios illustrate the variation observed on this shared runner.
+
+### Revision comparison on Apple M2
+
 On an Apple M2 with Crystal 1.22.3, LLVM 23.1.8 and BLAS disabled, the
 following ratios compare the median times for `8f24f97` and `ad7a7fe` over
 five processes per build in alternating order. Checksums matched.
