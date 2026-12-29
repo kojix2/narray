@@ -1,6 +1,15 @@
 require "../spec_helper"
 
 private def check_float_minmax(_type : T.class) forall T
+  # After the leading NaN and seed, cover complete vector pairs and every tail.
+  (3..19).each do |size|
+    values = Array.new(size, T.new(1))
+    values[0] = T::NAN
+    values[-1] = T.new(-3)
+    values[-2] = T.new(7)
+    NArray(T).new([size], values).minmax.should eq({T.new(-3), T.new(7)})
+  end
+
   [7, 8, 9, 127, 128, 129, 257, 1025].each do |size|
     values = Array.new(size, T::NAN)
     all_nan = NArray(T).new([size], values)

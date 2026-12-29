@@ -43,6 +43,16 @@ describe NArray do
     end
   end
 
+  it "preserves distinct rows and columns across floating-point tile boundaries" do
+    {% for type in [Float32, Float64] %}
+      identity = NArray({{ type }}).eye(16)
+      [16, 17, 20, 24].each do |columns|
+        right = NArray({{ type }}).new([16, columns]).seq(1)
+        identity.matmul(right).should eq(right)
+      end
+    {% end %}
+  end
+
   it "rounds each product before adding it across floating-point tile boundaries" do
     next if NArray.blas_enabled?
 
