@@ -1,5 +1,29 @@
 require "../spec_helper"
 
+private def check_float_minmax(_type : T.class) forall T
+  [7, 8, 9, 127, 128, 129, 257, 1025].each do |size|
+    values = Array.new(size, T::NAN)
+    all_nan = NArray(T).new([size], values)
+    all_nan.minmax.all?(&.nan?).should be_true
+    values[1] = T.new(1)
+    values[3] = T.new(-0.0)
+    values[-1] = T.zero
+    a = NArray(T).new([size], values)
+    low, high = a.minmax
+    (T.new(1) / low).should eq(-T::INFINITY)
+    high.should eq(a.max)
+    a.minmax(nan: true).all?(&.nan?).should be_true
+    values[1] = T.new(-1)
+    values[3], values[-1] = T.zero, T.new(-0.0)
+    b = NArray(T).new([size], values)
+    (T.new(1) / b.minmax[1]).should eq(T::INFINITY)
+    values[1], values[-1] = T::INFINITY, -T::INFINITY
+    c = NArray(T).new([size], values)
+    c.minmax.should eq({c.min, c.max})
+    c.ptp.should eq(T::INFINITY)
+  end
+end
+
 describe "Primitive extrema" do
   it "preserves the first tied signed zero and NaN handling" do
     zeros = NArray(Float64)[Float64::NAN, -0.0, 0.0, -0.0, 0.0, Float64::NAN, 0.0]
@@ -32,5 +56,26 @@ describe "Primitive extrema" do
     values.max.should eq(40_i64)
     NArray(UInt32)[0_u32, UInt32::MAX, 3_u32, 5_u32, 4_u32].max.should eq(UInt32::MAX)
     expect_raises(Enumerable::EmptyError) { NArray(Float64).zeros(0).min }
+  end
+
+  it "matches individual extrema across vector and dispatch boundaries" do
+    [1, 3, 4, 5, 7, 8, 9, 31, 32, 33, 127, 128, 129, 257, 1025].each do |size|
+      values = Array.new(size) { |i| (i * 47) % 127 - 50 }
+      signed = NArray(Int32).new([size], values)
+      unsigned = NArray(UInt32).new([size], values.map(&.to_u32!))
+      signed.minmax.should eq(values.minmax)
+      unsigned.minmax.should eq({unsigned.min, unsigned.max})
+      signed.ptp.should eq(signed.max - signed.min)
+      unsigned.ptp.should eq(unsigned.max - unsigned.min)
+    end
+    NArray(Int32)[Int32::MAX, Int32::MIN].minmax.should eq({Int32::MIN, Int32::MAX})
+    NArray(UInt32).cast(0_u32).minmax.should eq({0_u32, 0_u32})
+    expect_raises(Enumerable::EmptyError) { NArray(Int32).zeros(0).minmax }
+  end
+
+  it "preserves NaN handling and the sign of the first tied zero in minmax" do
+    check_float_minmax(Float32)
+    check_float_minmax(Float64)
+    expect_raises(Enumerable::EmptyError) { NArray(Float64).zeros(0).minmax }
   end
 end

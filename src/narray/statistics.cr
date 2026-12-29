@@ -198,6 +198,11 @@ class NArray(T)
 
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
     @[TargetFeature("+avx2")]
+    private def primitive_minmax_avx2(values : Slice(T)) : Tuple(T, T)
+      primitive_minmax(values)
+    end
+
+    @[TargetFeature("+avx2")]
     private def primitive_min_avx2(values : Slice(T)) : T
       \{% if T <= Int::Primitive %}
         input = values.to_unsafe
@@ -237,7 +242,7 @@ class NArray(T)
     source = elements
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
       {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 &&
-             [Int32, Int64, UInt32, UInt64, Float32, Float64].includes?(T) %}
+              [Int32, Int64, UInt32, UInt64, Float32, Float64].includes?(T) %}
         return primitive_min_avx2(source) if !nan && source.size >= 128 && CpuFeatures::AVX2
       {% end %}
       return primitive_extremum(source) { |value, best| value < best } unless nan
@@ -254,7 +259,7 @@ class NArray(T)
     source = elements
     {% if (T <= Int::Primitive || T == Float32 || T == Float64) && !T.union? %}
       {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 &&
-             [Int32, Int64, UInt32, UInt64, Float32, Float64].includes?(T) %}
+              [Int32, Int64, UInt32, UInt64, Float32, Float64].includes?(T) %}
         return primitive_max_avx2(source) if !nan && source.size >= 128 && CpuFeatures::AVX2
       {% end %}
       return primitive_extremum(source) { |value, best| value > best } unless nan
@@ -268,6 +273,15 @@ class NArray(T)
   # NArray(Int32)[7, -1, 3].minmax # => {-1, 7}
   # ```
   def minmax(*, nan : Bool = false) : Tuple(T, T)
+    {% if T == Int32 || T == UInt32 || T == Float32 || T == Float64 %}
+      unless nan
+        source = elements
+        {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+          return primitive_minmax_avx2(source) if source.size >= 128 && CpuFeatures::AVX2
+        {% end %}
+        return primitive_minmax(source)
+      end
+    {% end %}
     {min(nan: nan), max(nan: nan)}
   end
 
@@ -638,6 +652,62 @@ class NArray(T)
       sum + squared_magnitude(value)
     end
     ::Math.sqrt(squares / count)
+  end
+
+  @[AlwaysInline]
+  private def primitive_minmax(values : Slice(T)) : Tuple(T, T)
+    count = values.size
+    raise Enumerable::EmptyError.new if count == 0
+    input = values.to_unsafe
+    low = high = input[0]
+    {% if T <= Float %}
+      i = 1
+      while low.nan?
+        return {input[0], input[0]} if i == count
+        low = high = input[i]
+        i += 1
+      end
+
+      # Eight independent pairs let LLVM pack both Float32 and Float64
+      # comparisons without changing how unordered values are skipped.
+      {% width = 8 %}
+      lows = StaticArray(T, {{ width }}).new(low)
+      highs = StaticArray(T, {{ width }}).new(high)
+      while i <= count - {{ width }}
+        {% for lane in 0...width %}
+          value = input[i + {{ lane }}]
+          lows[{{ lane }}] = value if value < lows[{{ lane }}]
+          highs[{{ lane }}] = value if value > highs[{{ lane }}]
+        {% end %}
+        i += {{ width }}
+      end
+      lows.each { |value| low = value if value < low }
+      highs.each { |value| high = value if value > high }
+      while i < count
+        value = input[i]
+        low = value if value < low
+        high = value if value > high
+        i += 1
+      end
+
+      # Lane order can reverse tied zeros. Restore the first sign if needed.
+      if low.zero? || high.zero?
+        count.times do |index|
+          value = input[index]
+          next unless value.zero?
+          low = value if low.zero?
+          high = value if high.zero?
+          break
+        end
+      end
+    {% else %}
+      count.times do |index|
+        value = input[index]
+        low = value if value < low
+        high = value if value > high
+      end
+    {% end %}
+    {low, high}
   end
 
   private def primitive_extremum(values : Slice(T), &better : T, T -> Bool) : T

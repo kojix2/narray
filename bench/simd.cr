@@ -25,6 +25,18 @@ private def measure(type, size, name, &)
   puts "#{mode}\t#{type}\t#{size}\t#{name}\t#{samples.sort[4].round(5)}\t#{checksum}"
 end
 
+private def extrema(type, a)
+  expected = {a.min, a.max}
+  raise "minmax" unless a.minmax == expected
+  raise "ptp" unless a.ptp == expected[1] - expected[0]
+
+  measure(type, a.size, "minmax") do
+    low, high = a.minmax
+    low.to_f64 + high
+  end
+  measure(type, a.size, "ptp") { a.ptp.to_f64 }
+end
+
 private def run(type : T.class, size : Int32) forall T
   left = Array.new(size) { |i| T.new(i % 251 + 1) }
   right = Array.new(size) { |i| T.new(i % 250 + 1) }
@@ -42,6 +54,7 @@ private def run(type : T.class, size : Int32) forall T
   measure(type, size, "eq") { |i| a.eq(b)[i] ? 1.0 : 0.0 }
   measure(type, size, "min") { a.min.to_f64 }
   measure(type, size, "max") { a.max.to_f64 }
+  extrema(type, a)
   measure(type, size, "sqrt") { |i| NArray::Math.sqrt(a)[i].to_f64 }
   measure(type, size, "add") { |i| (a + b)[i].to_f64 }
 end
@@ -52,6 +65,8 @@ sizes.each do |size|
   raise "Expected a positive size" unless size > 0
   run(Float32, size)
   run(Float64, size)
+  extrema(Int32, NArray(Int32).new([size], Array.new(size) { |i| i % 251 - 100 }))
+  extrema(UInt32, NArray(UInt32).new([size], Array.new(size) { |i| (i % 251).to_u32 }))
   NArray::Arena.open { run(Float32, size) }
   NArray::Arena.open { run(Float64, size) }
 end
