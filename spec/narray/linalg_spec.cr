@@ -43,6 +43,21 @@ describe NArray do
     end
   end
 
+  it "rounds each product before adding it across floating-point tile boundaries" do
+    next if NArray.blas_enabled?
+
+    {% for type in [Float32, Float64] %}
+      one = {{ type }}.new(1)
+      epsilon = {{ type }}::EPSILON
+      # The second product rounds to one. A fused multiply-add leaves a residue.
+      left = NArray({{ type }}).new([16, 2], [-one, one + epsilon] * 16)
+      [16, 17, 20, 24].each do |columns|
+        right = NArray({{ type }}).new([2, columns], Array.new(columns, one) + Array.new(columns, one - epsilon))
+        left.matmul(right).data.should eq(Array.new(16 * columns, {{ type }}.zero))
+      end
+    {% end %}
+  end
+
   describe ".det" do
     it "computes the determinant of a 1x1 matrix" do
       a = NArray.new([1, 1], [5])

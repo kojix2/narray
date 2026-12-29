@@ -564,6 +564,14 @@ class NArray(T)
     {% end %}
   end
 
+  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    private MATMUL_TILES = :avx2
+  {% elsif flag?(:darwin) && flag?(:aarch64) && !flag?(:narray_blas) %}
+    private MATMUL_TILES = :neon
+  {% else %}
+    private MATMUL_TILES = nil
+  {% end %}
+
   private def self.dot_with_type(a : NArray(T), b : NArray(U), result_type : V.class) : NArray(V) forall T, U, V
     return a * b if a.ndim == 0 || b.ndim == 0
     a_vector = a.ndim == 1
@@ -604,17 +612,18 @@ class NArray(T)
     count = Layout.size(output_shape)
     return NArray(V).zeros(output_shape) if count == 0 || length == 0
 
-    {% if T == V && U == V && (V == Float32 || V == Float64) &&
-            flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    {% if T == V && U == V && (V == Float32 || V == Float64) && MATMUL_TILES %}
       {% width = V == Float32 ? 8 : 4 %}
       wide_tiles = (rows & 3) == 0 && cols % {{ width * 2 }} == 0
-      tiled = rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{ width }} == 0)) && CpuFeatures::AVX2
+      tiled = rows >= 16 && cols >= 16 && (wide_tiles || ((rows & 7) == 0 && cols % {{ width }} == 0))
+      {% if MATMUL_TILES == :avx2 %}
+        tiled &&= CpuFeatures::AVX2
+      {% end %}
     {% end %}
 
     {% if flag?(:narray_blas) && T == V && U == V && (V == Float32 || V == Float64 || V == Complex) %}
       use_blas = true
-      {% if (V == Float32 || V == Float64) &&
-              flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+      {% if (V == Float32 || V == Float64) && MATMUL_TILES == :avx2 %}
         if tiled && a_matches_batch && b_matches_batch && !a.buffer.projection && !b.buffer.projection
           # The register-tiled kernel reads dense operands directly. Favor it
           # when one product fits in L1 and needs no packing or broadcasting.
@@ -665,8 +674,7 @@ class NArray(T)
       raise ArgumentError.new("Matrix data does not match its shape")
     end
 
-    {% if T == V && U == V && (V == Float32 || V == Float64) &&
-            flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    {% if T == V && U == V && (V == Float32 || V == Float64) && MATMUL_TILES %}
       if tiled
         a_data = left.elements.to_unsafe
         b_data = right.elements.to_unsafe
@@ -734,12 +742,14 @@ class NArray(T)
     end
   {% end %}
 
-  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
-    # Keep eight vectors of results in registers. The wider tile reuses each
-    # left-hand broadcast twice when the matrix dimensions fit.
+  {% if MATMUL_TILES %}
+    # The same tile holds eight AVX2 or sixteen NEON vectors. Accumulate
+    # independent columns in parallel, keeping each sum in contraction order.
     {% for vectors in 1..2 %}
       {% tile_rows = 8 // vectors %}
-      @[TargetFeature("+avx2")]
+      {% if MATMUL_TILES == :avx2 %}
+        @[TargetFeature("+avx2")]
+      {% end %}
       private def self.matmul_float_tiles_{{ vectors }}(a : Pointer(V), b : Pointer(V), output : Pointer(V),
                                           rows : Int32, length : Int32, cols : Int32) : Nil forall V
         (0...rows).step({{ tile_rows }}) do |row|
