@@ -171,7 +171,7 @@ describe NArray do
 
       result.should be_a(NArray(Float32))
       result.data.should eq([-1.5_f32, 0.0_f32])
-      result[1].sign_bit.should eq(-1)
+      result.signbit[1].should be_true
     end
 
     it "preserves Float64 remainders for large and nonfinite operands" do

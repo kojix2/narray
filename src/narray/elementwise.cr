@@ -491,7 +491,14 @@ class NArray(T)
   # NArray(Float64)[-2.0, -0.0, 0.0, 1.0].signbit.to_a # => [true, true, false, false]
   # ```
   def signbit
-    map { |value| value.sign_bit < 0 }
+    map do |value|
+      if value.responds_to?(:sign_bit)
+        value.sign_bit < 0
+      else
+        # Older Crystal versions lack Float#sign_bit.
+        ::Math.copysign(1.0, value) < 0
+      end
+    end
   end
 
   # Combines the magnitudes of the receiver with the signs of a broadcast array.
