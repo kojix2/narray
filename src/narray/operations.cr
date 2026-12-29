@@ -470,6 +470,34 @@ class NArray(T)
     concatenate(vectors, vectors.first?.try(&.ndim) == 1 ? 0 : 1)
   end
 
+  # Only built-in comparisons can bypass per-element buffer access. Keep
+  # projections lazy and preserve the usual comparison rules for mixed types.
+  private def compare_scalar(value : U, & : T, U -> Bool) : NArray(Bool) forall U
+    {% if T == U && (T == Float32 || T == Float64 || T == Int32) %}
+      unless @buffer.projection
+        source = elements
+        return NArray(Bool).build(@shape.dup, source.size) do |i|
+          yield source.unsafe_fetch(i), value
+        end
+      end
+    {% end %}
+    map { |element| yield element, value }
+  end
+
+  # For 32-bit inputs LLVM packs the existing zip_map loop more efficiently.
+  private def compare_array(other : NArray(U), & : T, U -> Bool) : NArray(Bool) forall U
+    {% if T == Float64 && U == Float64 %}
+      if @shape == other.dimensions && size == other.size
+        left = elements
+        right = other.elements
+        return NArray(Bool).build(@shape.dup, left.size) do |i|
+          yield left.unsafe_fetch(i), right.unsafe_fetch(i)
+        end
+      end
+    {% end %}
+    zip_map(other) { |a, b| yield a, b }
+  end
+
   # Returns a boolean mask for equality with a value.
   #
   # ```
@@ -480,7 +508,7 @@ class NArray(T)
   #
   # See also: `NArray#ne`, `NArray#==`.
   def eq(value : T | Number | Complex | Bool) : NArray(Bool)
-    map { |element| element == value }
+    compare_scalar(value) { |a, b| a == b }
   end
 
   # Returns a boolean mask for equality with another array.
@@ -505,7 +533,7 @@ class NArray(T)
         return NArray(Bool).from_storage(@shape.dup, bits)
       end
     {% end %}
-    zip_map(other) { |a, b| a == b }
+    compare_array(other) { |a, b| a == b }
   end
 
   {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
@@ -553,7 +581,7 @@ class NArray(T)
   #
   # See also: `NArray#eq`, `NArray#!=`.
   def ne(value : T | Number | Complex | Bool) : NArray(Bool)
-    map { |element| element != value }
+    compare_scalar(value) { |a, b| a != b }
   end
 
   # Returns a boolean mask for inequality with another array.
@@ -571,7 +599,7 @@ class NArray(T)
   #
   # See also: `NArray#eq`, `NArray#!=`.
   def ne(other : NArray(U)) : NArray(Bool) forall U
-    zip_map(other) { |a, b| a != b }
+    compare_array(other) { |a, b| a != b }
   end
 
   # Returns a boolean mask for greater than a value.
@@ -584,7 +612,7 @@ class NArray(T)
   #
   # See also: `NArray#ge`, `NArray#>`.
   def gt(value : T | Number | Complex | Bool) : NArray(Bool)
-    map { |element| element > value }
+    compare_scalar(value) { |a, b| a > b }
   end
 
   # Returns a boolean mask for greater than another array.
@@ -602,7 +630,7 @@ class NArray(T)
   #
   # See also: `NArray#ge`, `NArray#>`.
   def gt(other : NArray(U)) : NArray(Bool) forall U
-    zip_map(other) { |a, b| a > b }
+    compare_array(other) { |a, b| a > b }
   end
 
   # Returns a boolean mask for greater than or equal to a value.
@@ -615,7 +643,7 @@ class NArray(T)
   #
   # See also: `NArray#gt`, `NArray#>=`.
   def ge(value : T | Number | Complex | Bool) : NArray(Bool)
-    map { |element| element >= value }
+    compare_scalar(value) { |a, b| a >= b }
   end
 
   # Returns a boolean mask for greater than or equal to another array.
@@ -633,7 +661,7 @@ class NArray(T)
   #
   # See also: `NArray#gt`, `NArray#>=`.
   def ge(other : NArray(U)) : NArray(Bool) forall U
-    zip_map(other) { |a, b| a >= b }
+    compare_array(other) { |a, b| a >= b }
   end
 
   # Returns a boolean mask for less than a value.
@@ -646,7 +674,7 @@ class NArray(T)
   #
   # See also: `NArray#le`, `NArray#<`.
   def lt(value : T | Number | Complex | Bool) : NArray(Bool)
-    map { |element| element < value }
+    compare_scalar(value) { |a, b| a < b }
   end
 
   # Returns a boolean mask for less than another array.
@@ -664,7 +692,7 @@ class NArray(T)
   #
   # See also: `NArray#le`, `NArray#<`.
   def lt(other : NArray(U)) : NArray(Bool) forall U
-    zip_map(other) { |a, b| a < b }
+    compare_array(other) { |a, b| a < b }
   end
 
   # Returns a boolean mask for less than or equal to a value.
@@ -677,7 +705,7 @@ class NArray(T)
   #
   # See also: `NArray#lt`, `NArray#<=`.
   def le(value : T | Number | Complex | Bool) : NArray(Bool)
-    map { |element| element <= value }
+    compare_scalar(value) { |a, b| a <= b }
   end
 
   # Returns a boolean mask for less than or equal to another array.
@@ -695,7 +723,7 @@ class NArray(T)
   #
   # See also: `NArray#lt`, `NArray#<=`.
   def le(other : NArray(U)) : NArray(Bool) forall U
-    zip_map(other) { |a, b| a <= b }
+    compare_array(other) { |a, b| a <= b }
   end
 
   # Operator overloads for comparison operations

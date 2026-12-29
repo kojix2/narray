@@ -1,5 +1,61 @@
 require "../spec_helper"
 
+private def check_comparisons(type : T.class) forall T
+  random = Random.new(42)
+  [0, 1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 127, 128, 129, 255, 256, 257, 1023, 1024, 1025].each do |size|
+    values = Array.new(size) { T.new(random.rand(-3..3)) }
+    a = NArray(T).new([size], values)
+    b = NArray(T).zeros(size)
+    zero = T.zero
+    a.eq(zero).data.should eq(values.map { |x| x == zero })
+    a.ne(zero).data.should eq(values.map { |x| x != zero })
+    (a > zero).data.should eq(values.map { |x| x > zero })
+    (a >= zero).data.should eq(values.map { |x| x >= zero })
+    (a < zero).data.should eq(values.map { |x| x < zero })
+    (a <= zero).data.should eq(values.map { |x| x <= zero })
+    a.eq(b).should eq(a.eq(zero))
+    a.ne(b).should eq(a.ne(zero))
+    a.gt(b).should eq(a.gt(zero))
+    a.ge(b).should eq(a.ge(zero))
+    a.lt(b).should eq(a.lt(zero))
+    a.le(b).should eq(a.le(zero))
+    a[a.gt(zero)].data.should eq(values.select { |x| x > zero })
+  end
+end
+
+describe "Packed comparisons" do
+  it "matches scalar predicates for full and partial words" do
+    check_comparisons(Float32)
+    check_comparisons(Float64)
+    check_comparisons(Int32)
+  end
+
+  it "preserves IEEE comparisons and mixed scalar precision" do
+    a = NArray(Float32)[Float32::NAN, -0_f32, 0_f32, Float32::INFINITY, -Float32::INFINITY]
+    a.eq(0_f32).data.should eq([false, true, true, false, false])
+    a.ne(0_f32).data.should eq([true, false, false, true, true])
+    a.ge(0_f32).data.should eq([false, true, true, true, false])
+    a.le(0_f32).data.should eq([false, true, true, false, true])
+    a.gt(Float32::NAN).count_true.should eq(0)
+    a.lt(Float32::NAN).count_true.should eq(0)
+    NArray(Float32)[1].lt(1.000000001).data.should eq([true])
+    NArray(Int32)[1, 2].lt(1.5).data.should eq([true, false])
+    NArray(Bool)[true, false].ne(true).data.should eq([false, true])
+  end
+
+  it "reads views and projections without changing snapshot semantics" do
+    a = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+    snapshot = a[true, 1..2].transpose
+    view = a.view
+    a[1] = 10
+    snapshot.gt(3).data.should eq([false, true, false, true])
+    snapshot.eq(NArray(Int32)[[2, 5], [3, 6]]).count_true.should eq(4)
+    snapshot.gt(3).shape.should eq([2, 2])
+    view.gt(6).data.should eq([false, true, false, false, false, false])
+    a.gt(NArray(Int32)[2, 3, 4]).data.should eq([false, true, false, true, true, true])
+  end
+end
+
 describe "NArray(Bool)" do
   it "packs equality masks with zero padding across the AVX2 threshold" do
     [1023, 1024, 1025, 1055, 1056].each do |size|
