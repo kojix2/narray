@@ -35,10 +35,10 @@ jobs:
           crystal spec -D narray_disable_avx2
           spec/narray/arena_spec.cr spec/narray/packed_bool_spec.cr
           spec/narray/numeric_extrema_spec.cr spec/narray/unary_layout_spec.cr
-          spec/narray/mulsum_spec.cr
+          spec/narray/mulsum_spec.cr spec/narray/division_spec.cr
       - name: Test optimized kernels
         if: matrix.os == 'ubuntu'
         run: >
           crystal spec --release
           spec/narray/arena_spec.cr spec/narray/packed_bool_spec.cr
-          spec/narray/numeric_extrema_spec.cr spec/narray/mulsum_spec.cr
+          spec/narray/numeric_extrema_spec.cr spec/narray/mulsum_spec.cr spec/narray/division_spec.cr

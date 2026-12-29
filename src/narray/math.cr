@@ -66,6 +66,13 @@ class NArray(T)
     # (a {{op.id}} 2).to_a # => {{scalar_result}}
     # ```
     def {{ op.id }}(scalar : Number | Complex)
+      {% if op == "/" && flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        \{% if T == Float32 || T == Float64 %}
+          if scalar.is_a?(T) && size >= AVX2_DIVISION_MIN_RUN && CpuFeatures::AVX2 && !@buffer.projection
+            return divide_avx2(scalar)
+          end
+        \{% end %}
+      {% end %}
       map_numeric(primitive_operand: scalar.is_a?(Number::Primitive), transpose_result: {{ op != "/" }}) do |a|
         {{ element_op }}(a, scalar)
       end
@@ -171,6 +178,27 @@ class NArray(T)
     {% end %}
   end
 
+  {% if flag?(:linux) && flag?(:x86_64) && compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+    # Shorter runs did not consistently recover the cost of dispatch.
+    private AVX2_DIVISION_MIN_RUN = 1024
+
+    @[TargetFeature("+avx2")]
+    private def divide_inplace_avx2(target : Slice(T), source : Slice(T)) : self
+      target.each_with_index { |value, i| target[i] = value / source[i] }
+      self
+    end
+
+    @[TargetFeature("+avx2")]
+    private def divide_avx2(scalar : T) : NArray(T)
+      map_numeric { |a| a / scalar }
+    end
+
+    @[TargetFeature("+avx2")]
+    private def divide_avx2(other : NArray(T), shape : ::Array(Int32)) : NArray(T)
+      zip_values(other, shape, elements.to_unsafe, other.elements.to_unsafe) { |a, b| a / b }
+    end
+  {% end %}
+
   private def zip_arithmetic(other : NArray(U), operation : String, & : T, U -> V) : NArray(V) forall U, V
     result_shape = zip_shape(other.dimensions, operation)
     unless size == Layout.size(@shape) && other.size == Layout.size(other.dimensions)
@@ -185,6 +213,16 @@ class NArray(T)
           return result
         end
       end
+      {% if T == U && (T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) &&
+              compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+        if operation == "divide" && CpuFeatures::AVX2
+          # A broadcast only processes the last dimension as one contiguous run.
+          length = @shape == other.dimensions ? size : result_shape.last
+          if length >= AVX2_DIVISION_MIN_RUN && !@buffer.projection && !other.buffer.projection
+            return divide_avx2(other, result_shape)
+          end
+        end
+      {% end %}
       # Primitive arithmetic cannot resize the input buffers. Verify their
       # lengths once so the compiler can vectorize the arithmetic loops.
       zip_values(other, result_shape, elements.to_unsafe, other.elements.to_unsafe) { |a, b| yield a, b }
@@ -331,6 +369,13 @@ class NArray(T)
       if @shape == other.dimensions
         target = mutable_elements
         source = other.elements
+        {% if (T == Float32 || T == Float64) && flag?(:linux) && flag?(:x86_64) &&
+                compare_versions(Crystal::VERSION, "1.20.0") >= 0 %}
+          if operation == "divide" && target.size >= AVX2_DIVISION_MIN_RUN &&
+             CpuFeatures::AVX2 && target.to_unsafe != source.to_unsafe
+            return divide_inplace_avx2(target, source)
+          end
+        {% end %}
         target.each_with_index { |value, i| target[i] = yield value, source[i] }
         return self
       end
