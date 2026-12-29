@@ -152,6 +152,7 @@ class NArray(T)
     # :nodoc:
     def allocate(count : Int32, type : U.class) : U* forall U
       check_access
+      raise ArgumentError.new("Arena allocation count cannot be negative") if count < 0
       bytes = count.to_i64 * sizeof(U)
       start = (@used + ALIGNMENT - 1) & ~(ALIGNMENT - 1)
       chunk = @chunks.last?
@@ -178,7 +179,7 @@ class NArray(T)
     end
 
     protected def pool : Pool
-      @pool.not_nil!
+      @pool || raise ClosedError.new("NArray arena has closed.")
     end
   end
 end

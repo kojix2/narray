@@ -119,6 +119,16 @@ describe NArray::Arena do
     bool_snapshot.data.should eq([true, true, false, true])
   end
 
+  it "rejects negative allocation counts and leaves the scope usable" do
+    NArray::Arena.open do
+      arena = NArray::Arena.current || fail "Expected an active arena"
+      values = NArray(Int32).ones(4)
+      expect_raises(ArgumentError, /negative/) { arena.allocate(-1, Int32) }
+      NArray(Int32).zeros(4).data.should eq([0, 0, 0, 0])
+      values.data.should eq([1, 1, 1, 1])
+    end
+  end
+
   it "restores the parent scope and closes the inner arena after an exception" do
     inner : NArray(Int128)? = nil
     escaped_parent = NArray::Arena.open do
@@ -131,7 +141,8 @@ describe NArray::Arena do
         end
       end
 
-      expect_raises(NArray::Arena::ClosedError) { inner.not_nil![0] }
+      escaped = inner || fail "Expected an array from the inner scope"
+      expect_raises(NArray::Arena::ClosedError) { escaped[0] }
       after = parent + parent
       after.data.should eq([2_i128, 2_i128])
       after
