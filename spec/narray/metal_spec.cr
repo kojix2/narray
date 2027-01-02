@@ -54,7 +54,49 @@ require "../spec_helper"
         mask = NArray(Bool)[true, false, true, true, false]
         NArray::Metal.upload(signed).to_cpu.should eq(signed)
         NArray::Metal.upload(unsigned).to_cpu.should eq(unsigned)
-        NArray::Metal.upload(mask).to_cpu.should eq(mask)
+        copied = NArray::Arena.open { NArray::Metal.upload(mask).to_cpu }
+        copied.should eq(mask)
+      end
+
+      it "broadcasts values and selects from GPU branches without a readback" do
+        a = NArray::Metal.upload(NArray(Float32)[[1, 2, 3], [4, 5, 6]])
+        b = NArray::Metal.upload(NArray(Float32)[10, 20, 30])
+        products = (a + b) * 2
+        mask = products.gt(45)
+        result = NArray::Metal.where(mask, products, NArray::Metal.scalar(-1_f32))
+        result.to_cpu.data.should eq([-1_f32, -1_f32, 66_f32, -1_f32, 50_f32, 72_f32])
+        (mask & 0).to_cpu.data.should eq(Array.new(6, false))
+        expect_raises(ArgumentError, /Cannot broadcast/) { a + a.transpose }
+      end
+
+      it "evaluates math and IEEE predicates on Metal" do
+        items = NArray::Metal.upload(NArray(Float32)[-0.0_f32, Float32::INFINITY, Float32::NAN, 4_f32])
+        items.signbit.to_cpu.data[0].should be_true
+        items.isfinite.to_cpu.data.should eq([true, false, false, true])
+        items.isnan.to_cpu.data.should eq([false, false, true, false])
+        items.clip(1, 3).to_cpu.data[0..1].should eq([1_f32, 3_f32])
+        NArray::Metal::Math.sqrt(items).to_cpu.data.last.should be_close(2_f32, 1e-6)
+        NArray::Metal.scalar(-2_f32).pow(3).to_cpu.extract.should eq(-8_f32)
+        NArray::Metal.scalar(1e-8_f32).log1p.to_cpu.extract.should be_close(1e-8_f32, 1e-12)
+      end
+
+      it "keeps integer operands exact and casts masks on the GPU" do
+        integers = NArray::Metal.upload(NArray(Int32)[Int32::MAX, -2, 3])
+        (integers + 1).to_cpu.data.should eq([Int32::MIN, -1, 4])
+        integers.gt(3).cast_to(Int32).to_cpu.data.should eq([1, 0, 0])
+        (~integers).to_cpu.data.should eq([Int32::MIN, 1, -4])
+        NArray::Metal.zeros(Bool, [5]).to_cpu.data.should eq(Array.new(5, false))
+      end
+
+      it "remaps transposes, reverse strides and slices on the device" do
+        cpu = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+        gpu = NArray::Metal.upload(cpu)
+        gpu.transpose.reverse(axis: 0)[true, 1].to_cpu.data.should eq([6, 5, 4])
+        gpu[1, 2].to_cpu.extract.should eq(6)
+        gpu[1..3].to_cpu.data.should eq([2, 3, 4])
+        gpu[1, 1...1].to_cpu.shape.should eq([0])
+        gpu[0, true].broadcast_to([2, 3]).to_cpu.data.should eq([1, 2, 3, 1, 2, 3])
+        expect_raises(IndexError) { gpu[-7] }
       end
     else
       pending "requires an Apple Silicon device with access to Metal"

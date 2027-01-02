@@ -14,6 +14,8 @@
 @property(nonatomic) NSUInteger completed;
 @property(nonatomic) NSUInteger firstFailure;
 @property(nonatomic, copy) NSString *failureMessage;
+@property(nonatomic, strong) id<MTLLibrary> library;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, id<MTLComputePipelineState>> *pipelines;
 @end
 
 @implementation NArrayMetalContext
@@ -54,6 +56,7 @@ static NArrayMetalContext *metal_context(void) {
         ready.submission = [NSLock new];
         ready.completion = [NSCondition new];
         ready.finished = [NSMutableIndexSet new];
+        ready.pipelines = [NSMutableDictionary new];
         context = ready;
     });
     if (!context) set_error("Apple Metal and Metal Performance Shaders are unavailable");
@@ -69,11 +72,12 @@ int narray_metal_available(void) {
 static NArrayMetalStorage *allocate(NArrayMetalContext *context, NSUInteger bytes) {
     NArrayMetalStorage *storage = [NArrayMetalStorage new];
     if (bytes) {
-        if (bytes > context.device.maxBufferLength) {
+        NSUInteger length = (bytes + 3) & ~(NSUInteger)3;
+        if (length > context.device.maxBufferLength) {
             set_error("Array exceeds the device's maximum Metal buffer length");
             return nil;
         }
-        storage.buffer = [context.device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+        storage.buffer = [context.device newBufferWithLength:length options:MTLResourceStorageModeShared];
         if (!storage.buffer) {
             set_error("Could not allocate a Metal buffer");
             return nil;
@@ -123,6 +127,109 @@ static BOOL wait_for(NArrayMetalContext *context, NSUInteger sequence) {
     return success;
 }
 
+static const unsigned char compute_source[] = {
+#include "metal_source.inc"
+    , 0
+};
+
+static id<MTLComputePipelineState> pipeline(NArrayMetalContext *context, const char *name) {
+    NSString *key = [NSString stringWithUTF8String:name];
+    @synchronized (context.pipelines) {
+        id<MTLComputePipelineState> cached = context.pipelines[key];
+        if (cached) return cached;
+
+        NSError *error = nil;
+        if (!context.library) {
+            NSString *source = [NSString stringWithUTF8String:(const char *)compute_source];
+            MTLCompileOptions *options = [MTLCompileOptions new];
+            if (@available(macOS 15.0, *)) {
+                options.mathMode = MTLMathModeSafe;
+                options.mathFloatingPointFunctions = MTLMathFloatingPointFunctionsPrecise;
+            } else {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+                options.fastMathEnabled = NO;
+#pragma clang diagnostic pop
+            }
+            context.library = [context.device newLibraryWithSource:source options:options error:&error];
+            if (!context.library) {
+                set_error(error.localizedDescription.UTF8String ?: "Could not compile Metal kernels");
+                return nil;
+            }
+        }
+        id<MTLFunction> function = [context.library newFunctionWithName:key];
+        if (!function) {
+            set_error("Metal compute function was not found");
+            return nil;
+        }
+        id<MTLComputePipelineState> result = [context.device newComputePipelineStateWithFunction:function error:&error];
+        if (!result) {
+            set_error(error.localizedDescription.UTF8String ?: "Could not create a Metal compute pipeline");
+            return nil;
+        }
+        context.pipelines[key] = result;
+        return result;
+    }
+}
+
+void *narray_metal_dispatch(const char *name, void *first, void *second, void *third,
+                           size_t bytes, uint32_t count, const uint32_t *parameters,
+                           size_t parameter_bytes, uint32_t group_width) {
+    @autoreleasepool {
+        NArrayMetalContext *context = metal_context();
+        if (!context) return NULL;
+        NArrayMetalStorage *output = allocate(context, bytes);
+        if (!output) return NULL;
+        if (!count) return (__bridge_retained void *)output;
+
+        id<MTLComputePipelineState> state = pipeline(context, name);
+        if (!state) return NULL;
+        id<MTLCommandBuffer> command = command_buffer(context);
+        if (!command) return NULL;
+
+        id<MTLBuffer> parameter_buffer = nil;
+        if (parameter_bytes > 4096) {
+            parameter_buffer = [context.device newBufferWithBytes:parameters length:parameter_bytes
+                options:MTLResourceStorageModeShared];
+            if (!parameter_buffer) {
+                set_error("Could not allocate Metal kernel parameters");
+                return NULL;
+            }
+        }
+        if (group_width > state.maxTotalThreadsPerThreadgroup) {
+            set_error("Metal kernel requires a larger threadgroup than the device supports");
+            return NULL;
+        }
+        id<MTLComputeCommandEncoder> encoder = [command computeCommandEncoder];
+        if (!encoder) {
+            set_error("Could not encode a Metal compute command");
+            return NULL;
+        }
+        void *handles[] = {first, second, third};
+        [encoder setComputePipelineState:state];
+        for (NSUInteger i = 0; i < 3; i++) {
+            NArrayMetalStorage *input = (__bridge NArrayMetalStorage *)handles[i];
+            [encoder setBuffer:input.buffer ?: output.buffer offset:0 atIndex:i];
+        }
+        [encoder setBuffer:output.buffer offset:0 atIndex:3];
+        if (parameter_buffer) {
+            [encoder setBuffer:parameter_buffer offset:0 atIndex:4];
+        } else {
+            [encoder setBytes:parameters length:parameter_bytes atIndex:4];
+        }
+        if (group_width) {
+            [encoder dispatchThreadgroups:MTLSizeMake(count, 1, 1)
+                    threadsPerThreadgroup:MTLSizeMake(group_width, 1, 1)];
+        } else {
+            NSUInteger width = MIN(4 * state.threadExecutionWidth, state.maxTotalThreadsPerThreadgroup);
+            [encoder dispatchThreads:MTLSizeMake(count, 1, 1) threadsPerThreadgroup:MTLSizeMake(width, 1, 1)];
+        }
+        [encoder endEncoding];
+        submit(context, command, output);
+        return (__bridge_retained void *)output;
+    }
+}
+
 void *narray_metal_upload(const void *data, size_t bytes) {
     @autoreleasepool {
         NArrayMetalContext *context = metal_context();
@@ -167,7 +274,7 @@ void *narray_metal_zeros(size_t bytes) {
                 set_error("Could not encode a Metal buffer fill");
                 return NULL;
             }
-            [blit fillBuffer:storage.buffer range:NSMakeRange(0, bytes) value:0];
+            [blit fillBuffer:storage.buffer range:NSMakeRange(0, storage.buffer.length) value:0];
             [blit endEncoding];
             submit(context, command, storage);
         }

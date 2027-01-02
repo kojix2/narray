@@ -15,6 +15,9 @@ class NArray(T)
       fun narray_metal_download(handle : Void*, data : Void*, bytes : LibC::SizeT) : LibC::Int
       fun narray_metal_release(handle : Void*)
       fun narray_metal_zeros(bytes : LibC::SizeT) : Void*
+      fun narray_metal_dispatch(name : UInt8*, first : Void*, second : Void*, third : Void*,
+                                bytes : LibC::SizeT, count : UInt32, parameters : UInt32*,
+                                parameter_bytes : LibC::SizeT, group_width : UInt32) : Void*
       fun narray_metal_matmul(left : Void*, right : Void*, rows : UInt32, length : UInt32,
                               columns : UInt32, batches : UInt32, left_offsets : Int32*,
                               right_offsets : Int32*) : Void*
@@ -60,11 +63,69 @@ class NArray(T)
       Tensor(U).new(storage, shape.dup)
     end
 
+    # Places a scalar in a zero-dimensional GPU tensor.
+    def self.scalar(value : U) : Tensor(U) forall U
+      storage = Storage.new(LibMetal.narray_metal_upload(pointerof(value).as(Void*), bytes(1, U)))
+      Tensor(U).new(storage, [] of Int32)
+    end
+
     protected def self.bytes(count : Int32, type : U.class) : LibC::SizeT forall U
-      {% unless U == Float32 || U == Int32 || U == UInt32 || U == Bool %}
+      dtype(U)
+      count.to_u64 * sizeof(U)
+    end
+
+    # Keep the ABI tags in sync with the shader's DataType enum.
+    protected def self.dtype(type : U.class) : UInt32 forall U
+      {% if U == Float32 %}
+        0_u32
+      {% elsif U == Int32 %}
+        1_u32
+      {% elsif U == UInt32 %}
+        2_u32
+      {% elsif U == Bool %}
+        3_u32
+      {% else %}
         {{ raise "NArray::Metal supports Float32, Int32, UInt32 and Bool storage" }}
       {% end %}
-      count.to_u64 * sizeof(U)
+    end
+
+    protected def self.with_handle(tensor : Tensor?, &)
+      if tensor
+        tensor.with_handle { |handle| yield handle }
+      else
+        yield Pointer(Void).null
+      end
+    end
+
+    protected def self.launch(name : String, shape : ::Array(Int32), type : U.class,
+                              params : ::Array(UInt32), first : Tensor? = nil,
+                              second : Tensor? = nil, third : Tensor? = nil,
+                              *, groups : Int32? = nil, width : UInt32 = 0_u32) : Tensor(U) forall U
+      size = Layout.size(shape)
+      result = with_handle(first) do |first_handle|
+        with_handle(second) do |second_handle|
+          with_handle(third) do |third_handle|
+            LibMetal.narray_metal_dispatch(name, first_handle, second_handle, third_handle,
+              bytes(size, U), (groups || size).to_u32,
+              params.to_unsafe, params.size.to_u64 * sizeof(UInt32), width)
+          end
+        end
+      end
+      Tensor(U).new(Storage.new(result), shape)
+    end
+
+    protected def self.broadcast_layout(output : ::Array(Int32), *shapes : ::Array(Int32)) : ::Array(UInt32)
+      return [0_u32] if shapes.all? { |shape| shape == output }
+
+      layout = [output.size.to_u32]
+      layout.concat(output.map(&.to_u32))
+      shapes.each do |shape|
+        # A zero-length output dispatches no threads. Skip strides for its
+        # possibly oversized trailing dimensions.
+        strides = output.includes?(0) ? ::Array(Int32).new(output.size, 0) : Layout.broadcast_strides(shape, output)
+        layout.concat(strides.map(&.to_u32))
+      end
+      layout
     end
 
     # An immutable dense array whose values live in a Metal buffer.
@@ -93,7 +154,10 @@ class NArray(T)
         {% if U == Bool %}
           flat = ::Array(Bool).new(size, false)
           download(flat.to_unsafe)
-          NArray(Bool).from_storage(shape, flat)
+          packed = PackedBits.build_stream(size, arena: nil) do |writer|
+            flat.each { |value| writer.push(value) }
+          end
+          NArray(Bool).from_storage(shape, packed)
         {% else %}
           buffer = NArray(U).build_buffer(size, arena: nil) { |output| download(output) }
           download(Pointer(U).null) if empty?
@@ -117,9 +181,7 @@ class NArray(T)
         {% end %}
         a_vector, b_vector = ndim == 1, other.ndim == 1
         right = other.dimensions
-        if ndim == 0 || other.ndim == 0
-          raise ArgumentError.new("Matrix multiplication requires rank one or higher")
-        end
+        return self * other if ndim == 0 || other.ndim == 0
         rows = a_vector ? 1 : @shape[-2]
         length = @shape[-1]
         columns = b_vector ? 1 : right[-1]
@@ -184,3 +246,6 @@ class NArray(T)
     alias Matrix = Tensor(Float32)
   end
 end
+
+require "./elementwise"
+require "./layout"
