@@ -2,7 +2,7 @@
 using namespace metal;
 
 // These tags match Metal.dtype in Crystal. Boolean elements are single bytes.
-enum DataType : uint { F32, I32, U32, Bool8 };
+enum DataType : uint { F32, I32, U32, Bool8, I64, U64, I8, U8, I16, U16 };
 
 template <typename T>
 T load_value(device const uchar *values, uint index) {
@@ -20,12 +20,37 @@ T load_number(device const uchar *values, uint index, uint type) {
         case F32: return T(load_value<float>(values, index));
         case I32: return T(load_value<int>(values, index));
         case U32: return T(load_value<uint>(values, index));
+        case I64: return T(load_value<long>(values, index));
+        case U64: return T(load_value<ulong>(values, index));
+        case I8: return T(load_value<char>(values, index));
+        case I16: return T(load_value<short>(values, index));
+        case U16: return T(load_value<ushort>(values, index));
         default: return T(values[index]);
     }
 }
 
+template <typename T>
+void store_number(device uchar *out, uint i, uint type, T value) {
+    switch (type) {
+        case F32: store_value<float>(out, i, float(value)); break;
+        case I32: store_value<int>(out, i, int(value)); break;
+        case U32: store_value<uint>(out, i, uint(value)); break;
+        case I64: store_value<long>(out, i, long(value)); break;
+        case U64: store_value<ulong>(out, i, ulong(value)); break;
+        case I8: store_value<char>(out, i, char(value)); break;
+        case I16: store_value<short>(out, i, short(value)); break;
+        case U16: store_value<ushort>(out, i, ushort(value)); break;
+        case Bool8: out[i] = value != T(0); break;
+        default: out[i] = uchar(value); break;
+    }
+}
+
+bool signed_type(uint type) { return type == I32 || type == I64 || type == I8 || type == I16; }
+
 void copy_element(device const uchar *source, uint input, device uchar *target, uint output, uint type) {
-    if (type == Bool8) target[output] = source[input];
+    if (type == Bool8 || type == I8 || type == U8) target[output] = source[input];
+    else if (type == I16 || type == U16) store_value<ushort>(target, output, load_value<ushort>(source, input));
+    else if (type == I64 || type == U64) store_value<ulong>(target, output, load_value<ulong>(source, input));
     else store_value<uint>(target, output, load_value<uint>(source, input));
 }
 
@@ -51,19 +76,27 @@ uint3 broadcast_offsets(uint index, constant uint *layout, uint operands) {
 
 int add_wrapped(int a, int b) { return as_type<int>(as_type<uint>(a) + as_type<uint>(b)); }
 uint add_wrapped(uint a, uint b) { return a + b; }
+long add_wrapped(long a, long b) { return as_type<long>(as_type<ulong>(a) + as_type<ulong>(b)); }
+ulong add_wrapped(ulong a, ulong b) { return a + b; }
 float add_wrapped(float a, float b) { return a + b; }
 
 int subtract_wrapped(int a, int b) { return as_type<int>(as_type<uint>(a) - as_type<uint>(b)); }
 uint subtract_wrapped(uint a, uint b) { return a - b; }
+long subtract_wrapped(long a, long b) { return as_type<long>(as_type<ulong>(a) - as_type<ulong>(b)); }
+ulong subtract_wrapped(ulong a, ulong b) { return a - b; }
 float subtract_wrapped(float a, float b) { return a - b; }
 
 int multiply_wrapped(int a, int b) { return as_type<int>(as_type<uint>(a) * as_type<uint>(b)); }
 uint multiply_wrapped(uint a, uint b) { return a * b; }
+long multiply_wrapped(long a, long b) { return as_type<long>(as_type<ulong>(a) * as_type<ulong>(b)); }
+ulong multiply_wrapped(ulong a, ulong b) { return a * b; }
 float multiply_wrapped(float a, float b) { return a * b; }
 
 bool truth(float value) { return value != 0.0f; }
 bool truth(int value) { return value != 0; }
 bool truth(uint value) { return value != 0u; }
+bool truth(long value) { return value != 0; }
+bool truth(ulong value) { return value != 0; }
 
 #define BINARY_PARAMETERS \
     device const uchar *left [[buffer(0)]], device const uchar *right [[buffer(1)]], \
@@ -79,8 +112,8 @@ bool truth(uint value) { return value != 0u; }
         uint type = args[0]; \
         uint3 index = broadcast_offsets(i, args + 1, 2); \
         if (type == F32) { CORRESPONDING_INPUTS(float); store_value<float>(out, i, EXPRESSION); } \
-        else if (type == I32) { CORRESPONDING_INPUTS(int); store_value<int>(out, i, EXPRESSION); } \
-        else { CORRESPONDING_INPUTS(uint); store_value<uint>(out, i, EXPRESSION); } \
+        else if (signed_type(type)) { CORRESPONDING_INPUTS(long); store_number(out, i, type, EXPRESSION); } \
+        else { CORRESPONDING_INPUTS(ulong); store_number(out, i, type, EXPRESSION); } \
     }
 
 BINARY_NUMBER(add, add_wrapped(a, b))
@@ -147,8 +180,8 @@ BINARY_FLOAT(copysign, copysign(a, b))
         uint type = args[0]; \
         uint3 index = broadcast_offsets(i, args + 1, 2); \
         if (type == F32) { CORRESPONDING_INPUTS(float); out[i] = bool(EXPRESSION); } \
-        else if (type == I32) { CORRESPONDING_INPUTS(int); out[i] = bool(EXPRESSION); } \
-        else { CORRESPONDING_INPUTS(uint); out[i] = bool(EXPRESSION); } \
+        else if (signed_type(type)) { CORRESPONDING_INPUTS(long); out[i] = bool(EXPRESSION); } \
+        else { CORRESPONDING_INPUTS(ulong); out[i] = bool(EXPRESSION); } \
     }
 
 BINARY_PREDICATE(eq, a == b)
@@ -165,9 +198,8 @@ BINARY_PREDICATE(logical_xor, truth(a) != truth(b))
     kernel void na_##NAME(BINARY_PARAMETERS) { \
         uint type = args[0]; \
         uint3 index = broadcast_offsets(i, args + 1, 2); \
-        if (type == I32) { CORRESPONDING_INPUTS(int); store_value<int>(out, i, a OPERATOR b); } \
-        else if (type == U32) { CORRESPONDING_INPUTS(uint); store_value<uint>(out, i, a OPERATOR b); } \
-        else { CORRESPONDING_INPUTS(uchar); out[i] = a OPERATOR b; } \
+        if (signed_type(type)) { CORRESPONDING_INPUTS(long); store_number(out, i, type, a OPERATOR b); } \
+        else { CORRESPONDING_INPUTS(ulong); store_number(out, i, type, a OPERATOR b); } \
     }
 
 BINARY_INTEGRAL(bit_and, &)
@@ -217,16 +249,20 @@ UNARY_FLOAT(deg2rad, x * (M_PI_F / 180.0f))
 #define UNARY_NUMBER(NAME, EXPRESSION) \
     kernel void na_##NAME(UNARY_PARAMETERS) { \
         if (args[0] == F32) { float x = load_value<float>(input, i); store_value<float>(out, i, EXPRESSION); } \
-        else if (args[0] == I32) { int x = load_value<int>(input, i); store_value<int>(out, i, EXPRESSION); } \
-        else { uint x = load_value<uint>(input, i); store_value<uint>(out, i, EXPRESSION); } \
+        else if (signed_type(args[0])) { long x = load_number<long>(input, i, args[0]); store_number(out, i, args[0], EXPRESSION); } \
+        else { ulong x = load_number<ulong>(input, i, args[0]); store_number(out, i, args[0], EXPRESSION); } \
     }
 
 int magnitude(int x) { return x >= 0 ? x : subtract_wrapped(0, x); }
 uint magnitude(uint x) { return x; }
+long magnitude(long x) { return x >= 0 ? x : subtract_wrapped(long(0), x); }
+ulong magnitude(ulong x) { return x; }
 float magnitude(float x) { return fabs(x); }
 
 int sign_value(int x) { return (x > 0) - (x < 0); }
 uint sign_value(uint x) { return x != 0; }
+long sign_value(long x) { return (x > 0) - (x < 0); }
+ulong sign_value(ulong x) { return x != 0; }
 float sign_value(float x) { return isnan(x) ? x : float((x > 0.0f) - (x < 0.0f)); }
 
 UNARY_NUMBER(square, multiply_wrapped(x, x))
@@ -246,26 +282,24 @@ UNARY_PREDICATE(isinf, isinf(x))
 UNARY_PREDICATE(logical_not, !truth(x))
 
 kernel void na_signbit(UNARY_PARAMETERS) {
-    switch (args[0]) {
-        case F32: out[i] = signbit(load_value<float>(input, i)); break;
-        case I32: out[i] = load_value<int>(input, i) < 0; break;
-        default: out[i] = 0; break;
-    }
+    uint type = args[0];
+    if (type == F32) out[i] = signbit(load_value<float>(input, i));
+    else out[i] = signed_type(type) && load_number<long>(input, i, type) < 0;
 }
 
 kernel void na_bit_not(UNARY_PARAMETERS) {
-    if (args[0] == Bool8) out[i] = !input[i];
-    else store_value<uint>(out, i, ~load_value<uint>(input, i));
+    uint type = args[0];
+    if (type == Bool8) out[i] = !input[i];
+    else if (signed_type(type)) store_number(out, i, type, ~load_number<long>(input, i, type));
+    else store_number(out, i, type, ~load_number<ulong>(input, i, type));
 }
 
 kernel void na_cast(UNARY_PARAMETERS) {
     uint source = args[0];
-    switch (args[1]) {
-        case F32: store_value<float>(out, i, load_number<float>(input, i, source)); break;
-        case I32: store_value<int>(out, i, load_number<int>(input, i, source)); break;
-        case U32: store_value<uint>(out, i, load_number<uint>(input, i, source)); break;
-        default: out[i] = truth(load_number<float>(input, i, source)); break;
-    }
+    uint target = args[1];
+    if (source == F32 || target == F32) store_number(out, i, target, load_number<float>(input, i, source));
+    else if (signed_type(source)) store_number(out, i, target, load_number<long>(input, i, source));
+    else store_number(out, i, target, load_number<ulong>(input, i, source));
 }
 
 kernel void na_where(device const uchar *mask [[buffer(0)]], device const uchar *yes [[buffer(1)]],

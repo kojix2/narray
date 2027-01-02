@@ -98,6 +98,48 @@ require "../spec_helper"
         gpu[0, true].broadcast_to([2, 3]).to_cpu.data.should eq([1, 2, 3, 1, 2, 3])
         expect_raises(IndexError) { gpu[-7] }
       end
+
+      it "reduces large and noncontiguous groups and reuses GPU scalars" do
+        values = Array.new(2 * 1025) { |i| (i % 17 - 8).to_f32 }
+        cpu = NArray(Float32).new([2, 1025], values)
+        gpu = NArray::Metal.upload(cpu)
+        gpu.sum(axis: 1, keepdims: true).to_cpu.should eq(cpu.sum(axis: 1, keepdims: true))
+        gpu.sum(axis: 0).to_cpu.should eq(cpu.sum(axis: 0))
+        gpu.sum.shape.should be_empty
+        (gpu.sum + gpu.sum).to_cpu.extract.should eq(cpu.sum * 2)
+        gpu.argmax(axis: -1).to_cpu.should eq(cpu.argmax(axis: -1))
+        gpu.max_index(axis: -1).to_cpu.should eq(cpu.max_index(axis: -1))
+        gpu.sum(axis: {0, 1}).to_cpu.extract.should eq(cpu.sum)
+      end
+
+      it "reduces masks and fixed-width integers without rounding their inputs" do
+        unsigned = NArray(UInt64)[UInt64::MAX, 2, 7]
+        gpu = NArray::Metal.upload(unsigned)
+        gpu.max.to_cpu.extract.should eq(UInt64::MAX)
+        gpu.sum.to_cpu.extract.should eq(8_u64)
+        gpu.gt(3).count_true.to_cpu.extract.should eq(2)
+        gpu.gt(3).any?.to_cpu.extract.should be_true
+        gpu.gt(3).all?.to_cpu.extract.should be_false
+        short = NArray::Metal.upload(NArray(Int16)[-2, 4])
+        (short * -2).sum.to_cpu.extract.should eq(-4_i64)
+      end
+
+      it "preserves empty identities, extremum ties and the requested NaN policies" do
+        empty = NArray::Metal.zeros(Float32, [3, 0])
+        empty.sum(axis: 1).to_cpu.data.should eq([0_f32, 0_f32, 0_f32])
+        empty.prod(axis: 1).to_cpu.data.should eq([1_f32, 1_f32, 1_f32])
+        empty.mean.to_cpu.extract.nan?.should be_true
+        expect_raises(Enumerable::EmptyError) { empty.max }
+        gpu = NArray::Metal.upload(NArray(Float32)[Float32::NAN, 6, 2, 6])
+        gpu.argmax.to_cpu.extract.should eq(1)
+        gpu.argmax(nan: true).to_cpu.extract.should eq(0)
+        gpu.sum(nan: true).to_cpu.extract.should eq(14_f32)
+        gpu.sum.to_cpu.extract.nan?.should be_true
+        gpu.var(nan: true, ddof: 0).to_cpu.extract.should be_close(32_f32 / 9, 1e-5)
+        big = NArray::Metal.scalar(1e38_f32).broadcast_to([1025])
+        big.mean.to_cpu.extract.should eq(1e38_f32)
+        (big.rms.to_cpu.extract / 1e38_f32).should be_close(1_f32, 1e-6)
+      end
     else
       pending "requires an Apple Silicon device with access to Metal"
     end

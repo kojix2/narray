@@ -84,8 +84,20 @@ class NArray(T)
         2_u32
       {% elsif U == Bool %}
         3_u32
+      {% elsif U == Int64 %}
+        4_u32
+      {% elsif U == UInt64 %}
+        5_u32
+      {% elsif U == Int8 %}
+        6_u32
+      {% elsif U == UInt8 %}
+        7_u32
+      {% elsif U == Int16 %}
+        8_u32
+      {% elsif U == UInt16 %}
+        9_u32
       {% else %}
-        {{ raise "NArray::Metal supports Float32, Int32, UInt32 and Bool storage" }}
+        {{ raise "NArray::Metal supports Float32, Bool and 8-, 16-, 32- or 64-bit integer storage" }}
       {% end %}
     end
 
@@ -249,3 +261,4 @@ end
 
 require "./elementwise"
 require "./layout"
+require "./statistics"

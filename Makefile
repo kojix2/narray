@@ -1,12 +1,14 @@
 METAL_BUILD := build/metal
 METAL_LIBRARY := $(abspath $(METAL_BUILD)/libnarray_metal.a)
+METAL_SOURCES := native/narray_kernels.metal native/narray_reductions.metal
 
 .PHONY: metal metal-test
 metal: $(METAL_LIBRARY)
 
-$(METAL_BUILD)/metal_source.inc: native/narray_kernels.metal Makefile
+$(METAL_BUILD)/metal_source.inc: $(METAL_SOURCES) Makefile
 	mkdir -p $(METAL_BUILD)
-	xxd -i < $< > $@.tmp
+	cat $(METAL_SOURCES) > $(METAL_BUILD)/kernels.metal
+	xxd -i < $(METAL_BUILD)/kernels.metal > $@.tmp
 	mv $@.tmp $@
 
 $(METAL_BUILD)/narray_metal.o: native/narray_metal.m $(METAL_BUILD)/metal_source.inc Makefile
