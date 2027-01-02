@@ -25,6 +25,7 @@
 @property(nonatomic, strong) id<MTLBuffer> buffer;
 @property(nonatomic) NSUInteger bytes;
 @property(nonatomic) NSUInteger sequence;
+@property(nonatomic, copy) NSArray<id<MTLBuffer>> *checks;
 @end
 
 @implementation NArrayMetalStorage
@@ -127,6 +128,34 @@ static BOOL wait_for(NArrayMetalContext *context, NSUInteger sequence) {
     return success;
 }
 
+static void inherit_status(NArrayMetalStorage *output, NArrayMetalStorage *input) {
+    output.sequence = MAX(output.sequence, input.sequence);
+    if (input.checks.count == 0 || output.checks == input.checks) return;
+    if (!output.checks) {
+        output.checks = input.checks;
+        return;
+    }
+    NSMutableOrderedSet<id<MTLBuffer>> *checks = [NSMutableOrderedSet orderedSetWithArray:output.checks];
+    [checks addObjectsFromArray:input.checks];
+    output.checks = checks.array;
+}
+
+static BOOL validate_status(NArrayMetalStorage *storage) {
+    // Checked kernels only write these flags. Inspect them after the last
+    // producing command has finished, without synchronizing during chaining.
+    for (id<MTLBuffer> check in storage.checks) {
+        uint32_t status = *(const uint32_t *)check.contents;
+        if (status & 1) set_error("Metal index is out of bounds");
+        else if (status & 2) set_error("Metal integer division by zero");
+        else if (status & 4) set_error("Metal integer conversion or arithmetic overflowed");
+        else if (status & 8) set_error("Singular or invalid Metal matrix factorization");
+        else if (status & 16) set_error("Metal matrix factorization did not converge");
+        else if (status != 0) set_error("Metal tensor operation failed");
+        if (status) return NO;
+    }
+    return YES;
+}
+
 static const unsigned char compute_source[] = {
 #include "metal_source.inc"
     , 0
@@ -174,18 +203,46 @@ static id<MTLComputePipelineState> pipeline(NArrayMetalContext *context, const c
 
 void *narray_metal_dispatch(const char *name, void *first, void *second, void *third,
                            size_t bytes, uint32_t count, const uint32_t *parameters,
-                           size_t parameter_bytes, uint32_t group_width) {
+                           size_t parameter_bytes, uint32_t group_width, uint32_t options) {
     @autoreleasepool {
         NArrayMetalContext *context = metal_context();
         if (!context) return NULL;
         NArrayMetalStorage *output = allocate(context, bytes);
         if (!output) return NULL;
-        if (!count) return (__bridge_retained void *)output;
+        void *handles[] = {first, second, third};
+        for (NSUInteger i = 0; i < 3; i++) inherit_status(output, (__bridge NArrayMetalStorage *)handles[i]);
+        BOOL clear = (options & 2) && output.buffer != nil;
+        if (!count && !clear) return (__bridge_retained void *)output;
+
+        id<MTLBuffer> status = nil;
+        if ((options & 1) && count) {
+            status = [context.device newBufferWithLength:sizeof(uint32_t) options:MTLResourceStorageModeShared];
+            if (!status) {
+                set_error("Could not allocate a Metal status buffer");
+                return NULL;
+            }
+            *(uint32_t *)status.contents = 0;
+            output.checks = output.checks ? [output.checks arrayByAddingObject:status] : @[status];
+        }
+
+        id<MTLCommandBuffer> command = command_buffer(context);
+        if (!command) return NULL;
+        if (clear) {
+            id<MTLBlitCommandEncoder> blit = [command blitCommandEncoder];
+            if (!blit) {
+                set_error("Could not encode a Metal buffer fill");
+                return NULL;
+            }
+            [blit fillBuffer:output.buffer range:NSMakeRange(0, output.buffer.length) value:0];
+            [blit endEncoding];
+        }
+        if (!count) {
+            submit(context, command, output);
+            return (__bridge_retained void *)output;
+        }
 
         id<MTLComputePipelineState> state = pipeline(context, name);
         if (!state) return NULL;
-        id<MTLCommandBuffer> command = command_buffer(context);
-        if (!command) return NULL;
 
         id<MTLBuffer> parameter_buffer = nil;
         if (parameter_bytes > 4096) {
@@ -205,13 +262,13 @@ void *narray_metal_dispatch(const char *name, void *first, void *second, void *t
             set_error("Could not encode a Metal compute command");
             return NULL;
         }
-        void *handles[] = {first, second, third};
         [encoder setComputePipelineState:state];
         for (NSUInteger i = 0; i < 3; i++) {
             NArrayMetalStorage *input = (__bridge NArrayMetalStorage *)handles[i];
             [encoder setBuffer:input.buffer ?: output.buffer offset:0 atIndex:i];
         }
         [encoder setBuffer:output.buffer offset:0 atIndex:3];
+        if (status) [encoder setBuffer:status offset:0 atIndex:5];
         if (parameter_buffer) {
             [encoder setBuffer:parameter_buffer offset:0 atIndex:4];
         } else {
@@ -248,7 +305,7 @@ int narray_metal_download(void *handle, void *data, size_t bytes) {
             set_error("Invalid Metal download size");
             return 0;
         }
-        if (!wait_for(metal_context(), storage.sequence)) return 0;
+        if (!wait_for(metal_context(), storage.sequence) || !validate_status(storage)) return 0;
         if (bytes) memcpy(data, storage.buffer.contents, bytes);
         return 1;
     }
@@ -299,6 +356,8 @@ void *narray_metal_matmul(void *left_handle, void *right_handle, uint32_t rows,
         if (!context) return NULL;
         NArrayMetalStorage *output = allocate(context, (size_t)rows * columns * batches * sizeof(float));
         if (!output) return NULL;
+        inherit_status(output, left);
+        inherit_status(output, right);
         id<MTLCommandBuffer> command = command_buffer(context);
         if (!command) return NULL;
 

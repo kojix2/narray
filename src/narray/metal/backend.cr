@@ -17,7 +17,7 @@ class NArray(T)
       fun narray_metal_zeros(bytes : LibC::SizeT) : Void*
       fun narray_metal_dispatch(name : UInt8*, first : Void*, second : Void*, third : Void*,
                                 bytes : LibC::SizeT, count : UInt32, parameters : UInt32*,
-                                parameter_bytes : LibC::SizeT, group_width : UInt32) : Void*
+                                parameter_bytes : LibC::SizeT, group_width : UInt32, options : UInt32) : Void*
       fun narray_metal_matmul(left : Void*, right : Void*, rows : UInt32, length : UInt32,
                               columns : UInt32, batches : UInt32, left_offsets : Int32*,
                               right_offsets : Int32*) : Void*
@@ -112,14 +112,16 @@ class NArray(T)
     protected def self.launch(name : String, shape : ::Array(Int32), type : U.class,
                               params : ::Array(UInt32), first : Tensor? = nil,
                               second : Tensor? = nil, third : Tensor? = nil,
-                              *, groups : Int32? = nil, width : UInt32 = 0_u32) : Tensor(U) forall U
+                              *, groups : Int32? = nil, width : UInt32 = 0_u32,
+                              checked : Bool = false, clear : Bool = false) : Tensor(U) forall U
       size = Layout.size(shape)
+      options = (checked ? 1_u32 : 0_u32) | (clear ? 2_u32 : 0_u32)
       result = with_handle(first) do |first_handle|
         with_handle(second) do |second_handle|
           with_handle(third) do |third_handle|
             LibMetal.narray_metal_dispatch(name, first_handle, second_handle, third_handle,
               bytes(size, U), (groups || size).to_u32,
-              params.to_unsafe, params.size.to_u64 * sizeof(UInt32), width)
+              params.to_unsafe, params.size.to_u64 * sizeof(UInt32), width, options)
           end
         end
       end
@@ -187,9 +189,9 @@ class NArray(T)
 
       # Matrix multiplication with batch broadcasting and vector contraction.
       # A vector-vector product is a GPU-resident zero-dimensional tensor.
-      def matmul(other : Tensor(Float32)) : Tensor(Float32)
-        {% unless U == Float32 %}
-          {{ raise "NArray::Metal matrix multiplication requires Float32 operands" }}
+      def matmul(other : Tensor(U)) : self
+        {% if U == Bool %}
+          {{ raise "NArray::Metal matrix multiplication requires numeric operands" }}
         {% end %}
         a_vector, b_vector = ndim == 1, other.ndim == 1
         right = other.dimensions
@@ -208,7 +210,7 @@ class NArray(T)
         result_shape = batch.dup
         result_shape << rows unless a_vector
         result_shape << columns unless b_vector
-        return Metal.zeros(Float32, result_shape) if Layout.size(result_shape) == 0 || length == 0
+        return Metal.zeros(U, result_shape) if Layout.size(result_shape) == 0 || length == 0
 
         a_offsets, b_offsets = if a_batch == batch && b_batch == batch
                                  {nil, nil}
@@ -216,17 +218,22 @@ class NArray(T)
                                  {matrix_offsets(a_batch, batch, rows * length),
                                   matrix_offsets(b_batch, batch, length * columns)}
                                end
-        result = with_handle do |left_handle|
-          other.with_handle do |right_handle|
-            LibMetal.narray_metal_matmul(left_handle, right_handle, rows.to_u32, length.to_u32,
-              columns.to_u32, Layout.size(batch).to_u32, a_offsets ? a_offsets.to_unsafe : Pointer(Int32).null,
-              b_offsets ? b_offsets.to_unsafe : Pointer(Int32).null)
+        batches = Layout.size(batch)
+        {% if U == Float32 %}
+          result = with_handle do |left_handle|
+            other.with_handle do |right_handle|
+              LibMetal.narray_metal_matmul(left_handle, right_handle, rows.to_u32, length.to_u32,
+                columns.to_u32, batches.to_u32, a_offsets ? a_offsets.to_unsafe : Pointer(Int32).null,
+                b_offsets ? b_offsets.to_unsafe : Pointer(Int32).null)
+            end
           end
-        end
-        self.class.new(Storage.new(result), result_shape)
+          self.class.new(Storage.new(result), result_shape)
+        {% else %}
+          integer_matmul(other, result_shape, rows, length, columns, batches, a_offsets, b_offsets)
+        {% end %}
       end
 
-      def dot(other : Tensor(Float32)) : Tensor(Float32)
+      def dot(other : Tensor(U)) : self
         matmul(other)
       end
 
@@ -263,3 +270,5 @@ require "./elementwise"
 require "./layout"
 require "./statistics"
 require "./ordering"
+require "./manipulation"
+require "./matrix"

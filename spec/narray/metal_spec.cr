@@ -171,6 +171,65 @@ require "../spec_helper"
         large = NArray::Metal.upload(NArray(UInt64)[UInt64::MAX, UInt64::MAX - 2])
         large.median.to_cpu.extract.should eq(UInt64::MAX - 1)
       end
+
+      it "gathers device indices, tracks invalid indices through later operations, and compacts masks" do
+        cpu = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+        gpu = NArray::Metal.upload(cpu)
+        indices = NArray::Metal.upload(NArray(Int32)[-1, 0, 0])
+        gpu.take(indices, axis: 1).to_cpu.should eq(cpu.take([-1, 0, 0], axis: 1))
+        selection = gpu[gpu.ge(4)]
+        selection.count.to_cpu.extract.should eq(3)
+        selection.to_cpu.data.should eq([4, 5, 6])
+        gpu.gt(4).where.to_cpu.data.should eq([4, 5])
+        invalid = gpu.take(NArray::Metal.scalar(99)) + 1
+        expect_raises(NArray::Metal::Error, /out of bounds/) { invalid.to_cpu }
+        gpu.sum.to_cpu.extract.should eq(21)
+      end
+
+      it "generates sequences, random values, identity matrices, and histograms on the GPU" do
+        NArray::Metal.arange(Int16, 5, 0, -2).to_cpu.data.should eq([5_i16, 3_i16, 1_i16])
+        NArray::Metal.arange(UInt64, UInt64::MAX - 3, UInt64::MAX).to_cpu.data.last.should eq(UInt64::MAX - 1)
+        NArray::Metal.linspace(0, 1, 5).to_cpu.data.should eq([0_f32, 0.25_f32, 0.5_f32, 0.75_f32, 1_f32])
+        NArray::Metal.eye(Float32, 2, 3, 1).to_cpu.should eq(NArray(Float32).eye(2, 3, 1))
+        a = NArray::Metal.rand([300], min: -2, max: 3, seed: 9_u64).to_cpu
+        b = NArray::Metal.rand([300], min: -2, max: 3, seed: 9_u64).to_cpu
+        a.should eq(b)
+        a.data.all? { |value| -2 <= value < 3 }.should be_true
+        norm = NArray::Metal.rand_norm([4096], seed: 9_u64)
+        norm.mean.to_cpu.extract.abs.should be < 0.1
+        norm.std.to_cpu.extract.should be_close(1_f32, 0.1)
+        data = NArray::Metal.upload(NArray(Int32)[0, 2, 2])
+        data.bincount(bins: 4).to_cpu.data.should eq([1_u32, 0_u32, 2_u32, 0_u32])
+        NArray::Metal.zeros(Int32, [0]).bincount(bins: 2).to_cpu.data.should eq([0_u32, 0_u32])
+      end
+
+      it "manipulates tensors by concatenating, splitting, repeating and tiling" do
+        cpu = NArray(Int32)[[1, 2, 3], [4, 5, 6]]
+        gpu = NArray::Metal.upload(cpu)
+        gpu.concatenate(gpu, axis: 1).to_cpu.should eq(cpu.concatenate(cpu, axis: 1))
+        gpu.append(7).to_cpu.should eq(cpu.append(7))
+        gpu.tile(2, 3).to_cpu.should eq(cpu.tile(2, 3))
+        gpu.repeat(3, axis: 0).to_cpu.should eq(cpu.repeat(3, axis: 0))
+        gpu.repeat([1, 0, 3], axis: 1).to_cpu.should eq(cpu.repeat([1, 0, 3], axis: 1))
+        gpu.split([1, -1], axis: 1).map(&.to_cpu).should eq(cpu.split([1, -1], axis: 1))
+        gpu.diff(axis: 0).to_cpu.should eq(cpu.diff(axis: 0))
+        gpu.delete(0, axis: 1).to_cpu.should eq(cpu.delete(0, axis: 1))
+        gpu.insert(1, gpu, axis: 0).to_cpu.should eq(cpu.insert(1, cpu, axis: 0))
+      end
+
+      it "matches CPU matrix utilities and tiled integer products" do
+        cpu = NArray(Int16).arange(-19, 19).reshape(2, 19)
+        other = NArray(Int16).arange(-152, 152).reshape(19, 16)
+        gpu, right = NArray::Metal.upload(cpu), NArray::Metal.upload(other)
+        gpu.matmul(right).to_cpu.should eq(cpu.matmul(other))
+        gpu.diagonal(1).to_cpu.should eq(cpu.diagonal(1))
+        gpu[0, 0..2].diag(-1).to_cpu.should eq(cpu[0, 0..2].diag(-1))
+        gpu.triu.to_cpu.should eq(cpu.triu)
+        gpu.trace.to_cpu.should eq(cpu.trace)
+        (gpu.cov.to_cpu.data.first - cpu.cov.data.first).abs.should be < 1e-4
+        a, b = NArray::Metal.scalar(2_i16), NArray::Metal.arange(Int16, 1, 4)
+        a.kron(b).to_cpu.data.should eq([2_i16, 4_i16, 6_i16])
+      end
     else
       pending "requires an Apple Silicon device with access to Metal"
     end

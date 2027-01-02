@@ -1,6 +1,7 @@
 METAL_BUILD := build/metal
 METAL_LIBRARY := $(abspath $(METAL_BUILD)/libnarray_metal.a)
-METAL_SOURCES := native/narray_kernels.metal native/narray_reductions.metal native/narray_ordering.metal
+METAL_SOURCES := native/narray_kernels.metal native/narray_reductions.metal native/narray_ordering.metal \
+	native/narray_manipulation.metal
 
 .PHONY: metal metal-test
 metal: $(METAL_LIBRARY)
