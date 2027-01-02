@@ -82,6 +82,51 @@
       
     </li>
   
+  <li class="parent " data-id="narray/NArray/Metal" data-name="narray::metal">
+      <a href="NArray/Metal.html">Metal</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Error" data-name="narray::metal::error">
+      <a href="NArray/Metal/Error.html">Error</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Math" data-name="narray::metal::math">
+      <a href="NArray/Metal/Math.html">Math</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Matrix" data-name="narray::metal::matrix">
+      <a href="NArray/Metal/Matrix.html">Matrix</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Selection" data-name="narray::metal::selection(u)">
+      <a href="NArray/Metal/Selection.html">Selection</a>
+      
+    </li>
+  
+  <li class="parent " data-id="narray/NArray/Metal/Tensor" data-name="narray::metal::tensor(u)">
+      <a href="NArray/Metal/Tensor.html">Tensor</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Tensor/Selector" data-name="narray::metal::tensor::selector">
+      <a href="NArray/Metal/Tensor/Selector.html">Selector</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
   <li class=" " data-id="narray/NArray/SliceIndex" data-name="narray::sliceindex">
       <a href="NArray/SliceIndex.html">SliceIndex</a>
       
@@ -148,6 +193,33 @@ a.dot(a.transpose).to_a  <span class="c"># =&gt; [14.0, 32.0, 32.0, 77.0]</span>
 <pre><code class="language-sh">crystal build app.cr -D narray_blas --link-flags=&quot;-lopenblas&quot;
 crystal spec -D narray_blas --link-flags=&quot;-lopenblas&quot;</code></pre>
 <p>Use a provider with the LP64 CBLAS interface (32-bit BLAS integers). <code>NArray.blas_enabled?</code> reports whether the build enables the CBLAS backend. The backend supports <code>Float32</code>, <code>Float64</code>, and <code>Complex</code> inner products and matrix multiplication through <code>dot</code> and <code>matmul</code>. On x86-64 Linux, dense floating-point products that fit the available AVX2 tiles and the L1 data cache can use the Crystal kernel directly. BLAS may round floating-point results differently because it can change the order of operations.</p>
+<h2><a id="metal-on-apple-silicon" class="anchor" href="#metal-on-apple-silicon">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Metal on Apple silicon</h2>
+<p>Build the backend using the Xcode command-line tools and enable it in your Crystal build. From the NArray checkout, run:</p>
+<pre><code class="language-sh">make metal
+crystal build app.cr -D narray_metal --link-flags=&quot;\&quot;$PWD/build/metal/libnarray_metal.a\&quot;&quot;</code></pre>
+<p>For a Shards dependency, run <code>make -C lib/narray metal</code> and link <code>$PWD/lib/narray/build/metal/libnarray_metal.a</code>. Check <code>NArray::Metal.available?</code> at runtime before choosing the Metal path.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;narray&quot;</span>
+
+a <span class="o">=</span> <span class="t">NArray</span>(<span class="t">Float32</span>)[[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+gpu <span class="o">=</span> <span class="t">NArray</span><span class="t">::</span><span class="t">Metal</span>.upload(a)
+centered <span class="o">=</span> gpu <span class="o">-</span> gpu.mean(axis: <span class="n">1</span>, keepdims: <span class="n">true</span>)
+energy <span class="o">=</span> centered.matmul(centered.transpose).trace
+puts energy.to_cpu.extract <span class="c"># =&gt; 4.0</span></code></pre>
+<p><code>upload</code> copies the logical elements into independent device storage. Operations return immutable <code><a href="NArray/Metal/Tensor.html">NArray::Metal::Tensor</a>(T)</code> values, including rank-zero results from integer indexing and full reductions. <code>shape</code> reads metadata, <code>synchronize</code> checks completion and GPU errors without transferring elements, and <code>to_cpu</code> returns an independent CPU <code><a href="NArray.html">NArray</a></code>. Use <code>Tensor#eq</code> and the other element-wise comparisons to build GPU masks. To use a condition in Crystal control flow, read the resulting rank-zero mask with <code>to_cpu.extract</code>.</p>
+<p>The backend supports <code>Float32</code>, <code>Bool</code>, and signed and unsigned integers of 8, 16, 32, or 64 bits. Cast tensor operands to a common supported type when needed. Storage for <code>Float64</code>, <code>Complex</code>, arbitrary Crystal objects, mutable views and user-supplied blocks belongs on the CPU API. Metal statistical and spectral routines that use floating-point arithmetic return <code>Float32</code>. CPU and GPU rounding can differ, especially for parallel sums and ill-conditioned matrices.</p>
+<p>| Area | Operations in Metal storage |
+| --- | --- |
+| Creation | Zeros, ones, fill, eye, ranges, linear and logarithmic spacing, uniform and normal samples |
+| Element-wise | Broadcast arithmetic, powers, checked integer division and casts, bitwise operators, comparisons, masks, trigonometry, exponentials, logarithms, rounding and polynomials |
+| Layout | Reshape, transpose, reverse, rotate, slice, gather, tile, repeat, append, concatenate, split and stack |
+| Statistics | Full and axis reductions, extrema and indices, mean, variance, RMS, mask counts, cumulative operations, stable sort, quantiles, weighted and unweighted histograms |
+| Linear algebra | Vector and broadcast batch products, inner, outer and Kronecker products, diagonals, trace, triangles, covariance, determinant, solve, inverse, real eigenpairs and reduced SVD |</p>
+<p><code>where(mask, yes, no)</code> selects element-wise with broadcasting. <code>tensor[mask]</code> and <code>mask.where</code> return a <code>Selection</code> containing a fixed-capacity GPU vector and a GPU-resident count. The selected items occupy its prefix. <code>Selection#to_cpu</code> returns that prefix. Pass an explicit <code>bins:</code> count to <code>bincount</code> so the histogram shape is known without reading a maximum back. Eigenpairs above order two require a symmetric matrix. Complex spectra and failed factorizations surface as <code><a href="NArray/Metal/Error.html">NArray::Metal::Error</a></code> on <code>synchronize</code> or readback.</p>
+<p>Run <code>NARRAY_METAL_REQUIRE_DEVICE=1 make metal-test</code> on a physical Apple silicon Mac. <code>make metal-bench</code> compares the resident path with Accelerate. See <a href="bench/README.md#metal">the benchmark notes</a> for measurement details.</p>
 <h2><a id="tests" class="anchor" href="#tests">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>

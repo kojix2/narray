@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="main">
+<meta name="crystal_docs.project_name" content="narray">
+
+
+
+<link href="../css/style.css" rel="stylesheet" type="text/css" />
+<script type="text/javascript" src="../js/doc.js"></script>
+
+  <meta name="repository-name" content="narray">
+  <title>NArray::Metal - narray main</title>
+  <script type="text/javascript">
+    CrystalDocs.base_path = "../";
+  </script>
+</head>
+<body>
+
+<svg class="hidden">
+  <symbol id="octicon-link" viewBox="0 0 16 16">
+    <path fill="currentColor" fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path>
+  </symbol>
+</svg>
+<input type="checkbox" id="sidebar-btn">
+<label for="sidebar-btn" id="sidebar-btn-label">
+  <svg class="open" xmlns="http://www.w3.org/2000/svg" height="2em" width="2em" viewBox="0 0 512 512"><title>Open Sidebar</title><path fill="currentColor" d="M80 96v64h352V96H80zm0 112v64h352v-64H80zm0 112v64h352v-64H80z"></path></svg>
+  <svg class="close" xmlns="http://www.w3.org/2000/svg" width="2em" height="2em" viewBox="0 0 512 512"><title>Close Sidebar</title><path fill="currentColor" d="m118.6 73.4-45.2 45.2L210.7 256 73.4 393.4l45.2 45.2L256 301.3l137.4 137.3 45.2-45.2L301.3 256l137.3-137.4-45.2-45.2L256 210.7Z"></path></svg>
+</label>
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="search-box">
+      <input type="search" class="search-input" placeholder="Search..." spellcheck="false" aria-label="Search">
+    </div>
+
+    <div class="project-summary">
+      <h1 class="project-name">
+        <a href="../index.html">
+          narray
+        </a>
+      </h1>
+
+      <span class="project-version">
+        main
+      </span>
+    </div>
+  </div>
+
+  <div class="search-results hidden">
+    <ul class="search-list"></ul>
+  </div>
+
+  <div class="types-list">
+    <ul>
+  
+  <li class="parent open current" data-id="narray/NArray" data-name="narray(t)">
+      <a href="../NArray.html">NArray</a>
+      
+        <ul>
+  
+  <li class="parent " data-id="narray/NArray/Arena" data-name="narray::arena">
+      <a href="../NArray/Arena.html">Arena</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Arena/ClosedError" data-name="narray::arena::closederror">
+      <a href="../NArray/Arena/ClosedError.html">ClosedError</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Math" data-name="narray::math">
+      <a href="../NArray/Math.html">Math</a>
+      
+    </li>
+  
+  <li class="parent open current" data-id="narray/NArray/Metal" data-name="narray::metal">
+      <a href="../NArray/Metal.html">Metal</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Error" data-name="narray::metal::error">
+      <a href="../NArray/Metal/Error.html">Error</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Math" data-name="narray::metal::math">
+      <a href="../NArray/Metal/Math.html">Math</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Matrix" data-name="narray::metal::matrix">
+      <a href="../NArray/Metal/Matrix.html">Matrix</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Selection" data-name="narray::metal::selection(u)">
+      <a href="../NArray/Metal/Selection.html">Selection</a>
+      
+    </li>
+  
+  <li class="parent " data-id="narray/NArray/Metal/Tensor" data-name="narray::metal::tensor(u)">
+      <a href="../NArray/Metal/Tensor.html">Tensor</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Tensor/Selector" data-name="narray::metal::tensor::selector">
+      <a href="../NArray/Metal/Tensor/Selector.html">Selector</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/SliceIndex" data-name="narray::sliceindex">
+      <a href="../NArray/SliceIndex.html">SliceIndex</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+  </div>
+</div>
+
+
+<div class="main-content">
+<h1 class="type-name">
+
+  <span class="kind">
+    module
+  </span> NArray::<wbr>Metal
+
+</h1>
+
+
+
+
+
+  <h2>
+    <a id="overview" class="anchor" href="#overview">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Overview
+  </h2>
+
+  <p>GPU-resident arrays for Apple silicon. Enable with <code>-D narray_metal</code> and
+link the native backend. Use <code><a href="../NArray/Metal.html#upload%28source%3ANArray%28U%29%29%3ATensor%28U%29forallU-class-method">.upload</a></code> and <code><a href="../NArray/Metal/Tensor.html#to_cpu%3ANArray%28U%29-instance-method">Tensor#to_cpu</a></code> for transfers.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2>
+    <a id="defined-in" class="anchor" href="#defined-in">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Defined in:
+  </h2>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L4" target="_blank">
+        narray/metal/backend.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L2" target="_blank">
+        narray/metal/elementwise.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L2" target="_blank">
+        narray/metal/layout.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L2" target="_blank">
+        narray/metal/linalg.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L2" target="_blank">
+        narray/metal/manipulation.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L2" target="_blank">
+        narray/metal/matrix.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L2" target="_blank">
+        narray/metal/ordering.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L2" target="_blank">
+        narray/metal/statistics.cr
+      </a>
+    
+    <br/>
+  
+
+
+
+
+
+  
+
+  
+  <h2>
+    <a id="class-method-summary" class="anchor" href="#class-method-summary">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Class Method Summary
+  </h2>
+  <ul class="list-summary">
+    
+      <li class="entry-summary">
+        <a href="#arange%28type%3AU.class%2Cstart%3ANumber%2Cstop%3ANumber%2Cstep%3ANumber%3D1%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.arange</strong>(type : <span class="t">U</span>.<span class="k">class</span>, start : Number, stop : Number, step : Number = <span class="n">1</span>) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#available%3F%3ABool-class-method" class="signature"><strong>.available?</strong> : Bool</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#column_stack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.column_stack</strong>(arrays : Array(Tensor(U))) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#concatenate%28arrays%3AArray%28Tensor%28U%29%29%2Caxis%3AInt32%3D0%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.concatenate</strong>(arrays : Array(Tensor(U)), axis : Int32 = <span class="n">0</span>) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#det%28a%3ATensor%29-class-method" class="signature"><strong>.det</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#determinant%28a%3ATensor%29-class-method" class="signature"><strong>.determinant</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#dot%28a%3ATensor%28U%29%2Cb%3ATensor%28U%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.dot</strong>(a : Tensor(U), b : Tensor(U)) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#dstack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.dstack</strong>(arrays : Array(Tensor(U))) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eig%28a%3ATensor%29-class-method" class="signature"><strong>.eig</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eigen%28a%3ATensor%29-class-method" class="signature"><strong>.eigen</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eye%28type%3AU.class%2Crows%3AInt32%2Ccols%3AInt32%3Drows%2Ck%3AInt32%3D0%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.eye</strong>(type : <span class="t">U</span>.<span class="k">class</span>, rows : Int32, cols : Int32 = rows, k : Int32 = <span class="n">0</span>) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#full%28shape%3AArray%28Int32%29%2Cvalue%3AU%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.full</strong>(shape : Array(Int32), value : U) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#hstack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.hstack</strong>(arrays : Array(Tensor(U))) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#inv%28a%3ATensor%29-class-method" class="signature"><strong>.inv</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#inverse%28a%3ATensor%29-class-method" class="signature"><strong>.inverse</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#linspace%28start%3ANumber%2Cstop%3ANumber%2Cnum%3AInt32%3D50%29%3ATensor%28Float32%29-class-method" class="signature"><strong>.linspace</strong>(start : Number, stop : Number, num : Int32 = <span class="n">50</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logspace%28start%3ANumber%2Cstop%3ANumber%2Cnum%3AInt32%3D50%2C%2A%2Cbase%3ANumber%3D10%29%3ATensor%28Float32%29-class-method" class="signature"><strong>.logspace</strong>(start : Number, stop : Number, num : Int32 = <span class="n">50</span>, *, base : Number = <span class="n">10</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#matmul%28a%3ATensor%28U%29%2Cb%3ATensor%28U%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.matmul</strong>(a : Tensor(U), b : Tensor(U)) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ones%28type%3AU.class%2Cshape%3AArray%28Int32%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.ones</strong>(type : <span class="t">U</span>.<span class="k">class</span>, shape : Array(Int32)) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#rand%28shape%3AArray%28Int32%29%2C%2A%2Cmin%3ANumber%3D0%2Cmax%3ANumber%3D1%2Cseed%3AUInt64%3DRandom.rand%28UInt64%29%29%3ATensor%28Float32%29-class-method" class="signature"><strong>.rand</strong>(shape : Array(Int32), *, min : Number = <span class="n">0</span>, max : Number = <span class="n">1</span>, seed : UInt64 = <span class="t">Random</span>.rand(<span class="t">UInt64</span>)) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#rand_norm%28shape%3AArray%28Int32%29%2C%2A%2Cmean%3ANumber%3D0%2Cstddev%3ANumber%3D1%2Cseed%3AUInt64%3DRandom.rand%28UInt64%29%29%3ATensor%28Float32%29-class-method" class="signature"><strong>.rand_norm</strong>(shape : Array(Int32), *, mean : Number = <span class="n">0</span>, stddev : Number = <span class="n">1</span>, seed : UInt64 = <span class="t">Random</span>.rand(<span class="t">UInt64</span>)) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#scalar%28value%3AU%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.scalar</strong>(value : U) : Tensor(U) forall U</a>
+        
+          <div class="summary"><p>Places a scalar in a zero-dimensional GPU tensor.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#solve%28a%3ATensor%2Crhs%3ATensor%29%3ATensor%28Float32%29-class-method" class="signature"><strong>.solve</strong>(a : Tensor, rhs : Tensor) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#svd%28a%3ATensor%29-class-method" class="signature"><strong>.svd</strong>(a : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#upload%28source%3ANArray%28U%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.upload</strong>(source : NArray(U)) : Tensor(U) forall U</a>
+        
+          <div class="summary"><p>Copies the CPU array's logical values into independent Metal storage.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#vstack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.vstack</strong>(arrays : Array(Tensor(U))) : Tensor(U) forall U</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#where%28mask%3ATensor%28Bool%29%2Cyes%3ATensor%28U%29%2Cno%3ATensor%28U%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.where</strong>(mask : Tensor(Bool), yes : Tensor(U), no : Tensor(U)) : Tensor(U) forall U</a>
+        
+          <div class="summary"><p>Selects from two tensors without copying the mask or values back to the CPU.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#zeros%28type%3AU.class%2Cshape%3AArray%28Int32%29%29%3ATensor%28U%29forallU-class-method" class="signature"><strong>.zeros</strong>(type : <span class="t">U</span>.<span class="k">class</span>, shape : Array(Int32)) : Tensor(U) forall U</a>
+        
+      </li>
+    
+  </ul>
+
+
+  
+
+  
+
+
+  <div class="methods-inherited">
+    
+  </div>
+
+  
+
+  
+  <h2>
+    <a id="class-method-detail" class="anchor" href="#class-method-detail">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Class Method Detail
+  </h2>
+  
+    <div class="entry-detail" id="arange(type:U.class,start:Number,stop:Number,step:Number=1):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>arange</strong>(type : <span class="t">U</span>.<span class="k">class</span>, start : Number, stop : Number, step : Number = <span class="n">1</span>) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#arange%28type%3AU.class%2Cstart%3ANumber%2Cstop%3ANumber%2Cstep%3ANumber%3D1%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L17" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="available?:Bool-class-method">
+      <div class="signature">
+        
+        def self.<strong>available?</strong> : Bool
+
+        <a class="method-permalink" href="#available%3F%3ABool-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L53" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="column_stack(arrays:Array(Tensor(U))):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>column_stack</strong>(arrays : Array(<a href="../NArray/Metal/Tensor.html">Tensor</a>(U))) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#column_stack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L115" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="concatenate(arrays:Array(Tensor(U)),axis:Int32=0):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>concatenate</strong>(arrays : Array(<a href="../NArray/Metal/Tensor.html">Tensor</a>(U)), axis : Int32 = <span class="n">0</span>) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#concatenate%28arrays%3AArray%28Tensor%28U%29%29%2Caxis%3AInt32%3D0%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L79" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="det(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>det</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#det%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="determinant(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>determinant</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#determinant%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="dot(a:Tensor(U),b:Tensor(U)):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>dot</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U), b : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#dot%28a%3ATensor%28U%29%2Cb%3ATensor%28U%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L7" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="dstack(arrays:Array(Tensor(U))):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>dstack</strong>(arrays : Array(<a href="../NArray/Metal/Tensor.html">Tensor</a>(U))) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#dstack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eig(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>eig</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#eig%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eigen(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>eigen</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#eigen%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eye(type:U.class,rows:Int32,cols:Int32=rows,k:Int32=0):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>eye</strong>(type : <span class="t">U</span>.<span class="k">class</span>, rows : Int32, cols : Int32 = rows, k : Int32 = <span class="n">0</span>) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#eye%28type%3AU.class%2Crows%3AInt32%2Ccols%3AInt32%3Drows%2Ck%3AInt32%3D0%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L13" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="full(shape:Array(Int32),value:U):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>full</strong>(shape : Array(Int32), value : U) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#full%28shape%3AArray%28Int32%29%2Cvalue%3AU%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L3" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="hstack(arrays:Array(Tensor(U))):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>hstack</strong>(arrays : Array(<a href="../NArray/Metal/Tensor.html">Tensor</a>(U))) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#hstack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L99" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="inv(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>inv</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#inv%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="inverse(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>inverse</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#inverse%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="linspace(start:Number,stop:Number,num:Int32=50):Tensor(Float32)-class-method">
+      <div class="signature">
+        
+        def self.<strong>linspace</strong>(start : Number, stop : Number, num : Int32 = <span class="n">50</span>) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#linspace%28start%3ANumber%2Cstop%3ANumber%2Cnum%3AInt32%3D50%29%3ATensor%28Float32%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logspace(start:Number,stop:Number,num:Int32=50,*,base:Number=10):Tensor(Float32)-class-method">
+      <div class="signature">
+        
+        def self.<strong>logspace</strong>(start : Number, stop : Number, num : Int32 = <span class="n">50</span>, *, base : Number = <span class="n">10</span>) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#logspace%28start%3ANumber%2Cstop%3ANumber%2Cnum%3AInt32%3D50%2C%2A%2Cbase%3ANumber%3D10%29%3ATensor%28Float32%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L48" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="matmul(a:Tensor(U),b:Tensor(U)):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>matmul</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U), b : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#matmul%28a%3ATensor%28U%29%2Cb%3ATensor%28U%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L3" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ones(type:U.class,shape:Array(Int32)):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>ones</strong>(type : <span class="t">U</span>.<span class="k">class</span>, shape : Array(Int32)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#ones%28type%3AU.class%2Cshape%3AArray%28Int32%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L8" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="rand(shape:Array(Int32),*,min:Number=0,max:Number=1,seed:UInt64=Random.rand(UInt64)):Tensor(Float32)-class-method">
+      <div class="signature">
+        
+        def self.<strong>rand</strong>(shape : Array(Int32), *, min : Number = <span class="n">0</span>, max : Number = <span class="n">1</span>, seed : UInt64 = <span class="t">Random</span>.rand(<span class="t">UInt64</span>)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#rand%28shape%3AArray%28Int32%29%2C%2A%2Cmin%3ANumber%3D0%2Cmax%3ANumber%3D1%2Cseed%3AUInt64%3DRandom.rand%28UInt64%29%29%3ATensor%28Float32%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L52" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="rand_norm(shape:Array(Int32),*,mean:Number=0,stddev:Number=1,seed:UInt64=Random.rand(UInt64)):Tensor(Float32)-class-method">
+      <div class="signature">
+        
+        def self.<strong>rand_norm</strong>(shape : Array(Int32), *, mean : Number = <span class="n">0</span>, stddev : Number = <span class="n">1</span>, seed : UInt64 = <span class="t">Random</span>.rand(<span class="t">UInt64</span>)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#rand_norm%28shape%3AArray%28Int32%29%2C%2A%2Cmean%3ANumber%3D0%2Cstddev%3ANumber%3D1%2Cseed%3AUInt64%3DRandom.rand%28UInt64%29%29%3ATensor%28Float32%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L62" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="scalar(value:U):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>scalar</strong>(value : U) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#scalar%28value%3AU%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Places a scalar in a zero-dimensional GPU tensor.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L75" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="solve(a:Tensor,rhs:Tensor):Tensor(Float32)-class-method">
+      <div class="signature">
+        
+        def self.<strong>solve</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>, rhs : <a href="../NArray/Metal/Tensor.html">Tensor</a>) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#solve%28a%3ATensor%2Crhs%3ATensor%29%3ATensor%28Float32%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L110" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="svd(a:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>svd</strong>(a : <a href="../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#svd%28a%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="upload(source:NArray(U)):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>upload</strong>(source : <a href="../NArray.html">NArray</a>(U)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#upload%28source%3ANArray%28U%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Copies the CPU array's logical values into independent Metal storage.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L58" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="vstack(arrays:Array(Tensor(U))):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>vstack</strong>(arrays : Array(<a href="../NArray/Metal/Tensor.html">Tensor</a>(U))) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#vstack%28arrays%3AArray%28Tensor%28U%29%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L95" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="where(mask:Tensor(Bool),yes:Tensor(U),no:Tensor(U)):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>where</strong>(mask : <a href="../NArray/Metal/Tensor.html">Tensor</a>(Bool), yes : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U), no : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#where%28mask%3ATensor%28Bool%29%2Cyes%3ATensor%28U%29%2Cno%3ATensor%28U%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Selects from two tensors without copying the mask or values back to the CPU.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L4" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="zeros(type:U.class,shape:Array(Int32)):Tensor(U)forallU-class-method">
+      <div class="signature">
+        
+        def self.<strong>zeros</strong>(type : <span class="t">U</span>.<span class="k">class</span>, shape : Array(Int32)) : <a href="../NArray/Metal/Tensor.html">Tensor</a>(U) forall U
+
+        <a class="method-permalink" href="#zeros%28type%3AU.class%2Cshape%3AArray%28Int32%29%29%3ATensor%28U%29forallU-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L69" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+
+
+  
+
+  
+
+
+</div>
+
+</body>
+</html>

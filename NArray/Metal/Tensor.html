@@ -1,0 +1,4585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="main">
+<meta name="crystal_docs.project_name" content="narray">
+
+
+
+<link href="../../css/style.css" rel="stylesheet" type="text/css" />
+<script type="text/javascript" src="../../js/doc.js"></script>
+
+  <meta name="repository-name" content="narray">
+  <title>NArray::Metal::Tensor(U) - narray main</title>
+  <script type="text/javascript">
+    CrystalDocs.base_path = "../../";
+  </script>
+</head>
+<body>
+
+<svg class="hidden">
+  <symbol id="octicon-link" viewBox="0 0 16 16">
+    <path fill="currentColor" fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path>
+  </symbol>
+</svg>
+<input type="checkbox" id="sidebar-btn">
+<label for="sidebar-btn" id="sidebar-btn-label">
+  <svg class="open" xmlns="http://www.w3.org/2000/svg" height="2em" width="2em" viewBox="0 0 512 512"><title>Open Sidebar</title><path fill="currentColor" d="M80 96v64h352V96H80zm0 112v64h352v-64H80zm0 112v64h352v-64H80z"></path></svg>
+  <svg class="close" xmlns="http://www.w3.org/2000/svg" width="2em" height="2em" viewBox="0 0 512 512"><title>Close Sidebar</title><path fill="currentColor" d="m118.6 73.4-45.2 45.2L210.7 256 73.4 393.4l45.2 45.2L256 301.3l137.4 137.3 45.2-45.2L301.3 256l137.3-137.4-45.2-45.2L256 210.7Z"></path></svg>
+</label>
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="search-box">
+      <input type="search" class="search-input" placeholder="Search..." spellcheck="false" aria-label="Search">
+    </div>
+
+    <div class="project-summary">
+      <h1 class="project-name">
+        <a href="../../index.html">
+          narray
+        </a>
+      </h1>
+
+      <span class="project-version">
+        main
+      </span>
+    </div>
+  </div>
+
+  <div class="search-results hidden">
+    <ul class="search-list"></ul>
+  </div>
+
+  <div class="types-list">
+    <ul>
+  
+  <li class="parent open current" data-id="narray/NArray" data-name="narray(t)">
+      <a href="../../NArray.html">NArray</a>
+      
+        <ul>
+  
+  <li class="parent " data-id="narray/NArray/Arena" data-name="narray::arena">
+      <a href="../../NArray/Arena.html">Arena</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Arena/ClosedError" data-name="narray::arena::closederror">
+      <a href="../../NArray/Arena/ClosedError.html">ClosedError</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Math" data-name="narray::math">
+      <a href="../../NArray/Math.html">Math</a>
+      
+    </li>
+  
+  <li class="parent open current" data-id="narray/NArray/Metal" data-name="narray::metal">
+      <a href="../../NArray/Metal.html">Metal</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Error" data-name="narray::metal::error">
+      <a href="../../NArray/Metal/Error.html">Error</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Math" data-name="narray::metal::math">
+      <a href="../../NArray/Metal/Math.html">Math</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Matrix" data-name="narray::metal::matrix">
+      <a href="../../NArray/Metal/Matrix.html">Matrix</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Selection" data-name="narray::metal::selection(u)">
+      <a href="../../NArray/Metal/Selection.html">Selection</a>
+      
+    </li>
+  
+  <li class="parent open current" data-id="narray/NArray/Metal/Tensor" data-name="narray::metal::tensor(u)">
+      <a href="../../NArray/Metal/Tensor.html">Tensor</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Tensor/Selector" data-name="narray::metal::tensor::selector">
+      <a href="../../NArray/Metal/Tensor/Selector.html">Selector</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/SliceIndex" data-name="narray::sliceindex">
+      <a href="../../NArray/SliceIndex.html">SliceIndex</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+  </div>
+</div>
+
+
+<div class="main-content">
+<h1 class="type-name">
+
+  <span class="kind">
+    class
+  </span> NArray::<wbr>Metal::<wbr>Tensor(U)
+
+</h1>
+
+
+  <ul class="superclass-hierarchy"><li class="superclass"><a href="../../NArray/Metal/Tensor.html">NArray::Metal::Tensor(U)</a></li><li class="superclass">Reference</li><li class="superclass">Object</li></ul>
+
+
+
+
+  <h2>
+    <a id="overview" class="anchor" href="#overview">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Overview
+  </h2>
+
+  <p>An immutable dense array whose values live in a Metal buffer.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2>
+    <a id="defined-in" class="anchor" href="#defined-in">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Defined in:
+  </h2>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L164" target="_blank">
+        narray/metal/backend.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L13" target="_blank">
+        narray/metal/elementwise.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L3" target="_blank">
+        narray/metal/layout.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L3" target="_blank">
+        narray/metal/linalg.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L133" target="_blank">
+        narray/metal/manipulation.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L11" target="_blank">
+        narray/metal/matrix.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L3" target="_blank">
+        narray/metal/ordering.cr
+      </a>
+    
+    <br/>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L42" target="_blank">
+        narray/metal/statistics.cr
+      </a>
+    
+    <br/>
+  
+
+
+
+
+
+  
+  <h2>
+    <a id="constructors" class="anchor" href="#constructors">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Constructors
+  </h2>
+  <ul class="list-summary">
+    
+      <li class="entry-summary">
+        <a href="#new%28storage%3AStorage%2Cshape%3AArray%28Int32%29%29-class-method" class="signature"><strong>.new</strong>(storage : Storage, shape : Array(Int32))</a>
+        
+      </li>
+    
+  </ul>
+
+
+  
+
+  
+
+  
+  <h2>
+    <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Instance Method Summary
+  </h2>
+  <ul class="list-summary">
+    
+      <li class="entry-summary">
+        <a href="#%25%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#%</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%25%28other%3AInt%29%3Aself-instance-method" class="signature"><strong>#%</strong>(other : Int) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%25%28other%3AFloat%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#%</strong>(other : Float) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%26%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#&</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%26%28other%3AInt%7CBool%29%3Aself-instance-method" class="signature"><strong>#&</strong>(other : Int | Bool) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2A%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#*</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2A%28other%3ANumber%29%3Aself-instance-method" class="signature"><strong>#*</strong>(other : Number) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2A%2A%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#**</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2A%2A%28other%3AInt%29%3Aself-instance-method" class="signature"><strong>#**</strong>(other : Int) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2A%2A%28other%3AFloat%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#**</strong>(other : Float) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2B%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#+</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%2B%28other%3ANumber%29%3Aself-instance-method" class="signature"><strong>#+</strong>(other : Number) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#-%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#-</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#-%28other%3ANumber%29%3Aself-instance-method" class="signature"><strong>#-</strong>(other : Number) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#-%3Aself-instance-method" class="signature"><strong>#-</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#/%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#/</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#/%28other%3AInt%29%3Aself-instance-method" class="signature"><strong>#/</strong>(other : Int) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#/%28other%3AFloat%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#/</strong>(other : Float) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%3C%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#<</strong>(other : Tensor(U) | Number) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%3C%3D%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#<=</strong>(other : Tensor(U) | Number) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%3E%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#></strong>(other : Tensor(U) | Number) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%3E%3D%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#>=</strong>(other : Tensor(U) | Number) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%5B%5D%28indices%3ATensor%28Int32%29%29%3Aself-instance-method" class="signature"><strong>#[]</strong>(indices : Tensor(Int32)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%5B%5D%28mask%3ATensor%28Bool%29%29%3ASelection%28U%29-instance-method" class="signature"><strong>#[]</strong>(mask : Tensor(Bool)) : Selection(U)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%5B%5D%28%2Aselectors%3ASelector%29%3Aself-instance-method" class="signature"><strong>#[]</strong>(*selectors : Selector) : <span class="k">self</span></a>
+        
+          <div class="summary"><p>A single selector addresses flat, row-major data.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%5E%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#^</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%5E%28other%3AInt%7CBool%29%3Aself-instance-method" class="signature"><strong>#^</strong>(other : Int | Bool) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%7C%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#|</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#%7C%28other%3AInt%7CBool%29%3Aself-instance-method" class="signature"><strong>#|</strong>(other : Int | Bool) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#~%3Aself-instance-method" class="signature"><strong>#~</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#abs%3Aself-instance-method" class="signature"><strong>#abs</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#acos%3ATensor%28Float32%29-instance-method" class="signature"><strong>#acos</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#acosh%3ATensor%28Float32%29-instance-method" class="signature"><strong>#acosh</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#all%3F%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#all?</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#any%3F%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#any?</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#append%28value%3AU%29%3Aself-instance-method" class="signature"><strong>#append</strong>(value : U) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#append%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#append</strong>(other : Tensor(U), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#argmax%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#argmax</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#argmin%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#argmin</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#argsort%28%2A%2Caxis%3AInt32%3D-1%29%3ATensor%28Int32%29-instance-method" class="signature"><strong>#argsort</strong>(*, axis : Int32 = <span class="n">-1</span>) : Tensor(Int32)</a>
+        
+          <div class="summary"><p>Indices relative to each sort group.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#asin%3ATensor%28Float32%29-instance-method" class="signature"><strong>#asin</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#asinh%3ATensor%28Float32%29-instance-method" class="signature"><strong>#asinh</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#atan%3ATensor%28Float32%29-instance-method" class="signature"><strong>#atan</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#atan2%28other%3ATensor%28Float32%29%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#atan2</strong>(other : Tensor(Float32)) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#atan2%28other%3ANumber%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#atan2</strong>(other : Number) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#atanh%3ATensor%28Float32%29-instance-method" class="signature"><strong>#atanh</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#bincount%28weights%3ATensor%2C%2A%2Cbins%3AInt32%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#bincount</strong>(weights : Tensor, *, bins : Int32) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#bincount%28%2A%2Cbins%3AInt32%29%3ATensor%28UInt32%29-instance-method" class="signature"><strong>#bincount</strong>(*, bins : Int32) : Tensor(UInt32)</a>
+        
+          <div class="summary"><p>Counts nonnegative integer values in the specified number of bins.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#broadcast_to%28new_shape%3AArray%28Int32%29%29%3Aself-instance-method" class="signature"><strong>#broadcast_to</strong>(new_shape : Array(Int32)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cast_to%28type%3AV.class%29%3ATensor%28V%29forallV-instance-method" class="signature"><strong>#cast_to</strong>(type : <span class="t">V</span>.<span class="k">class</span>) : Tensor(V) forall V</a>
+        
+          <div class="summary"><p>Casts to another Metal-supported element type on the GPU.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cbrt%3ATensor%28Float32%29-instance-method" class="signature"><strong>#cbrt</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ceil%3Aself-instance-method" class="signature"><strong>#ceil</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#clip%28minimum%3ANumber%7CNil%3Dnil%2Cmaximum%3ANumber%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#clip</strong>(minimum : Number | Nil = <span class="n">nil</span>, maximum : Number | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#close_to%28other%3ATensor%28Float32%29%7CNumber%2C%2A%2Crtol%3ANumber%3D1e-5_f32%2Catol%3ANumber%3D1e-8_f32%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#close_to</strong>(other : Tensor(Float32) | Number, *, rtol : Number = <span class="n">1e-5_f32</span>, atol : Number = <span class="n">1e-8_f32</span>) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#concatenate%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%3D0%29%3Aself-instance-method" class="signature"><strong>#concatenate</strong>(other : Tensor(U), *, axis : Int32 = <span class="n">0</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#copysign%28other%3ATensor%28Float32%29%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#copysign</strong>(other : Tensor(Float32)) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#copysign%28other%3ANumber%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#copysign</strong>(other : Number) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cos%3ATensor%28Float32%29-instance-method" class="signature"><strong>#cos</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cosh%3ATensor%28Float32%29-instance-method" class="signature"><strong>#cosh</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#count_false%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method" class="signature"><strong>#count_false</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : Tensor(Int32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#count_true%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method" class="signature"><strong>#count_true</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : Tensor(Int32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cov%28other%3ATensor%7CNil%3Dnil%2C%2A%2Cddof%3AInt32%3D1%2Cfweights%3ATensor%7CNil%3Dnil%2Caweights%3ATensor%7CNil%3Dnil%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#cov</strong>(other : Tensor | Nil = <span class="n">nil</span>, *, ddof : Int32 = <span class="n">1</span>, fweights : Tensor | Nil = <span class="n">nil</span>, aweights : Tensor | Nil = <span class="n">nil</span>) : Tensor(Float32)</a>
+        
+          <div class="summary"><p>Covariance of rows (variables), with observations in the last axis.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cumprod%28%2A%2Caxis%3AInt32%7CNil%3Dnil%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method" class="signature"><strong>#cumprod</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cumsum%28%2A%2Caxis%3AInt32%7CNil%3Dnil%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method" class="signature"><strong>#cumsum</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#deg2rad%3ATensor%28Float32%29-instance-method" class="signature"><strong>#deg2rad</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#delete%28indices%3AInt32%7CArray%28Int32%29%7CRange%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#delete</strong>(indices : Int32 | Array(Int32) | Range, *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#det%3ATensor%28Float32%29-instance-method" class="signature"><strong>#det</strong> : Tensor(Float32)</a>
+        
+          <div class="summary"><p>Computes a zero-dimensional determinant using pivoted LU in MPS.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#determinant%3ATensor%28Float32%29-instance-method" class="signature"><strong>#determinant</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#diag%28k%3AInt32%3D0%29%3Aself-instance-method" class="signature"><strong>#diag</strong>(k : Int32 = <span class="n">0</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#diagonal%28offset%3AInt32%3D0%2Caxis%3ATuple%28Int32%2CInt32%29%7CArray%28Int32%29%3D%7B-2%2C-1%7D%29%3Aself-instance-method" class="signature"><strong>#diagonal</strong>(offset : Int32 = <span class="n">0</span>, axis : Tuple(Int32, Int32) | Array(Int32) = {<span class="n">-2</span>, <span class="n">-1</span>}) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#diff%28n%3AInt32%3D1%2Caxis%3AInt32%3D-1%29%3Aself-instance-method" class="signature"><strong>#diff</strong>(n : Int32 = <span class="n">1</span>, axis : Int32 = <span class="n">-1</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#divmod%28other%3ANumber%7CTensor%28U%29%29-instance-method" class="signature"><strong>#divmod</strong>(other : Number | Tensor(U))</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#dot%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#dot</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eig%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%29-instance-method" class="signature"><strong>#eig</strong> : Tuple(Tensor(Float32), Tensor(Float32))</a>
+        
+          <div class="summary"><p>Real eigenvalues in descending order and eigenvectors as columns.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eigen%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%29-instance-method" class="signature"><strong>#eigen</strong> : Tuple(Tensor(Float32), Tensor(Float32))</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#empty%3F%3ABool-instance-method" class="signature"><strong>#empty?</strong> : Bool</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eq%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#eq</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#eq%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#eq</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#exp%3ATensor%28Float32%29-instance-method" class="signature"><strong>#exp</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#exp2%3ATensor%28Float32%29-instance-method" class="signature"><strong>#exp2</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#expand_dims%28axis%3AInt32%3D0%29%3Aself-instance-method" class="signature"><strong>#expand_dims</strong>(axis : Int32 = <span class="n">0</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#expm1%3ATensor%28Float32%29-instance-method" class="signature"><strong>#expm1</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#flatten%3Aself-instance-method" class="signature"><strong>#flatten</strong> : <span class="k">self</span></a>
+        
+          <div class="summary"><p>Reshapes immutable storage without moving its values.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#fliplr%3Aself-instance-method" class="signature"><strong>#fliplr</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#flipud%3Aself-instance-method" class="signature"><strong>#flipud</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#floor%3Aself-instance-method" class="signature"><strong>#floor</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ge%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#ge</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ge%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#ge</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#gt%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#gt</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#gt%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#gt</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#hypot%28other%3ATensor%28Float32%29%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#hypot</strong>(other : Tensor(Float32)) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#hypot%28other%3ANumber%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#hypot</strong>(other : Number) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#inner%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%3D-1%29-instance-method" class="signature"><strong>#inner</strong>(other : Tensor(U), *, axis : Int32 = <span class="n">-1</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#insert%28index%3AInt32%2Cvalues%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#insert</strong>(index : Int32, values : Tensor(U), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#insert%28index%3AInt32%2Cvalue%3AU%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#insert</strong>(index : Int32, value : U, *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#inv%3ATensor%28Float32%29-instance-method" class="signature"><strong>#inv</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#inverse%3ATensor%28Float32%29-instance-method" class="signature"><strong>#inverse</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#isfinite%3ATensor%28Bool%29-instance-method" class="signature"><strong>#isfinite</strong> : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#isinf%3ATensor%28Bool%29-instance-method" class="signature"><strong>#isinf</strong> : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#isnan%3ATensor%28Bool%29-instance-method" class="signature"><strong>#isnan</strong> : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#kahan_sum%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#kahan_sum</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#kron%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#kron</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#le%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#le</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#le%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#le</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log%3ATensor%28Float32%29-instance-method" class="signature"><strong>#log</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log10%3ATensor%28Float32%29-instance-method" class="signature"><strong>#log10</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log1p%3ATensor%28Float32%29-instance-method" class="signature"><strong>#log1p</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log2%3ATensor%28Float32%29-instance-method" class="signature"><strong>#log2</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_and%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_and</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_and%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_and</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_not%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_not</strong> : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_or%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_or</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_or%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_or</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_xor%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_xor</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#logical_xor%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#logical_xor</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#lt%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#lt</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#lt%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#lt</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#mask%28values%3ATensor%28V%29%29%3ASelection%28V%29forallV-instance-method" class="signature"><strong>#mask</strong>(values : Tensor(V)) : Selection(V) forall V</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#matmul%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#matmul</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+          <div class="summary"><p>Matrix multiplication with batch broadcasting and vector contraction.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#max%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#max</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#max_index%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method" class="signature"><strong>#max_index</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tensor(Int32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#maximum%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#maximum</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#maximum%28other%3ANumber%29%3Aself-instance-method" class="signature"><strong>#maximum</strong>(other : Number) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#mean%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#mean</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#median%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method" class="signature"><strong>#median</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#min%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#min</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#min_index%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method" class="signature"><strong>#min_index</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tensor(Int32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#minimum%28other%3ATensor%28U%29%29%3Aself-instance-method" class="signature"><strong>#minimum</strong>(other : Tensor(U)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#minimum%28other%3ANumber%29%3Aself-instance-method" class="signature"><strong>#minimum</strong>(other : Number) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#minmax%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATuple%28self%2Cself%29-instance-method" class="signature"><strong>#minmax</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tuple(<span class="k">self</span>, <span class="k">self</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#modf%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%29-instance-method" class="signature"><strong>#modf</strong> : Tuple(Tensor(Float32), Tensor(Float32))</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#mulsum%28other%3ATensor%28U%29%2C%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#mulsum</strong>(other : Tensor(U), *, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ndim%3AInt32-instance-method" class="signature"><strong>#ndim</strong> : Int32</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ne%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#ne</strong>(other : Tensor(U)) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ne%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#ne</strong>(other : Number | Bool) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#nearly_eq%28other%3ATensor%28Float32%29%7CNumber%2C%2A%2Crtol%3ANumber%3D1e-5_f32%2Catol%3ANumber%3D1e-8_f32%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#nearly_eq</strong>(other : Tensor(Float32) | Number, *, rtol : Number = <span class="n">1e-5_f32</span>, atol : Number = <span class="n">1e-8_f32</span>) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#none%3F%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Bool%29-instance-method" class="signature"><strong>#none?</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#outer%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#outer</strong>(other : Tensor(U), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#percentile%28q%3ANumber%2C%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#percentile</strong>(q : Number, *, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#poly%28%2Acoefficients%3ANumber%29%3Aself-instance-method" class="signature"><strong>#poly</strong>(*coefficients : Number) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#pow%28exponent%3ANumber%7CTensor%28U%29%29-instance-method" class="signature"><strong>#pow</strong>(exponent : Number | Tensor(U))</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#prod%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#prod</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#ptp%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method" class="signature"><strong>#ptp</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#rad2deg%3ATensor%28Float32%29-instance-method" class="signature"><strong>#rad2deg</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reciprocal%3Aself-instance-method" class="signature"><strong>#reciprocal</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#repeat%28count%3AInt32%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#repeat</strong>(count : Int32, *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#repeat%28counts%3AArray%28Int32%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#repeat</strong>(counts : Array(Int32), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reshape%28new_shape%3AArray%28Int32%29%29%3Aself-instance-method" class="signature"><strong>#reshape</strong>(new_shape : Array(Int32)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reshape%28%2Adimensions%3AInt32%29%3Aself-instance-method" class="signature"><strong>#reshape</strong>(*dimensions : Int32) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reverse%28axes%3AArray%28Int32%29%29%3Aself-instance-method" class="signature"><strong>#reverse</strong>(axes : Array(Int32)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reverse%3Aself-instance-method" class="signature"><strong>#reverse</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reverse%28%2Aaxes%3AInt32%29%3Aself-instance-method" class="signature"><strong>#reverse</strong>(*axes : Int32) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#reverse%28%2A%2Caxis%3AInt32%29%3Aself-instance-method" class="signature"><strong>#reverse</strong>(*, axis : Int32) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#rint%3Aself-instance-method" class="signature"><strong>#rint</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#rms%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#rms</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#rot90%28k%3AInt32%3D1%2Caxes%3ATuple%28Int32%2CInt32%29%7CArray%28Int32%29%3D%7B0%2C1%7D%29%3Aself-instance-method" class="signature"><strong>#rot90</strong>(k : Int32 = <span class="n">1</span>, axes : Tuple(Int32, Int32) | Array(Int32) = {<span class="n">0</span>, <span class="n">1</span>}) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#round%3Aself-instance-method" class="signature"><strong>#round</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#select_values%28mask%3ATensor%28Bool%29%29%3ASelection%28U%29-instance-method" class="signature"><strong>#select_values</strong>(mask : Tensor(Bool)) : Selection(U)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#shape%3AArray%28Int32%29-instance-method" class="signature"><strong>#shape</strong> : Array(Int32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sign%3Aself-instance-method" class="signature"><strong>#sign</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#signbit%3ATensor%28Bool%29-instance-method" class="signature"><strong>#signbit</strong> : Tensor(Bool)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sin%3ATensor%28Float32%29-instance-method" class="signature"><strong>#sin</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sinh%3ATensor%28Float32%29-instance-method" class="signature"><strong>#sinh</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#size%3AInt32-instance-method" class="signature"><strong>#size</strong> : Int32</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#size_bytes%3AUInt64-instance-method" class="signature"><strong>#size_bytes</strong> : UInt64</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#slice%28selectors%3AArray%28Selector%29%29%3Aself-instance-method" class="signature"><strong>#slice</strong>(selectors : Array(Selector)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#solve%28rhs%3ATensor%28V%29%29%3ATensor%28Float32%29forallV-instance-method" class="signature"><strong>#solve</strong>(rhs : Tensor(V)) : Tensor(Float32) forall V</a>
+        
+          <div class="summary"><p>Solves A · X = rhs with a vector or a matrix of right-hand sides.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sort%28%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#sort</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sort_index%28%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3ATensor%28Int32%29-instance-method" class="signature"><strong>#sort_index</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>) : Tensor(Int32)</a>
+        
+          <div class="summary"><p>Flat indices into the original tensor, even when sorting along an axis.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#split%28sections%3AInt32%2C%2A%2Caxis%3AInt32%3D0%29%3AArray%28self%29-instance-method" class="signature"><strong>#split</strong>(sections : Int32, *, axis : Int32 = <span class="n">0</span>) : Array(<span class="k">self</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#split%28indices%3AArray%28Int32%29%2C%2A%2Caxis%3AInt32%3D0%29%3AArray%28self%29-instance-method" class="signature"><strong>#split</strong>(indices : Array(Int32), *, axis : Int32 = <span class="n">0</span>) : Array(<span class="k">self</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sqrt%3ATensor%28Float32%29-instance-method" class="signature"><strong>#sqrt</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#square%3Aself-instance-method" class="signature"><strong>#square</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#std%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#std</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#stddev%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cddof%3AInt32%3D1%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#stddev</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, ddof : Int32 = <span class="n">1</span>, nan : Bool = <span class="n">false</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sum%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#sum</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)</a>
+        
+          <div class="summary"><p>Returns the sum in Metal storage.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#svd%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%2CTensor%28Float32%29%29-instance-method" class="signature"><strong>#svd</strong> : Tuple(Tensor(Float32), Tensor(Float32), Tensor(Float32))</a>
+        
+          <div class="summary"><p>Computes the reduced SVD with a one-sided Jacobi factorization.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#swapaxes%28first%3AInt32%2Csecond%3AInt32%29%3Aself-instance-method" class="signature"><strong>#swapaxes</strong>(first : Int32, second : Int32) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#synchronize%3Aself-instance-method" class="signature"><strong>#synchronize</strong> : <span class="k">self</span></a>
+        
+          <div class="summary"><p>Waits for the tensor without copying its contents back to Crystal.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#take%28indices%3AArray%28Int32%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#take</strong>(indices : Array(Int32), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#take%28indices%3ATensor%28Int32%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method" class="signature"><strong>#take</strong>(indices : Tensor(Int32), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span></a>
+        
+          <div class="summary"><p>Gathers with GPU-resident indices.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tan%3ATensor%28Float32%29-instance-method" class="signature"><strong>#tan</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tanh%3ATensor%28Float32%29-instance-method" class="signature"><strong>#tanh</strong> : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tile%28repetitions%3AArray%28Int32%29%29%3Aself-instance-method" class="signature"><strong>#tile</strong>(repetitions : Array(Int32)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tile%28%2Arepetitions%3AInt32%29%3Aself-instance-method" class="signature"><strong>#tile</strong>(*repetitions : Int32) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#to_cpu%3ANArray%28U%29-instance-method" class="signature"><strong>#to_cpu</strong> : NArray(U)</a>
+        
+          <div class="summary"><p>Downloads the result into independent CPU storage.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#trace%28offset%3AInt32%3D0%2Caxis%3ATuple%28Int32%2CInt32%29%7CArray%28Int32%29%3D%7B-2%2C-1%7D%2C%2A%2Cnan%3ABool%3Dfalse%29-instance-method" class="signature"><strong>#trace</strong>(offset : Int32 = <span class="n">0</span>, axis : Tuple(Int32, Int32) | Array(Int32) = {<span class="n">-2</span>, <span class="n">-1</span>}, *, nan : Bool = <span class="n">false</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#transpose%28axes%3AArray%28Int32%29%29%3Aself-instance-method" class="signature"><strong>#transpose</strong>(axes : Array(Int32)) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#transpose%3Aself-instance-method" class="signature"><strong>#transpose</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#transpose%28%2Aaxes%3AInt32%29%3Aself-instance-method" class="signature"><strong>#transpose</strong>(*axes : Int32) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tril%28k%3AInt32%3D0%29%3Aself-instance-method" class="signature"><strong>#tril</strong>(k : Int32 = <span class="n">0</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#triu%28k%3AInt32%3D0%29%3Aself-instance-method" class="signature"><strong>#triu</strong>(k : Int32 = <span class="n">0</span>) : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#trunc%3Aself-instance-method" class="signature"><strong>#trunc</strong> : <span class="k">self</span></a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#var%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cddof%3AInt32%3D1%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method" class="signature"><strong>#var</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, ddof : Int32 = <span class="n">1</span>, nan : Bool = <span class="n">false</span>) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#where%3ASelection%28Int32%29-instance-method" class="signature"><strong>#where</strong> : Selection(Int32)</a>
+        
+      </li>
+    
+  </ul>
+
+
+
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
+  
+  <h2>
+    <a id="constructor-detail" class="anchor" href="#constructor-detail">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Constructor Detail
+  </h2>
+  
+    <div class="entry-detail" id="new(storage:Storage,shape:Array(Int32))-class-method">
+      <div class="signature">
+        
+        def self.<strong>new</strong>(storage : Storage, shape : Array(Int32))
+
+        <a class="method-permalink" href="#new%28storage%3AStorage%2Cshape%3AArray%28Int32%29%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L167" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+
+
+  
+
+  
+
+  
+  <h2>
+    <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Instance Method Detail
+  </h2>
+  
+    <div class="entry-detail" id="%(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>%</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%25%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="%(other:Int):self-instance-method">
+      <div class="signature">
+        
+        def <strong>%</strong>(other : Int) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%25%28other%3AInt%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="%(other:Float):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>%</strong>(other : Float) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#%25%28other%3AFloat%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="&amp;(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>&</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%26%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L80" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="&amp;(other:Int|Bool):self-instance-method">
+      <div class="signature">
+        
+        def <strong>&</strong>(other : Int | Bool) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%26%28other%3AInt%7CBool%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L80" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="*(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>*</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%2A%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="*(other:Number):self-instance-method">
+      <div class="signature">
+        
+        def <strong>*</strong>(other : Number) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%2A%28other%3ANumber%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="**(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>**</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%2A%2A%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="**(other:Int):self-instance-method">
+      <div class="signature">
+        
+        def <strong>**</strong>(other : Int) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%2A%2A%28other%3AInt%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="**(other:Float):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>**</strong>(other : Float) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#%2A%2A%28other%3AFloat%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="+(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>+</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%2B%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="+(other:Number):self-instance-method">
+      <div class="signature">
+        
+        def <strong>+</strong>(other : Number) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%2B%28other%3ANumber%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="-(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>-</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#-%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="-(other:Number):self-instance-method">
+      <div class="signature">
+        
+        def <strong>-</strong>(other : Number) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#-%28other%3ANumber%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="-:self-instance-method">
+      <div class="signature">
+        
+        def <strong>-</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#-%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L121" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="/(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>/</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#/%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="/(other:Int):self-instance-method">
+      <div class="signature">
+        
+        def <strong>/</strong>(other : Int) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#/%28other%3AInt%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="/(other:Float):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>/</strong>(other : Float) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#/%28other%3AFloat%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="&lt;(other:Tensor(U)|Number):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong><</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U) | Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#%3C%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L74" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="&lt;=(other:Tensor(U)|Number):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong><=</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U) | Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#%3C%3D%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L74" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="&gt;(other:Tensor(U)|Number):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>></strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U) | Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#%3E%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L74" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="&gt;=(other:Tensor(U)|Number):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>>=</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U) | Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#%3E%3D%28other%3ATensor%28U%29%7CNumber%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L74" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="[](indices:Tensor(Int32)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>[]</strong>(indices : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%5B%5D%28indices%3ATensor%28Int32%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L151" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="[](mask:Tensor(Bool)):Selection(U)-instance-method">
+      <div class="signature">
+        
+        def <strong>[]</strong>(mask : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)) : <a href="../../NArray/Metal/Selection.html">Selection</a>(U)
+
+        <a class="method-permalink" href="#%5B%5D%28mask%3ATensor%28Bool%29%29%3ASelection%28U%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L155" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="[](*selectors:Selector):self-instance-method">
+      <div class="signature">
+        
+        def <strong>[]</strong>(*selectors : <a href="../../NArray/Metal/Tensor/Selector.html">Selector</a>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%5B%5D%28%2Aselectors%3ASelector%29%3Aself-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>A single selector addresses flat, row-major data. Integer indexing
+returns a zero-dimensional tensor so the value can remain on the GPU.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L99" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="^(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>^</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%5E%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L80" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="^(other:Int|Bool):self-instance-method">
+      <div class="signature">
+        
+        def <strong>^</strong>(other : Int | Bool) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%5E%28other%3AInt%7CBool%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L80" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="|(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>|</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%7C%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L80" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="|(other:Int|Bool):self-instance-method">
+      <div class="signature">
+        
+        def <strong>|</strong>(other : Int | Bool) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#%7C%28other%3AInt%7CBool%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L80" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="~:self-instance-method">
+      <div class="signature">
+        
+        def <strong>~</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#~%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L93" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="abs:self-instance-method">
+      <div class="signature">
+        
+        def <strong>abs</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#abs%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L109" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="acos:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>acos</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#acos%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="acosh:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>acosh</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#acosh%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="all?(*,axis=nil,keepdims:Bool=false):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>all?</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#all%3F%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L163" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="any?(*,axis=nil,keepdims:Bool=false):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>any?</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#any%3F%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L155" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="append(value:U):self-instance-method">
+      <div class="signature">
+        
+        def <strong>append</strong>(value : U) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#append%28value%3AU%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L219" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="append(other:Tensor(U),*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>append</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#append%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L215" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="argmax(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>argmax</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#argmax%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L87" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="argmin(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>argmin</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#argmin%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L87" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="argsort(*,axis:Int32=-1):Tensor(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>argsort</strong>(*, axis : Int32 = <span class="n">-1</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)
+
+        <a class="method-permalink" href="#argsort%28%2A%2Caxis%3AInt32%3D-1%29%3ATensor%28Int32%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Indices relative to each sort group. Equal values keep their order.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L23" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="asin:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>asin</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#asin%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="asinh:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>asinh</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#asinh%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="atan:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>atan</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#atan%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="atan2(other:Tensor(Float32)):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>atan2</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#atan2%28other%3ATensor%28Float32%29%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="atan2(other:Number):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>atan2</strong>(other : Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#atan2%28other%3ANumber%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="atanh:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>atanh</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#atanh%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="bincount(weights:Tensor,*,bins:Int32):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>bincount</strong>(weights : <a href="../../NArray/Metal/Tensor.html">Tensor</a>, *, bins : Int32) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#bincount%28weights%3ATensor%2C%2A%2Cbins%3AInt32%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L192" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="bincount(*,bins:Int32):Tensor(UInt32)-instance-method">
+      <div class="signature">
+        
+        def <strong>bincount</strong>(*, bins : Int32) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(UInt32)
+
+        <a class="method-permalink" href="#bincount%28%2A%2Cbins%3AInt32%29%3ATensor%28UInt32%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Counts nonnegative integer values in the specified number of bins.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L183" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="broadcast_to(new_shape:Array(Int32)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>broadcast_to</strong>(new_shape : Array(Int32)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#broadcast_to%28new_shape%3AArray%28Int32%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L18" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cast_to(type:V.class):Tensor(V)forallV-instance-method">
+      <div class="signature">
+        
+        def <strong>cast_to</strong>(type : <span class="t">V</span>.<span class="k">class</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(V) forall V
+
+        <a class="method-permalink" href="#cast_to%28type%3AV.class%29%3ATensor%28V%29forallV-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Casts to another Metal-supported element type on the GPU.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L201" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cbrt:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>cbrt</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#cbrt%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ceil:self-instance-method">
+      <div class="signature">
+        
+        def <strong>ceil</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#ceil%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L163" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="clip(minimum:Number|Nil=nil,maximum:Number|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>clip</strong>(minimum : Number | Nil = <span class="n">nil</span>, maximum : Number | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#clip%28minimum%3ANumber%7CNil%3Dnil%2Cmaximum%3ANumber%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L173" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="close_to(other:Tensor(Float32)|Number,*,rtol:Number=1e-5_f32,atol:Number=1e-8_f32):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>close_to</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32) | Number, *, rtol : Number = <span class="n">1e-5_f32</span>, atol : Number = <span class="n">1e-8_f32</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#close_to%28other%3ATensor%28Float32%29%7CNumber%2C%2A%2Crtol%3ANumber%3D1e-5_f32%2Catol%3ANumber%3D1e-8_f32%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L189" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="concatenate(other:Tensor(U),*,axis:Int32=0):self-instance-method">
+      <div class="signature">
+        
+        def <strong>concatenate</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U), *, axis : Int32 = <span class="n">0</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#concatenate%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%3D0%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L202" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="copysign(other:Tensor(Float32)):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>copysign</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#copysign%28other%3ATensor%28Float32%29%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="copysign(other:Number):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>copysign</strong>(other : Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#copysign%28other%3ANumber%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cos:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>cos</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#cos%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cosh:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>cosh</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#cosh%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="count_false(*,axis=nil,keepdims:Bool=false):Tensor(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>count_false</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)
+
+        <a class="method-permalink" href="#count_false%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L151" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="count_true(*,axis=nil,keepdims:Bool=false):Tensor(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>count_true</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)
+
+        <a class="method-permalink" href="#count_true%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L144" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cov(other:Tensor|Nil=nil,*,ddof:Int32=1,fweights:Tensor|Nil=nil,aweights:Tensor|Nil=nil):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>cov</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a> | Nil = <span class="n">nil</span>, *, ddof : Int32 = <span class="n">1</span>, fweights : <a href="../../NArray/Metal/Tensor.html">Tensor</a> | Nil = <span class="n">nil</span>, aweights : <a href="../../NArray/Metal/Tensor.html">Tensor</a> | Nil = <span class="n">nil</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#cov%28other%3ATensor%7CNil%3Dnil%2C%2A%2Cddof%3AInt32%3D1%2Cfweights%3ATensor%7CNil%3Dnil%2Caweights%3ATensor%7CNil%3Dnil%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Covariance of rows (variables), with observations in the last axis.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L68" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cumprod(*,axis:Int32|Nil=nil,nan:Bool=false):self-instance-method">
+      <div class="signature">
+        
+        def <strong>cumprod</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#cumprod%28%2A%2Caxis%3AInt32%7CNil%3Dnil%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L10" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cumsum(*,axis:Int32|Nil=nil,nan:Bool=false):self-instance-method">
+      <div class="signature">
+        
+        def <strong>cumsum</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#cumsum%28%2A%2Caxis%3AInt32%7CNil%3Dnil%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L6" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="deg2rad:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>deg2rad</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#deg2rad%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="delete(indices:Int32|Array(Int32)|Range,*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>delete</strong>(indices : Int32 | Array(Int32) | Range, *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#delete%28indices%3AInt32%7CArray%28Int32%29%7CRange%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L282" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="det:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>det</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#det%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Computes a zero-dimensional determinant using pivoted LU in MPS.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L7" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="determinant:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>determinant</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#determinant%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L15" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="diag(k:Int32=0):self-instance-method">
+      <div class="signature">
+        
+        def <strong>diag</strong>(k : Int32 = <span class="n">0</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#diag%28k%3AInt32%3D0%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L24" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="diagonal(offset:Int32=0,axis:Tuple(Int32,Int32)|Array(Int32)={-2,-1}):self-instance-method">
+      <div class="signature">
+        
+        def <strong>diagonal</strong>(offset : Int32 = <span class="n">0</span>, axis : Tuple(Int32, Int32) | Array(Int32) = {<span class="n">-2</span>, <span class="n">-1</span>}) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#diagonal%28offset%3AInt32%3D0%2Caxis%3ATuple%28Int32%2CInt32%29%7CArray%28Int32%29%3D%7B-2%2C-1%7D%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L12" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="diff(n:Int32=1,axis:Int32=-1):self-instance-method">
+      <div class="signature">
+        
+        def <strong>diff</strong>(n : Int32 = <span class="n">1</span>, axis : Int32 = <span class="n">-1</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#diff%28n%3AInt32%3D1%2Caxis%3AInt32%3D-1%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L306" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="divmod(other:Number|Tensor(U))-instance-method">
+      <div class="signature">
+        
+        def <strong>divmod</strong>(other : Number | <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U))
+
+        <a class="method-permalink" href="#divmod%28other%3ANumber%7CTensor%28U%29%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L60" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="dot(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>dot</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#dot%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L258" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eig:Tuple(Tensor(Float32),Tensor(Float32))-instance-method">
+      <div class="signature">
+        
+        def <strong>eig</strong> : Tuple(<a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32), <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32))
+
+        <a class="method-permalink" href="#eig%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Real eigenvalues in descending order and eigenvectors as columns.
+Higher than order two, the input must be symmetric.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L46" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eigen:Tuple(Tensor(Float32),Tensor(Float32))-instance-method">
+      <div class="signature">
+        
+        def <strong>eigen</strong> : Tuple(<a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32), <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32))
+
+        <a class="method-permalink" href="#eigen%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L61" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="empty?:Bool-instance-method">
+      <div class="signature">
+        
+        def <strong>empty?</strong> : Bool
+
+        <a class="method-permalink" href="#empty%3F%3ABool-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L179" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eq(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>eq</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#eq%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="eq(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>eq</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#eq%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="exp:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>exp</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#exp%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="exp2:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>exp2</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#exp2%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="expand_dims(axis:Int32=0):self-instance-method">
+      <div class="signature">
+        
+        def <strong>expand_dims</strong>(axis : Int32 = <span class="n">0</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#expand_dims%28axis%3AInt32%3D0%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L12" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="expm1:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>expm1</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#expm1%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="flatten:self-instance-method">
+      <div class="signature">
+        
+        def <strong>flatten</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#flatten%3Aself-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Reshapes immutable storage without moving its values.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L8" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="fliplr:self-instance-method">
+      <div class="signature">
+        
+        def <strong>fliplr</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#fliplr%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L81" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="flipud:self-instance-method">
+      <div class="signature">
+        
+        def <strong>flipud</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#flipud%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L77" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="floor:self-instance-method">
+      <div class="signature">
+        
+        def <strong>floor</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#floor%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L163" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ge(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>ge</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#ge%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ge(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>ge</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#ge%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="gt(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>gt</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#gt%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="gt(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>gt</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#gt%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="hypot(other:Tensor(Float32)):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>hypot</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#hypot%28other%3ATensor%28Float32%29%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="hypot(other:Number):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>hypot</strong>(other : Number) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#hypot%28other%3ANumber%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="inner(other:Tensor(U),*,axis:Int32=-1)-instance-method">
+      <div class="signature">
+        
+        def <strong>inner</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U), *, axis : Int32 = <span class="n">-1</span>)
+
+        <a class="method-permalink" href="#inner%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%3D-1%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L173" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="insert(index:Int32,values:Tensor(U),*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>insert</strong>(index : Int32, values : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#insert%28index%3AInt32%2Cvalues%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L290" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="insert(index:Int32,value:U,*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>insert</strong>(index : Int32, value : U, *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#insert%28index%3AInt32%2Cvalue%3AU%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L298" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="inv:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>inv</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#inv%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L35" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="inverse:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>inverse</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#inverse%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L40" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="isfinite:Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>isfinite</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#isfinite%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L128" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="isinf:Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>isinf</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#isinf%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L128" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="isnan:Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>isnan</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#isnan%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L128" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="kahan_sum(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>kahan_sum</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#kahan_sum%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L79" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="kron(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>kron</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#kron%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L57" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="le(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>le</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#le%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="le(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>le</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#le%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>log</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#log%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log10:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>log10</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#log10%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log1p:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>log1p</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#log1p%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log2:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>log2</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#log2%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_and(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_and</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_and%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_and(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_and</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_and%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_not:Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_not</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_not%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L128" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_or(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_or</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_or%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_or(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_or</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_or%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_xor(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_xor</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_xor%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="logical_xor(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>logical_xor</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#logical_xor%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="lt(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>lt</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#lt%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="lt(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>lt</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#lt%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="mask(values:Tensor(V)):Selection(V)forallV-instance-method">
+      <div class="signature">
+        
+        def <strong>mask</strong>(values : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(V)) : <a href="../../NArray/Metal/Selection.html">Selection</a>(V) forall V
+
+        <a class="method-permalink" href="#mask%28values%3ATensor%28V%29%29%3ASelection%28V%29forallV-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L168" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="matmul(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>matmul</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#matmul%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Matrix multiplication with batch broadcasting and vector contraction.
+A vector-vector product is a GPU-resident zero-dimensional tensor.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L213" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="max(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>max</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#max%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L87" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="max_index(*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tensor(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>max_index</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)
+
+        <a class="method-permalink" href="#max_index%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="maximum(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>maximum</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#maximum%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="maximum(other:Number):self-instance-method">
+      <div class="signature">
+        
+        def <strong>maximum</strong>(other : Number) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#maximum%28other%3ANumber%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="mean(*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>mean</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#mean%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L71" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="median(*,axis=nil,keepdims:Bool=false,nan:Bool=false):self-instance-method">
+      <div class="signature">
+        
+        def <strong>median</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#median%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L41" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="min(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>min</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#min%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L87" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="min_index(*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tensor(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>min_index</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)
+
+        <a class="method-permalink" href="#min_index%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Int32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L104" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="minimum(other:Tensor(U)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>minimum</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#minimum%28other%3ATensor%28U%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="minimum(other:Number):self-instance-method">
+      <div class="signature">
+        
+        def <strong>minimum</strong>(other : Number) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#minimum%28other%3ANumber%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="minmax(*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tuple(self,self)-instance-method">
+      <div class="signature">
+        
+        def <strong>minmax</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : Tuple(<span class="k">self</span>, <span class="k">self</span>)
+
+        <a class="method-permalink" href="#minmax%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATuple%28self%2Cself%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L95" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="modf:Tuple(Tensor(Float32),Tensor(Float32))-instance-method">
+      <div class="signature">
+        
+        def <strong>modf</strong> : Tuple(<a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32), <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32))
+
+        <a class="method-permalink" href="#modf%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L156" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="mulsum(other:Tensor(U),*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>mulsum</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U), *, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#mulsum%28other%3ATensor%28U%29%2C%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L169" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ndim:Int32-instance-method">
+      <div class="signature">
+        
+        def <strong>ndim</strong> : Int32
+
+        <a class="method-permalink" href="#ndim%3AInt32-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L175" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ne(other:Tensor(U)):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>ne</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#ne%28other%3ATensor%28U%29%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ne(other:Number|Bool):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>ne</strong>(other : Number | Bool) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#ne%28other%3ANumber%7CBool%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L64" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="nearly_eq(other:Tensor(Float32)|Number,*,rtol:Number=1e-5_f32,atol:Number=1e-8_f32):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>nearly_eq</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32) | Number, *, rtol : Number = <span class="n">1e-5_f32</span>, atol : Number = <span class="n">1e-8_f32</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#nearly_eq%28other%3ATensor%28Float32%29%7CNumber%2C%2A%2Crtol%3ANumber%3D1e-5_f32%2Catol%3ANumber%3D1e-8_f32%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L195" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="none?(*,axis=nil,keepdims:Bool=false):Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>none?</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#none%3F%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%29%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L159" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="outer(other:Tensor(U),*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>outer</strong>(other : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#outer%28other%3ATensor%28U%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L43" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="percentile(q:Number,*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>percentile</strong>(q : Number, *, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#percentile%28q%3ANumber%2C%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L45" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="poly(*coefficients:Number):self-instance-method">
+      <div class="signature">
+        
+        def <strong>poly</strong>(*coefficients : Number) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#poly%28%2Acoefficients%3ANumber%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L150" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="pow(exponent:Number|Tensor(U))-instance-method">
+      <div class="signature">
+        
+        def <strong>pow</strong>(exponent : Number | <a href="../../NArray/Metal/Tensor.html">Tensor</a>(U))
+
+        <a class="method-permalink" href="#pow%28exponent%3ANumber%7CTensor%28U%29%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L56" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="prod(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>prod</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#prod%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L59" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="ptp(*,axis=nil,keepdims:Bool=false,nan:Bool=false):self-instance-method">
+      <div class="signature">
+        
+        def <strong>ptp</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#ptp%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L99" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="rad2deg:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>rad2deg</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#rad2deg%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reciprocal:self-instance-method">
+      <div class="signature">
+        
+        def <strong>reciprocal</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reciprocal%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L142" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="repeat(count:Int32,*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>repeat</strong>(count : Int32, *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#repeat%28count%3AInt32%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L223" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="repeat(counts:Array(Int32),*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>repeat</strong>(counts : Array(Int32), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#repeat%28counts%3AArray%28Int32%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L233" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reshape(new_shape:Array(Int32)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>reshape</strong>(new_shape : Array(Int32)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reshape%28new_shape%3AArray%28Int32%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L203" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reshape(*dimensions:Int32):self-instance-method">
+      <div class="signature">
+        
+        def <strong>reshape</strong>(*dimensions : Int32) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reshape%28%2Adimensions%3AInt32%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L207" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reverse(axes:Array(Int32)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>reverse</strong>(axes : Array(Int32)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reverse%28axes%3AArray%28Int32%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L63" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reverse:self-instance-method">
+      <div class="signature">
+        
+        def <strong>reverse</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reverse%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L51" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reverse(*axes:Int32):self-instance-method">
+      <div class="signature">
+        
+        def <strong>reverse</strong>(*axes : Int32) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reverse%28%2Aaxes%3AInt32%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L55" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="reverse(*,axis:Int32):self-instance-method">
+      <div class="signature">
+        
+        def <strong>reverse</strong>(*, axis : Int32) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#reverse%28%2A%2Caxis%3AInt32%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L59" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="rint:self-instance-method">
+      <div class="signature">
+        
+        def <strong>rint</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#rint%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L163" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="rms(*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>rms</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#rms%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L75" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="rot90(k:Int32=1,axes:Tuple(Int32,Int32)|Array(Int32)={0,1}):self-instance-method">
+      <div class="signature">
+        
+        def <strong>rot90</strong>(k : Int32 = <span class="n">1</span>, axes : Tuple(Int32, Int32) | Array(Int32) = {<span class="n">0</span>, <span class="n">1</span>}) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#rot90%28k%3AInt32%3D1%2Caxes%3ATuple%28Int32%2CInt32%29%7CArray%28Int32%29%3D%7B0%2C1%7D%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L85" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="round:self-instance-method">
+      <div class="signature">
+        
+        def <strong>round</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#round%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L163" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="select_values(mask:Tensor(Bool)):Selection(U)-instance-method">
+      <div class="signature">
+        
+        def <strong>select_values</strong>(mask : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)) : <a href="../../NArray/Metal/Selection.html">Selection</a>(U)
+
+        <a class="method-permalink" href="#select_values%28mask%3ATensor%28Bool%29%29%3ASelection%28U%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L159" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="shape:Array(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>shape</strong> : Array(Int32)
+
+        <a class="method-permalink" href="#shape%3AArray%28Int32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L171" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sign:self-instance-method">
+      <div class="signature">
+        
+        def <strong>sign</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#sign%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L100" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="signbit:Tensor(Bool)-instance-method">
+      <div class="signature">
+        
+        def <strong>signbit</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Bool)
+
+        <a class="method-permalink" href="#signbit%3ATensor%28Bool%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L128" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sin:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>sin</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#sin%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sinh:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>sinh</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#sinh%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="size:Int32-instance-method">
+      <div class="signature">
+        
+        def <strong>size</strong> : Int32
+
+        <a class="method-permalink" href="#size%3AInt32-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L165" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="size_bytes:UInt64-instance-method">
+      <div class="signature">
+        
+        def <strong>size_bytes</strong> : UInt64
+
+        <a class="method-permalink" href="#size_bytes%3AUInt64-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L183" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="slice(selectors:Array(Selector)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>slice</strong>(selectors : Array(<a href="../../NArray/Metal/Tensor/Selector.html">Selector</a>)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#slice%28selectors%3AArray%28Selector%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L105" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="solve(rhs:Tensor(V)):Tensor(Float32)forallV-instance-method">
+      <div class="signature">
+        
+        def <strong>solve</strong>(rhs : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(V)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32) forall V
+
+        <a class="method-permalink" href="#solve%28rhs%3ATensor%28V%29%29%3ATensor%28Float32%29forallV-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Solves A · X = rhs with a vector or a matrix of right-hand sides.
+An invalid factorization raises when the result is read back.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L21" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sort(*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>sort</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#sort%28%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L14" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sort_index(*,axis:Int32|Nil=nil):Tensor(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>sort_index</strong>(*, axis : Int32 | Nil = <span class="n">nil</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32)
+
+        <a class="method-permalink" href="#sort_index%28%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3ATensor%28Int32%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Flat indices into the original tensor, even when sorting along an axis.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/ordering.cr#L32" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="split(sections:Int32,*,axis:Int32=0):Array(self)-instance-method">
+      <div class="signature">
+        
+        def <strong>split</strong>(sections : Int32, *, axis : Int32 = <span class="n">0</span>) : Array(<span class="k">self</span>)
+
+        <a class="method-permalink" href="#split%28sections%3AInt32%2C%2A%2Caxis%3AInt32%3D0%29%3AArray%28self%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L257" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="split(indices:Array(Int32),*,axis:Int32=0):Array(self)-instance-method">
+      <div class="signature">
+        
+        def <strong>split</strong>(indices : Array(Int32), *, axis : Int32 = <span class="n">0</span>) : Array(<span class="k">self</span>)
+
+        <a class="method-permalink" href="#split%28indices%3AArray%28Int32%29%2C%2A%2Caxis%3AInt32%3D0%29%3AArray%28self%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L267" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sqrt:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>sqrt</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#sqrt%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="square:self-instance-method">
+      <div class="signature">
+        
+        def <strong>square</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#square%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L100" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="std(*,axis=nil,keepdims:Bool=false,nan:Bool=false):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>std</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#std%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L140" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="stddev(*,axis=nil,keepdims:Bool=false,ddof:Int32=1,nan:Bool=false):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>stddev</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, ddof : Int32 = <span class="n">1</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#stddev%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cddof%3AInt32%3D1%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L136" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sum(*,axis=nil,keepdims:Bool=false,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>sum</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#sum%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Returns the sum in Metal storage. The full reduction has rank zero.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L47" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="svd:Tuple(Tensor(Float32),Tensor(Float32),Tensor(Float32))-instance-method">
+      <div class="signature">
+        
+        def <strong>svd</strong> : Tuple(<a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32), <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32), <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32))
+
+        <a class="method-permalink" href="#svd%3ATuple%28Tensor%28Float32%29%2CTensor%28Float32%29%2CTensor%28Float32%29%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Computes the reduced SVD with a one-sided Jacobi factorization.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/linalg.cr#L66" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="swapaxes(first:Int32,second:Int32):self-instance-method">
+      <div class="signature">
+        
+        def <strong>swapaxes</strong>(first : Int32, second : Int32) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#swapaxes%28first%3AInt32%2Csecond%3AInt32%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L45" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="synchronize:self-instance-method">
+      <div class="signature">
+        
+        def <strong>synchronize</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#synchronize%3Aself-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Waits for the tensor without copying its contents back to Crystal.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L188" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="take(indices:Array(Int32),*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>take</strong>(indices : Array(Int32), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#take%28indices%3AArray%28Int32%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="take(indices:Tensor(Int32),*,axis:Int32|Nil=nil):self-instance-method">
+      <div class="signature">
+        
+        def <strong>take</strong>(indices : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Int32), *, axis : Int32 | Nil = <span class="n">nil</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#take%28indices%3ATensor%28Int32%29%2C%2A%2Caxis%3AInt32%7CNil%3Dnil%29%3Aself-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Gathers with GPU-resident indices. A bad GPU index surfaces on readback.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L141" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tan:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>tan</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#tan%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tanh:Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>tanh</strong> : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#tanh%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L134" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tile(repetitions:Array(Int32)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>tile</strong>(repetitions : Array(Int32)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#tile%28repetitions%3AArray%28Int32%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L248" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tile(*repetitions:Int32):self-instance-method">
+      <div class="signature">
+        
+        def <strong>tile</strong>(*repetitions : Int32) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#tile%28%2Arepetitions%3AInt32%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L244" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="to_cpu:NArray(U)-instance-method">
+      <div class="signature">
+        
+        def <strong>to_cpu</strong> : <a href="../../NArray.html">NArray</a>(U)
+
+        <a class="method-permalink" href="#to_cpu%3ANArray%28U%29-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Downloads the result into independent CPU storage. This is a
+synchronization point for the Metal commands that produced it.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/backend.cr#L199" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="trace(offset:Int32=0,axis:Tuple(Int32,Int32)|Array(Int32)={-2,-1},*,nan:Bool=false)-instance-method">
+      <div class="signature">
+        
+        def <strong>trace</strong>(offset : Int32 = <span class="n">0</span>, axis : Tuple(Int32, Int32) | Array(Int32) = {<span class="n">-2</span>, <span class="n">-1</span>}, *, nan : Bool = <span class="n">false</span>)
+
+        <a class="method-permalink" href="#trace%28offset%3AInt32%3D0%2Caxis%3ATuple%28Int32%2CInt32%29%7CArray%28Int32%29%3D%7B-2%2C-1%7D%2C%2A%2Cnan%3ABool%3Dfalse%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L31" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="transpose(axes:Array(Int32)):self-instance-method">
+      <div class="signature">
+        
+        def <strong>transpose</strong>(axes : Array(Int32)) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#transpose%28axes%3AArray%28Int32%29%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L36" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="transpose:self-instance-method">
+      <div class="signature">
+        
+        def <strong>transpose</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#transpose%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L28" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="transpose(*axes:Int32):self-instance-method">
+      <div class="signature">
+        
+        def <strong>transpose</strong>(*axes : Int32) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#transpose%28%2Aaxes%3AInt32%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/layout.cr#L32" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tril(k:Int32=0):self-instance-method">
+      <div class="signature">
+        
+        def <strong>tril</strong>(k : Int32 = <span class="n">0</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#tril%28k%3AInt32%3D0%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L35" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="triu(k:Int32=0):self-instance-method">
+      <div class="signature">
+        
+        def <strong>triu</strong>(k : Int32 = <span class="n">0</span>) : <span class="k">self</span>
+
+        <a class="method-permalink" href="#triu%28k%3AInt32%3D0%29%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/matrix.cr#L39" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="trunc:self-instance-method">
+      <div class="signature">
+        
+        def <strong>trunc</strong> : <span class="k">self</span>
+
+        <a class="method-permalink" href="#trunc%3Aself-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L163" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="var(*,axis=nil,keepdims:Bool=false,ddof:Int32=1,nan:Bool=false):Tensor(Float32)-instance-method">
+      <div class="signature">
+        
+        def <strong>var</strong>(*, axis = <span class="n">nil</span>, keepdims : Bool = <span class="n">false</span>, ddof : Int32 = <span class="n">1</span>, nan : Bool = <span class="n">false</span>) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#var%28%2A%2Caxis%3Dnil%2Ckeepdims%3ABool%3Dfalse%2Cddof%3AInt32%3D1%2Cnan%3ABool%3Dfalse%29%3ATensor%28Float32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/statistics.cr#L118" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="where:Selection(Int32)-instance-method">
+      <div class="signature">
+        
+        def <strong>where</strong> : <a href="../../NArray/Metal/Selection.html">Selection</a>(Int32)
+
+        <a class="method-permalink" href="#where%3ASelection%28Int32%29-instance-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/manipulation.cr#L175" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+
+
+
+</div>
+
+</body>
+</html>

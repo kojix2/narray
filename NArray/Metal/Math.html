@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="main">
+<meta name="crystal_docs.project_name" content="narray">
+
+
+
+<link href="../../css/style.css" rel="stylesheet" type="text/css" />
+<script type="text/javascript" src="../../js/doc.js"></script>
+
+  <meta name="repository-name" content="narray">
+  <title>NArray::Metal::Math - narray main</title>
+  <script type="text/javascript">
+    CrystalDocs.base_path = "../../";
+  </script>
+</head>
+<body>
+
+<svg class="hidden">
+  <symbol id="octicon-link" viewBox="0 0 16 16">
+    <path fill="currentColor" fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path>
+  </symbol>
+</svg>
+<input type="checkbox" id="sidebar-btn">
+<label for="sidebar-btn" id="sidebar-btn-label">
+  <svg class="open" xmlns="http://www.w3.org/2000/svg" height="2em" width="2em" viewBox="0 0 512 512"><title>Open Sidebar</title><path fill="currentColor" d="M80 96v64h352V96H80zm0 112v64h352v-64H80zm0 112v64h352v-64H80z"></path></svg>
+  <svg class="close" xmlns="http://www.w3.org/2000/svg" width="2em" height="2em" viewBox="0 0 512 512"><title>Close Sidebar</title><path fill="currentColor" d="m118.6 73.4-45.2 45.2L210.7 256 73.4 393.4l45.2 45.2L256 301.3l137.4 137.3 45.2-45.2L301.3 256l137.3-137.4-45.2-45.2L256 210.7Z"></path></svg>
+</label>
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="search-box">
+      <input type="search" class="search-input" placeholder="Search..." spellcheck="false" aria-label="Search">
+    </div>
+
+    <div class="project-summary">
+      <h1 class="project-name">
+        <a href="../../index.html">
+          narray
+        </a>
+      </h1>
+
+      <span class="project-version">
+        main
+      </span>
+    </div>
+  </div>
+
+  <div class="search-results hidden">
+    <ul class="search-list"></ul>
+  </div>
+
+  <div class="types-list">
+    <ul>
+  
+  <li class="parent open current" data-id="narray/NArray" data-name="narray(t)">
+      <a href="../../NArray.html">NArray</a>
+      
+        <ul>
+  
+  <li class="parent " data-id="narray/NArray/Arena" data-name="narray::arena">
+      <a href="../../NArray/Arena.html">Arena</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Arena/ClosedError" data-name="narray::arena::closederror">
+      <a href="../../NArray/Arena/ClosedError.html">ClosedError</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Math" data-name="narray::math">
+      <a href="../../NArray/Math.html">Math</a>
+      
+    </li>
+  
+  <li class="parent open current" data-id="narray/NArray/Metal" data-name="narray::metal">
+      <a href="../../NArray/Metal.html">Metal</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Error" data-name="narray::metal::error">
+      <a href="../../NArray/Metal/Error.html">Error</a>
+      
+    </li>
+  
+  <li class=" current" data-id="narray/NArray/Metal/Math" data-name="narray::metal::math">
+      <a href="../../NArray/Metal/Math.html">Math</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Matrix" data-name="narray::metal::matrix">
+      <a href="../../NArray/Metal/Matrix.html">Matrix</a>
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/Metal/Selection" data-name="narray::metal::selection(u)">
+      <a href="../../NArray/Metal/Selection.html">Selection</a>
+      
+    </li>
+  
+  <li class="parent " data-id="narray/NArray/Metal/Tensor" data-name="narray::metal::tensor(u)">
+      <a href="../../NArray/Metal/Tensor.html">Tensor</a>
+      
+        <ul>
+  
+  <li class=" " data-id="narray/NArray/Metal/Tensor/Selector" data-name="narray::metal::tensor::selector">
+      <a href="../../NArray/Metal/Tensor/Selector.html">Selector</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="narray/NArray/SliceIndex" data-name="narray::sliceindex">
+      <a href="../../NArray/SliceIndex.html">SliceIndex</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+  </div>
+</div>
+
+
+<div class="main-content">
+<h1 class="type-name">
+
+  <span class="kind">
+    module
+  </span> NArray::<wbr>Metal::<wbr>Math
+
+</h1>
+
+
+
+
+
+  <h2>
+    <a id="overview" class="anchor" href="#overview">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Overview
+  </h2>
+
+  <p>Math functions for GPU tensors. Results remain in Metal storage.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2>
+    <a id="defined-in" class="anchor" href="#defined-in">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Defined in:
+  </h2>
+  
+    
+      <a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L250" target="_blank">
+        narray/metal/elementwise.cr
+      </a>
+    
+    <br/>
+  
+
+
+
+
+
+  
+
+  
+  <h2>
+    <a id="class-method-summary" class="anchor" href="#class-method-summary">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Class Method Summary
+  </h2>
+  <ul class="list-summary">
+    
+      <li class="entry-summary">
+        <a href="#acos%28source%3ATensor%29-class-method" class="signature"><strong>.acos</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#acosh%28source%3ATensor%29-class-method" class="signature"><strong>.acosh</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#asin%28source%3ATensor%29-class-method" class="signature"><strong>.asin</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#asinh%28source%3ATensor%29-class-method" class="signature"><strong>.asinh</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#atan%28source%3ATensor%29-class-method" class="signature"><strong>.atan</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#atanh%28source%3ATensor%29-class-method" class="signature"><strong>.atanh</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cbrt%28source%3ATensor%29-class-method" class="signature"><strong>.cbrt</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cos%28source%3ATensor%29-class-method" class="signature"><strong>.cos</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#cosh%28source%3ATensor%29-class-method" class="signature"><strong>.cosh</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#exp%28source%3ATensor%29-class-method" class="signature"><strong>.exp</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#exp2%28source%3ATensor%29-class-method" class="signature"><strong>.exp2</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#expm1%28source%3ATensor%29-class-method" class="signature"><strong>.expm1</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log%28source%3ATensor%29-class-method" class="signature"><strong>.log</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log10%28source%3ATensor%29-class-method" class="signature"><strong>.log10</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log1p%28source%3ATensor%29-class-method" class="signature"><strong>.log1p</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#log2%28source%3ATensor%29-class-method" class="signature"><strong>.log2</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#pow%28source%3ATensor%28Float32%29%2Cexponent%3ANumber%7CTensor%28Float32%29%29%3ATensor%28Float32%29-class-method" class="signature"><strong>.pow</strong>(source : Tensor(Float32), exponent : Number | Tensor(Float32)) : Tensor(Float32)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sin%28source%3ATensor%29-class-method" class="signature"><strong>.sin</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sinh%28source%3ATensor%29-class-method" class="signature"><strong>.sinh</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#sqrt%28source%3ATensor%29-class-method" class="signature"><strong>.sqrt</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tan%28source%3ATensor%29-class-method" class="signature"><strong>.tan</strong>(source : Tensor)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#tanh%28source%3ATensor%29-class-method" class="signature"><strong>.tanh</strong>(source : Tensor)</a>
+        
+      </li>
+    
+  </ul>
+
+
+  
+
+  
+
+
+  <div class="methods-inherited">
+    
+  </div>
+
+  
+
+  
+  <h2>
+    <a id="class-method-detail" class="anchor" href="#class-method-detail">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Class Method Detail
+  </h2>
+  
+    <div class="entry-detail" id="acos(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>acos</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#acos%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="acosh(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>acosh</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#acosh%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="asin(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>asin</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#asin%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="asinh(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>asinh</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#asinh%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="atan(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>atan</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#atan%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="atanh(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>atanh</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#atanh%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cbrt(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>cbrt</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#cbrt%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cos(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>cos</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#cos%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="cosh(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>cosh</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#cosh%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="exp(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>exp</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#exp%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="exp2(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>exp2</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#exp2%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="expm1(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>expm1</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#expm1%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>log</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#log%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log10(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>log10</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#log10%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log1p(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>log1p</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#log1p%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="log2(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>log2</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#log2%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="pow(source:Tensor(Float32),exponent:Number|Tensor(Float32)):Tensor(Float32)-class-method">
+      <div class="signature">
+        
+        def self.<strong>pow</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32), exponent : Number | <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)) : <a href="../../NArray/Metal/Tensor.html">Tensor</a>(Float32)
+
+        <a class="method-permalink" href="#pow%28source%3ATensor%28Float32%29%2Cexponent%3ANumber%7CTensor%28Float32%29%29%3ATensor%28Float32%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L258" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sin(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>sin</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#sin%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sinh(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>sinh</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#sinh%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="sqrt(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>sqrt</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#sqrt%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tan(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>tan</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#tan%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="tanh(source:Tensor)-class-method">
+      <div class="signature">
+        
+        def self.<strong>tanh</strong>(source : <a href="../../NArray/Metal/Tensor.html">Tensor</a>)
+
+        <a class="method-permalink" href="#tanh%28source%3ATensor%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+          [<a href="https://github.com/kojix2/narray/blob/c99c48486188eec95461495a2cd19d8888bcea33/src/narray/metal/elementwise.cr#L251" target="_blank">View source</a>]
+        
+      </div>
+    </div>
+  
+
+
+  
+
+  
+
+
+</div>
+
+</body>
+</html>
