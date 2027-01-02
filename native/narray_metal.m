@@ -383,3 +383,47 @@ void *narray_metal_matmul(void *left_handle, void *right_handle, uint32_t rows,
         return (__bridge_retained void *)output;
     }
 }
+
+void *narray_metal_lu(void *handle, uint32_t order) {
+    @autoreleasepool {
+        NArrayMetalStorage *input = (__bridge NArrayMetalStorage *)handle;
+        NArrayMetalContext *context = metal_context();
+        if (!context) return NULL;
+        size_t factor_bytes = (size_t)order * order * sizeof(float);
+        size_t pivot_bytes = (size_t)order * sizeof(uint32_t);
+        NArrayMetalStorage *output = allocate(context, factor_bytes + pivot_bytes + sizeof(int32_t));
+        if (!output) return NULL;
+        inherit_status(output, input);
+
+        id<MTLBuffer> status = [context.device newBufferWithLength:sizeof(int32_t) options:MTLResourceStorageModePrivate];
+        if (!status) {
+            set_error("Could not allocate MPS decomposition status");
+            return NULL;
+        }
+        MPSMatrixDescriptor *md = matrix_descriptor(order, order, 1);
+        MPSMatrixDescriptor *pd = [MPSMatrixDescriptor matrixDescriptorWithRows:1 columns:order
+            rowBytes:pivot_bytes dataType:MPSDataTypeUInt32];
+        MPSMatrix *source = [[MPSMatrix alloc] initWithBuffer:input.buffer descriptor:md];
+        MPSMatrix *factors = [[MPSMatrix alloc] initWithBuffer:output.buffer descriptor:md];
+        MPSMatrix *pivots = [[MPSMatrix alloc] initWithBuffer:output.buffer offset:factor_bytes descriptor:pd];
+        MPSMatrixDecompositionLU *lu = [[MPSMatrixDecompositionLU alloc] initWithDevice:context.device
+            rows:order columns:order];
+        if (!source || !factors || !pivots || !lu) {
+            set_error("Could not initialize MPS LU decomposition");
+            return NULL;
+        }
+        id<MTLCommandBuffer> command = command_buffer(context);
+        if (!command) return NULL;
+        [lu encodeToCommandBuffer:command sourceMatrix:source resultMatrix:factors pivotIndices:pivots status:status];
+        id<MTLBlitCommandEncoder> copy = [command blitCommandEncoder];
+        if (!copy) {
+            set_error("Could not encode an MPS decomposition status copy");
+            return NULL;
+        }
+        [copy copyFromBuffer:status sourceOffset:0 toBuffer:output.buffer
+            destinationOffset:factor_bytes + pivot_bytes size:sizeof(int32_t)];
+        [copy endEncoding];
+        submit(context, command, output);
+        return (__bridge_retained void *)output;
+    }
+}

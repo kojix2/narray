@@ -230,6 +230,51 @@ require "../spec_helper"
         a, b = NArray::Metal.scalar(2_i16), NArray::Metal.arange(Int16, 1, 4)
         a.kron(b).to_cpu.data.should eq([2_i16, 4_i16, 6_i16])
       end
+
+      it "factorizes and solves with GPU pivots, including singular status" do
+        a = NArray::Metal.upload(NArray(Float32)[[0, 2, 1], [1, 1, 0], [2, 0, 1]])
+        a.det.to_cpu.extract.should be_close(-4_f32, 1e-5)
+        inverse = a.inv
+        identity = NArray::Metal.eye(Float32, 3)
+        (a.matmul(inverse) - identity).abs.max.to_cpu.extract.should be < 1e-5
+        rhs = NArray::Metal.upload(NArray(Float32)[3, 2, 3])
+        (a.matmul(a.solve(rhs)) - rhs).abs.max.to_cpu.extract.should be < 1e-5
+
+        singular = NArray::Metal.upload(NArray(Float32)[[1, 2], [2, 4]])
+        singular.det.to_cpu.extract.should eq(0_f32)
+        expect_raises(NArray::Metal::Error, /Singular/) { (singular.inv + 2).to_cpu }
+      end
+
+      it "returns sorted real eigenpairs and rejects unsupported spectra at readback" do
+        a = NArray::Metal.upload(NArray(Float32)[[2, 1, 0], [1, 2, 1], [0, 1, 2]])
+        values, vectors = a.eig
+        values.to_cpu.data.first.should be_close(3.41421356, 1e-5)
+        (a.matmul(vectors) - vectors.matmul(values.diag)).abs.max.to_cpu.extract.should be < 1e-5
+        (vectors.transpose.matmul(vectors) - NArray::Metal.eye(Float32, 3)).abs.max.to_cpu.extract.should be < 1e-5
+
+        nonsymmetric = NArray::Metal.upload(NArray(Float32)[[2, 1], [0, 3]])
+        values, vectors = nonsymmetric.eig
+        found = values.to_cpu.data
+        found[0].should be_close(3_f32, 1e-5)
+        found[1].should be_close(2_f32, 1e-5)
+        (nonsymmetric.matmul(vectors) - vectors.matmul(values.diag)).abs.max.to_cpu.extract.should be < 1e-5
+
+        rotation = NArray::Metal.upload(NArray(Float32)[[0, -1], [1, 0]])
+        expect_raises(NArray::Metal::Error, /invalid/) { rotation.eig.first.to_cpu }
+      end
+
+      it "reconstructs tall and wide SVDs and completes a rank-deficient basis" do
+        tall = NArray::Metal.upload(NArray(Float32)[[1, 2], [3, 4], [5, 6]])
+        rank_one = NArray::Metal.upload(NArray(Float32)[[1, 2], [2, 4], [3, 6]])
+        [tall, tall.transpose, rank_one].each do |a|
+          u, s, vt = a.svd
+          s.shape.should eq([2])
+          (u.matmul(s.diag).matmul(vt) - a).abs.max.to_cpu.extract.should be < 2e-5
+          (u.transpose.matmul(u) - NArray::Metal.eye(Float32, 2)).abs.max.to_cpu.extract.should be < 1e-5
+          (vt.matmul(vt.transpose) - NArray::Metal.eye(Float32, 2)).abs.max.to_cpu.extract.should be < 1e-5
+        end
+        rank_one.svd[1].to_cpu.data.last.should eq(0_f32)
+      end
     else
       pending "requires an Apple Silicon device with access to Metal"
     end

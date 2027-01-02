@@ -21,6 +21,7 @@ class NArray(T)
       fun narray_metal_matmul(left : Void*, right : Void*, rows : UInt32, length : UInt32,
                               columns : UInt32, batches : UInt32, left_offsets : Int32*,
                               right_offsets : Int32*) : Void*
+      fun narray_metal_lu(source : Void*, order : UInt32) : Void*
     end
 
     private class Storage
@@ -272,3 +273,4 @@ require "./statistics"
 require "./ordering"
 require "./manipulation"
 require "./matrix"
+require "./linalg"
