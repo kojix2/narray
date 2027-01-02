@@ -130,12 +130,6 @@ BINARY_NUMBER(maximum, a > b ? a : b)
         store_value<float>(out, i, EXPRESSION); \
     }
 
-float modulo(float a, float b) {
-    float remainder = fmod(a, b);
-    if (remainder == 0.0f) return copysign(0.0f, b);
-    return signbit(b) != signbit(remainder) ? remainder + b : remainder;
-}
-
 float scaled_hypot(float a, float b) {
     if (isinf(a) || isinf(b)) return INFINITY;
     if (isnan(a) || isnan(b)) return NAN;
@@ -169,7 +163,7 @@ float real_power(float base, float exponent) {
 }
 
 BINARY_FLOAT(divide, a / b)
-BINARY_FLOAT(modulo, modulo(a, b))
+BINARY_FLOAT(modulo, fmod(a, b))
 BINARY_FLOAT(power, real_power(a, b))
 BINARY_FLOAT(atan2, atan2(a, b))
 BINARY_FLOAT(hypot, scaled_hypot(a, b))

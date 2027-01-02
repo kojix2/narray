@@ -275,7 +275,36 @@ require "../spec_helper"
         end
         rank_one.svd[1].to_cpu.data.last.should eq(0_f32)
       end
+
+      it "uses checked integer division, powers and type conversions" do
+        cpu = NArray(Int64)[Int64::MAX, Int64::MIN, -7, 7]
+        gpu = NArray::Metal.upload(cpu)
+        quotient, remainder = gpu.divmod(3)
+        quotient.to_cpu.should eq(cpu / 3)
+        remainder.to_cpu.should eq(cpu % 3)
+        (NArray::Metal.scalar(-2_i64) ** 63).to_cpu.extract.should eq(Int64::MIN)
+        (NArray::Metal.scalar(UInt64::MAX) / (UInt64::MAX - 1)).to_cpu.extract.should eq(1_u64)
+        expect_raises(NArray::Metal::Error, /division by zero/) { (gpu / 0).sum.to_cpu }
+        expect_raises(NArray::Metal::Error, /overflow/) { (gpu / -1).to_cpu }
+        expect_raises(NArray::Metal::Error, /overflow/) { gpu.abs.to_cpu }
+        expect_raises(NArray::Metal::Error, /overflow/) { gpu.cast_to(Int8).to_cpu }
+        expect_raises(NArray::Metal::Error, /nonnegative/) { gpu.pow(-1).to_cpu }
+        expect_raises(NArray::Metal::Error, /overflow/) { NArray::Metal.scalar(Float32::INFINITY).cast_to(Int64).to_cpu }
+      end
+
+      it "uses dividend signs for remainders and fractional parts" do
+        a = NArray::Metal.upload(NArray(Float32)[-7_f32, 7_f32, -2.25_f32, -Float32::INFINITY])
+        (a % 3).to_cpu.data[0..1].should eq([-1_f32, 1_f32])
+        fraction, integer = a.modf
+        fraction.to_cpu.data[2].should eq(-0.25_f32)
+        fraction.signbit.to_cpu.data.last.should be_true
+        integer.to_cpu.data.last.should eq(-Float32::INFINITY)
+        a[0...2].poly(1, 2, 3).to_cpu.data.should eq([134_f32, 162_f32])
+      end
     else
+      if ENV["NARRAY_METAL_REQUIRE_DEVICE"]? == "1"
+        raise "A Metal device is required for this test run"
+      end
       pending "requires an Apple Silicon device with access to Metal"
     end
   end

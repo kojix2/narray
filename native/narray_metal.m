@@ -150,6 +150,7 @@ static BOOL validate_status(NArrayMetalStorage *storage) {
         else if (status & 4) set_error("Metal integer conversion or arithmetic overflowed");
         else if (status & 8) set_error("Singular or invalid Metal matrix factorization");
         else if (status & 16) set_error("Metal matrix factorization did not converge");
+        else if (status & 32) set_error("Metal integer power requires a nonnegative exponent");
         else if (status != 0) set_error("Metal tensor operation failed");
         if (status) return NO;
     }
@@ -171,15 +172,19 @@ static id<MTLComputePipelineState> pipeline(NArrayMetalContext *context, const c
         if (!context.library) {
             NSString *source = [NSString stringWithUTF8String:(const char *)compute_source];
             MTLCompileOptions *options = [MTLCompileOptions new];
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000
             if (@available(macOS 15.0, *)) {
                 options.mathMode = MTLMathModeSafe;
                 options.mathFloatingPointFunctions = MTLMathFloatingPointFunctionsPrecise;
             } else {
+#endif
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
                 options.fastMathEnabled = NO;
 #pragma clang diagnostic pop
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000
             }
+#endif
             context.library = [context.device newLibraryWithSource:source options:options error:&error];
             if (!context.library) {
                 set_error(error.localizedDescription.UTF8String ?: "Could not compile Metal kernels");
@@ -363,6 +368,10 @@ void *narray_metal_matmul(void *left_handle, void *right_handle, uint32_t rows,
 
         MPSMatrixMultiplication *multiply = [[MPSMatrixMultiplication alloc] initWithDevice:context.device
             resultRows:rows resultColumns:columns interiorColumns:length];
+        if (!multiply) {
+            set_error("Could not initialize MPS matrix multiplication");
+            return NULL;
+        }
         NSUInteger matrices = left_offsets ? 1 : batches;
         MPSMatrixDescriptor *ad = matrix_descriptor(rows, length, matrices);
         MPSMatrixDescriptor *bd = matrix_descriptor(length, columns, matrices);
@@ -377,6 +386,10 @@ void *narray_metal_matmul(void *left_handle, void *right_handle, uint32_t rows,
             MPSMatrix *a = [[MPSMatrix alloc] initWithBuffer:left.buffer offset:a_offset descriptor:ad];
             MPSMatrix *b = [[MPSMatrix alloc] initWithBuffer:right.buffer offset:b_offset descriptor:bd];
             MPSMatrix *c = [[MPSMatrix alloc] initWithBuffer:output.buffer offset:c_offset descriptor:cd];
+            if (!a || !b || !c) {
+                set_error("Could not describe an MPS matrix product buffer");
+                return NULL;
+            }
             [multiply encodeToCommandBuffer:command leftMatrix:a rightMatrix:b resultMatrix:c];
         }
         submit(context, command, output);
