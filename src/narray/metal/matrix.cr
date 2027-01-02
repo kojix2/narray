@@ -65,21 +65,50 @@ class NArray(T)
       end
 
       # Covariance of rows (variables), with observations in the last axis.
-      def cov(other : Tensor(U)? = nil, *, ddof : Int32 = 1) : Tensor(Float32)
+      def cov(other : Tensor? = nil, *, ddof : Int32 = 1,
+              fweights : Tensor? = nil, aweights : Tensor? = nil) : Tensor(Float32)
         raise ArgumentError.new("ddof must be nonnegative") if ddof < 0
         a = covariance_matrix
         input = other ? a.concatenate(other.covariance_matrix) : a
-        rows, length = input.dimensions
-        return Metal.full([rows, rows], Float32::NAN) if length <= ddof
+        length = input.dimensions[1]
+        frequency = fweights.try { |values| covariance_weights(values, length) }
+        analytic = aweights.try { |values| covariance_weights(values, length) }
+        weights = frequency && analytic ? frequency * analytic : frequency || analytic
 
+        if weights
+          total = weights.sum
+          valid = total.gt(0) & total.isfinite & weights_valid(frequency, analytic)
+          weighted = input * weights
+          centered = input - weighted.sum(axis: 1, keepdims: true) / total
+          adjustment = analytic ? (weights * analytic).sum / total : Metal.scalar(1_f32)
+          denominator = (total - adjustment * ddof).maximum(0)
+          result = centered.matmul((centered * weights).transpose) / denominator
+          return Metal.launch("na_check_weights", result.shape, Float32, [0_u32], result, valid, checked: true)
+        end
         centered = input - input.mean(axis: 1, keepdims: true)
-        centered.matmul(centered.transpose) / (length - ddof)
+        centered.matmul(centered.transpose) / {length - ddof, 0}.max
       end
 
       protected def covariance_matrix : Tensor(Float32)
         raise ArgumentError.new("Covariance requires one or two dimensions") unless 1 <= ndim <= 2
         values = cast_to(Float32)
         ndim == 1 ? values.reshape(1, size) : values
+      end
+
+      private def covariance_weights(values : Tensor, length : Int32) : Tensor(Float32)
+        unless values.dimensions == [length]
+          raise ArgumentError.new("Covariance needs one weight per observation")
+        end
+        values.cast_to(Float32)
+      end
+
+      private def weights_valid(frequency : Tensor(Float32)?, analytic : Tensor(Float32)?) : Tensor(Bool)
+        clean = if frequency
+                  (frequency.isfinite & frequency.ge(0) & frequency.eq(frequency.floor)).all?
+                else
+                  Metal.scalar(true)
+                end
+        analytic ? clean & (analytic.isfinite & analytic.ge(0)).all? : clean
       end
 
       private def triangle(k : Int32, *, upper : Bool) : self

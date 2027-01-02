@@ -151,6 +151,7 @@ static BOOL validate_status(NArrayMetalStorage *storage) {
         else if (status & 8) set_error("Singular or invalid Metal matrix factorization");
         else if (status & 16) set_error("Metal matrix factorization did not converge");
         else if (status & 32) set_error("Metal integer power requires a nonnegative exponent");
+        else if (status & 64) set_error("Invalid Metal covariance weights");
         else if (status != 0) set_error("Metal tensor operation failed");
         if (status) return NO;
     }
@@ -306,13 +307,20 @@ void *narray_metal_upload(const void *data, size_t bytes) {
 int narray_metal_download(void *handle, void *data, size_t bytes) {
     @autoreleasepool {
         NArrayMetalStorage *storage = (__bridge NArrayMetalStorage *)handle;
-        if (bytes != storage.bytes) {
+        if (bytes > storage.bytes) {
             set_error("Invalid Metal download size");
             return 0;
         }
         if (!wait_for(metal_context(), storage.sequence) || !validate_status(storage)) return 0;
         if (bytes) memcpy(data, storage.buffer.contents, bytes);
         return 1;
+    }
+}
+
+int narray_metal_wait(void *handle) {
+    @autoreleasepool {
+        NArrayMetalStorage *storage = (__bridge NArrayMetalStorage *)handle;
+        return wait_for(metal_context(), storage.sequence) && validate_status(storage);
     }
 }
 

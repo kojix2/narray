@@ -92,6 +92,30 @@ class NArray(T)
       pending.first
     end
 
+    def self.vstack(arrays : ::Array(Tensor(U))) : Tensor(U) forall U
+      concatenate(arrays.map { |array| array.ndim < 2 ? array.reshape(1, array.size) : array })
+    end
+
+    def self.hstack(arrays : ::Array(Tensor(U))) : Tensor(U) forall U
+      vectors = arrays.map { |array| array.ndim == 0 ? array.flatten : array }
+      concatenate(vectors, vectors.first?.try(&.ndim) == 1 ? 0 : 1)
+    end
+
+    def self.dstack(arrays : ::Array(Tensor(U))) : Tensor(U) forall U
+      concatenate(arrays.map do |array|
+        case array.ndim
+        when 0 then array.reshape(1, 1, 1)
+        when 1 then array.reshape(1, array.size, 1)
+        when 2 then array.expand_dims(-1)
+        else        array
+        end
+      end, 2)
+    end
+
+    def self.column_stack(arrays : ::Array(Tensor(U))) : Tensor(U) forall U
+      concatenate(arrays.map { |array| array.ndim < 2 ? array.reshape(array.size, 1) : array }, 1)
+    end
+
     # A data-dependent selection. The selected values occupy the first
     # `count` positions; further entries in the fixed-capacity tensor are zero.
     struct Selection(U)
@@ -102,8 +126,7 @@ class NArray(T)
       end
 
       def to_cpu : NArray(U)
-        length = count.to_cpu.extract
-        values.to_cpu[0...length]
+        values.download_prefix(count.to_cpu.extract)
       end
     end
 
@@ -164,6 +187,16 @@ class NArray(T)
         raise ArgumentError.new("Invalid number of bins") if bins < 0 || (bins.zero? && !empty?)
         Metal.launch("na_histogram", [bins], UInt32, [Metal.dtype(U), bins.to_u32], self,
           groups: size, checked: true, clear: true)
+      end
+
+      def bincount(weights : Tensor, *, bins : Int32) : Tensor(Float32)
+        {% unless U <= Int %}
+          {{ raise "A Metal histogram needs integer values" }}
+        {% end %}
+        raise ArgumentError.new("Invalid number of bins") if bins < 0 || (bins.zero? && !empty?)
+        raise ArgumentError.new("Histogram weights must match the values") unless weights.dimensions == @shape
+        Metal.launch("na_weighted_histogram", [bins], Float32, [Metal.dtype(U), bins.to_u32], self,
+          weights.cast_to(Float32), groups: size, checked: true, clear: true)
       end
 
       def concatenate(other : Tensor(U), *, axis : Int32 = 0) : self
@@ -260,6 +293,14 @@ class NArray(T)
         left, right = split([index], axis: axis)
         values = values.expand_dims(axis) if values.ndim == ndim - 1
         Metal.concatenate([left, values, right], axis)
+      end
+
+      def insert(index : Int32, value : U, *, axis : Int32? = nil) : self
+        return insert(index, Metal.scalar(value)) if axis.nil?
+
+        dimensions = shape
+        dimensions[Layout.axis(axis, ndim)] = 1
+        insert(index, Metal.full(dimensions, value), axis: axis)
       end
 
       def diff(n : Int32 = 1, axis : Int32 = -1) : self

@@ -70,6 +70,23 @@ kernel void na_histogram(device const uchar *values [[buffer(0)]],
     else atomic_fetch_or_explicit(status, 1u, memory_order_relaxed);
 }
 
+kernel void na_weighted_histogram(device const uchar *values [[buffer(0)]],
+                                  device const float *weights [[buffer(1)]],
+                                  device atomic_uint *bins [[buffer(3)]], constant uint *args [[buffer(4)]],
+                                  device atomic_uint *status [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+    ulong index = load_number<ulong>(values, i, args[0]);
+    if (index >= args[1]) {
+        atomic_fetch_or_explicit(status, 1u, memory_order_relaxed);
+        return;
+    }
+    device atomic_uint *bin = &bins[index];
+    uint prior = atomic_load_explicit(bin, memory_order_relaxed);
+    uint updated;
+    do {
+        updated = as_type<uint>(as_type<float>(prior) + weights[i]);
+    } while (!atomic_compare_exchange_weak_explicit(bin, &prior, updated, memory_order_relaxed, memory_order_relaxed));
+}
+
 kernel void na_sequence(UNARY_PARAMETERS) {
     uint type = args[0];
     if (type == F32) {

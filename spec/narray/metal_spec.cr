@@ -180,6 +180,7 @@ require "../spec_helper"
         selection = gpu[gpu.ge(4)]
         selection.count.to_cpu.extract.should eq(3)
         selection.to_cpu.data.should eq([4, 5, 6])
+        gpu[gpu.gt(100)].to_cpu.shape.should eq([0])
         gpu.gt(4).where.to_cpu.data.should eq([4, 5])
         invalid = gpu.take(NArray::Metal.scalar(99)) + 1
         expect_raises(NArray::Metal::Error, /out of bounds/) { invalid.to_cpu }
@@ -300,6 +301,57 @@ require "../spec_helper"
         fraction.signbit.to_cpu.data.last.should be_true
         integer.to_cpu.data.last.should eq(-Float32::INFINITY)
         a[0...2].poly(1, 2, 3).to_cpu.data.should eq([134_f32, 162_f32])
+      end
+
+      it "computes weighted covariance and histograms with device weights" do
+        observations = NArray(Float32)[[1, 2, 5], [4, 9, 1]]
+        frequency = NArray(Int32)[1, 3, 2]
+        analytic = NArray(Float32)[0.5_f32, 1_f32, 2_f32]
+        gpu = NArray::Metal.upload(observations)
+        values = gpu.cov(fweights: NArray::Metal.upload(frequency), aweights: NArray::Metal.upload(analytic))
+        expected = observations.cov(fweights: frequency, aweights: analytic).data
+        values.to_cpu.data.each_with_index { |value, index| value.should be_close(expected[index], 2e-5) }
+        bad = gpu.cov(fweights: NArray::Metal.arange(Int32, -1, 2))
+        expect_raises(NArray::Metal::Error, /weights/) { bad.synchronize }
+
+        indices = NArray::Metal.upload(NArray(Int32)[0, 2, 2])
+        indices.bincount(NArray::Metal.upload(analytic), bins: 3).to_cpu.data.should eq([0.5_f32, 0_f32, 3_f32])
+      end
+
+      it "stacks, rotates and inserts values in Metal storage" do
+        cpu = NArray(Int32)[[1, 2], [3, 4]]
+        gpu = NArray::Metal.upload(cpu)
+        NArray::Metal.vstack([gpu, gpu]).to_cpu.should eq(NArray.vstack([cpu, cpu]))
+        NArray::Metal.hstack([gpu, gpu]).to_cpu.should eq(NArray.hstack([cpu, cpu]))
+        NArray::Metal.dstack([gpu, gpu]).to_cpu.should eq(NArray.dstack([cpu, cpu]))
+        NArray::Metal.column_stack([gpu[0, true], gpu[1, true]]).to_cpu.should eq(cpu.transpose)
+        gpu.rot90(-1).to_cpu.should eq(cpu.rot90(-1))
+        gpu.insert(1, 7, axis: 1).to_cpu.should eq(cpu.insert(1, 7, axis: 1))
+      end
+
+      it "retains inputs and independently submitted results on different host threads" do
+        original = NArray::Metal.arange(Int32, 1, 2050)
+        results = Array(Int64).new(3, 0_i64)
+        threads = 3.times.map do |index|
+          Thread.new { results[index] = (original + index).sum.synchronize.to_cpu.extract }
+        end.to_a
+        threads.each(&.join)
+        results.should eq(Array.new(3) { |index| (1_i64..2049_i64).sum + 2049_i64 * index })
+      end
+
+      it "checks residuals on nontrivial decompositions and scaled input" do
+        square = NArray::Metal.rand([13, 13], min: -1, max: 1, seed: 726_u64)
+        symmetric = square + square.transpose
+        eig, vectors = symmetric.eig
+        residual = symmetric.matmul(vectors) - vectors.matmul(eig.diag)
+        residual.abs.max.to_cpu.extract.should be < 2e-5
+
+        original = NArray::Metal.rand([21, 11], min: -1, max: 1, seed: 726_u64)
+        [1e-20_f32, 1e20_f32].each do |scale|
+          u, s, vt = (original * scale).svd
+          restored = u.matmul((s / scale).diag).matmul(vt)
+          (restored - original).abs.max.to_cpu.extract.should be < 2e-5
+        end
       end
     else
       if ENV["NARRAY_METAL_REQUIRE_DEVICE"]? == "1"

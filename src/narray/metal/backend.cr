@@ -13,6 +13,7 @@ class NArray(T)
       fun narray_metal_error : UInt8*
       fun narray_metal_upload(data : Void*, bytes : LibC::SizeT) : Void*
       fun narray_metal_download(handle : Void*, data : Void*, bytes : LibC::SizeT) : LibC::Int
+      fun narray_metal_wait(handle : Void*) : LibC::Int
       fun narray_metal_release(handle : Void*)
       fun narray_metal_zeros(bytes : LibC::SizeT) : Void*
       fun narray_metal_dispatch(name : UInt8*, first : Void*, second : Void*, third : Void*,
@@ -23,6 +24,12 @@ class NArray(T)
                               right_offsets : Int32*) : Void*
       fun narray_metal_lu(source : Void*, order : UInt32) : Void*
     end
+
+    # The GC accounts for the small Crystal owners, while Metal accounts for
+    # their much larger allocations. Reclaim orphaned owners periodically
+    # even in loops that allocate very little Crystal heap memory.
+    private COLLECTION_INTERVAL = 512_u64 * 1024 * 1024
+    @@allocated = Atomic(UInt64).new(0_u64)
 
     private class Storage
       def initialize(@handle : Void*)
@@ -55,24 +62,33 @@ class NArray(T)
              {% else %}
                source.elements
              {% end %}
-      storage = Storage.new(LibMetal.narray_metal_upload(flat.to_unsafe.as(Void*), bytes(flat.size, U)))
+      storage = Storage.new(LibMetal.narray_metal_upload(flat.to_unsafe.as(Void*), allocation_size(flat.size, U)))
       Tensor(U).new(storage, source.shape)
     end
 
     def self.zeros(type : U.class, shape : ::Array(Int32)) : Tensor(U) forall U
-      storage = Storage.new(LibMetal.narray_metal_zeros(bytes(Layout.size(shape), U)))
+      storage = Storage.new(LibMetal.narray_metal_zeros(allocation_size(Layout.size(shape), U)))
       Tensor(U).new(storage, shape.dup)
     end
 
     # Places a scalar in a zero-dimensional GPU tensor.
     def self.scalar(value : U) : Tensor(U) forall U
-      storage = Storage.new(LibMetal.narray_metal_upload(pointerof(value).as(Void*), bytes(1, U)))
+      storage = Storage.new(LibMetal.narray_metal_upload(pointerof(value).as(Void*), allocation_size(1, U)))
       Tensor(U).new(storage, [] of Int32)
     end
 
     protected def self.bytes(count : Int32, type : U.class) : LibC::SizeT forall U
       dtype(U)
       count.to_u64 * sizeof(U)
+    end
+
+    protected def self.allocation_size(count : Int32, type : U.class) : LibC::SizeT forall U
+      amount = bytes(count, U)
+      previous = @@allocated.add(amount, :relaxed)
+      if previous + amount >= COLLECTION_INTERVAL && @@allocated.swap(0_u64, :relaxed) >= COLLECTION_INTERVAL
+        GC.collect
+      end
+      amount
     end
 
     # Keep the ABI tags in sync with the shader's DataType enum.
@@ -116,12 +132,13 @@ class NArray(T)
                               *, groups : Int32? = nil, width : UInt32 = 0_u32,
                               checked : Bool = false, clear : Bool = false) : Tensor(U) forall U
       size = Layout.size(shape)
+      output_bytes = allocation_size(size, U)
       options = (checked ? 1_u32 : 0_u32) | (clear ? 2_u32 : 0_u32)
       result = with_handle(first) do |first_handle|
         with_handle(second) do |second_handle|
           with_handle(third) do |third_handle|
             LibMetal.narray_metal_dispatch(name, first_handle, second_handle, third_handle,
-              bytes(size, U), (groups || size).to_u32,
+              output_bytes, (groups || size).to_u32,
               params.to_unsafe, params.size.to_u64 * sizeof(UInt32), width, options)
           end
         end
@@ -163,21 +180,24 @@ class NArray(T)
         size == 0
       end
 
+      def size_bytes : UInt64
+        Metal.bytes(size, U)
+      end
+
+      # Waits for the tensor without copying its contents back to Crystal.
+      def synchronize : self
+        with_handle do |handle|
+          if LibMetal.narray_metal_wait(handle) == 0
+            raise Error.new(String.new(LibMetal.narray_metal_error))
+          end
+        end
+        self
+      end
+
       # Downloads the result into independent CPU storage. This is a
       # synchronization point for the Metal commands that produced it.
       def to_cpu : NArray(U)
-        {% if U == Bool %}
-          flat = ::Array(Bool).new(size, false)
-          download(flat.to_unsafe)
-          packed = PackedBits.build_stream(size, arena: nil) do |writer|
-            flat.each { |value| writer.push(value) }
-          end
-          NArray(Bool).from_storage(shape, packed)
-        {% else %}
-          buffer = NArray(U).build_buffer(size, arena: nil) { |output| download(output) }
-          download(Pointer(U).null) if empty?
-          NArray(U).from_storage(shape, buffer)
-        {% end %}
+        download_to_cpu(shape, size)
       end
 
       def reshape(new_shape : ::Array(Int32)) : self
@@ -221,6 +241,7 @@ class NArray(T)
                                end
         batches = Layout.size(batch)
         {% if U == Float32 %}
+          Metal.allocation_size(Layout.size(result_shape), U)
           result = with_handle do |left_handle|
             other.with_handle do |right_handle|
               LibMetal.narray_metal_matmul(left_handle, right_handle, rows.to_u32, length.to_u32,
@@ -246,9 +267,31 @@ class NArray(T)
         @storage.with_handle { |handle| yield handle }
       end
 
-      private def download(output : U*) : Nil
+      protected def download_prefix(length : Int32) : NArray(U)
+        unless ndim == 1 && 0 <= length <= size
+          raise ArgumentError.new("Invalid Metal selection length")
+        end
+        download_to_cpu([length], length)
+      end
+
+      private def download_to_cpu(dimensions : ::Array(Int32), length : Int32) : NArray(U)
+        {% if U == Bool %}
+          flat = ::Array(Bool).new(length, false)
+          download(flat.to_unsafe, length)
+          packed = PackedBits.build_stream(length, arena: nil) do |writer|
+            flat.each { |value| writer.push(value) }
+          end
+          NArray(Bool).from_storage(dimensions, packed)
+        {% else %}
+          buffer = NArray(U).build_buffer(length, arena: nil) { |output| download(output, length) }
+          download(Pointer(U).null, 0) if length.zero?
+          NArray(U).from_storage(dimensions, buffer)
+        {% end %}
+      end
+
+      private def download(output : U*, length : Int32) : Nil
         with_handle do |handle|
-          if LibMetal.narray_metal_download(handle, output.as(Void*), Metal.bytes(size, U)) == 0
+          if LibMetal.narray_metal_download(handle, output.as(Void*), Metal.bytes(length, U)) == 0
             raise Error.new(String.new(LibMetal.narray_metal_error))
           end
         end

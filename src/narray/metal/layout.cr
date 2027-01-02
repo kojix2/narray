@@ -82,6 +82,18 @@ class NArray(T)
         reverse(axis: 1)
       end
 
+      def rot90(k : Int32 = 1, axes : Tuple(Int32, Int32) | ::Array(Int32) = {0, 1}) : self
+        raise ArgumentError.new("Expected two rotation axes") unless axes.size == 2
+        a, b = Layout.axis(axes[0], ndim), Layout.axis(axes[1], ndim)
+        raise ArgumentError.new("Rotation axes must be distinct") if a == b
+        case k % 4
+        when 1 then reverse(b).swapaxes(a, b)
+        when 2 then reverse(a, b)
+        when 3 then swapaxes(a, b).reverse(b)
+        else        self
+        end
+      end
+
       # A single selector addresses flat, row-major data. Integer indexing
       # returns a zero-dimensional tensor so the value can remain on the GPU.
       def [](*selectors : Selector) : self

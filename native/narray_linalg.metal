@@ -1,6 +1,14 @@
 // MPS writes the factors, the row swaps, and its status into a packed buffer.
 constant int lu_singular = -2;
 
+kernel void na_check_weights(device const float *values [[buffer(0)]],
+                             device const uchar *valid [[buffer(1)]],
+                             device float *out [[buffer(3)]], device atomic_uint *status [[buffer(5)]],
+                             uint i [[thread_position_in_grid]]) {
+    if (i == 0 && !valid[0]) atomic_fetch_or_explicit(status, 64u, memory_order_relaxed);
+    out[i] = values[i];
+}
+
 kernel void na_determinant(device const float *factors [[buffer(0)]],
                            device const uchar *finite [[buffer(1)]],
                            device float *out [[buffer(3)]], constant uint *args [[buffer(4)]],

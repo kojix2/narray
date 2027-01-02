@@ -95,6 +95,7 @@ class NArray(T)
         valid = values.isfinite
         safe = Metal.where(valid, values, Metal.scalar(0_f32))
         length = (size.to_i64 + order + 1).to_i32
+        Metal.allocation_size(length, Float32)
         handle = safe.with_handle { |input| LibMetal.narray_metal_lu(input, order.to_u32) }
         {Tensor(Float32).new(Storage.new(handle), [length]), valid.all?}
       end
