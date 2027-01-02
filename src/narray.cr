@@ -969,3 +969,10 @@ class NArray(T)
 end
 
 require "./narray/*"
+
+{% if flag?(:narray_metal) %}
+  {% unless flag?(:darwin) && flag?(:aarch64) %}
+    {{ raise "The NArray Metal backend requires macOS on Apple silicon" }}
+  {% end %}
+  require "./narray/metal/backend"
+{% end %}
