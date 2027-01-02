@@ -262,3 +262,4 @@ end
 require "./elementwise"
 require "./layout"
 require "./statistics"
+require "./ordering"

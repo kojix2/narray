@@ -140,6 +140,37 @@ require "../spec_helper"
         big.mean.to_cpu.extract.should eq(1e38_f32)
         (big.rms.to_cpu.extract / 1e38_f32).should be_close(1_f32, 1e-6)
       end
+
+      it "scans across a threadgroup boundary and restores non-last axes" do
+        cpu = NArray(Int32).new([257, 3], Array.new(257 * 3) { |i| i % 5 - 2 })
+        gpu = NArray::Metal.upload(cpu)
+        gpu.cumsum(axis: 0).to_cpu.should eq(cpu.cumsum(axis: 0))
+        gpu.cumprod.to_cpu.should eq(cpu.cumprod)
+        special = NArray::Metal.upload(NArray(Float32)[Float32::NAN, 3, Float32::NAN, 2])
+        prefix = special.cumsum(nan: true).to_cpu.data
+        prefix.first.nan?.should be_true
+        prefix[1..].should eq([3_f32, 3_f32, 5_f32])
+      end
+
+      it "sorts stably with NaNs last and distinguishes flat from axis indices" do
+        cpu = NArray(Float32)[[3, 4, 2], [1, 4, 2], [1, 5, Float32::NAN]]
+        gpu = NArray::Metal.upload(cpu)
+        gpu.argsort(axis: 0).to_cpu.should eq(cpu.argsort(axis: 0))
+        gpu.sort_index(axis: 0).to_cpu.should eq(cpu.sort_index(axis: 0))
+        gpu.sort_index.to_cpu.should eq(cpu.sort_index)
+        sorted = gpu.sort.to_cpu.data
+        sorted[0...-1].should eq([1_f32, 1_f32, 2_f32, 2_f32, 3_f32, 4_f32, 4_f32, 5_f32])
+        sorted.last.nan?.should be_true
+      end
+
+      it "computes median and percentiles without a host sort" do
+        gpu = NArray::Metal.upload(NArray(Float32)[[0, 10, 20], [30, 40, Float32::NAN]])
+        gpu.median(axis: 1).to_cpu.data.should eq([10_f32, 35_f32])
+        gpu.median(nan: true).to_cpu.extract.nan?.should be_true
+        gpu.percentile(25, axis: 1, nan: true).to_cpu.data.should eq([5_f32, 32.5_f32])
+        large = NArray::Metal.upload(NArray(UInt64)[UInt64::MAX, UInt64::MAX - 2])
+        large.median.to_cpu.extract.should eq(UInt64::MAX - 1)
+      end
     else
       pending "requires an Apple Silicon device with access to Metal"
     end
