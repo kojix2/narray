@@ -202,6 +202,28 @@ class NArray(T)
       normalized
     end
 
+    def self.index(index : Int32, length : Int32) : Int32
+      normalized = index < 0 ? index + length : index
+      unless 0 <= normalized < length
+        raise IndexError.new("Index #{index} is out of bounds for dimension with size #{length}")
+      end
+      normalized
+    end
+
+    def self.range_selection(range : Range, length : Int32) : Range(Int32, Int32)
+      first = range.begin || 0
+      last = range.end || length
+      start = first < 0 ? first + length : first
+      stop = last < 0 ? last + length : last
+      inclusive = !range.end.nil? && !range.exclusive?
+      limit = inclusive ? length - 1 : length
+      unless 0 <= start <= length && 0 <= stop <= limit
+        raise IndexError.new("Range #{range} is out of bounds for dimension with size #{length}")
+      end
+      stop += 1 if inclusive
+      start...{start, stop}.max
+    end
+
     def self.strides(shape : ::Array(Int32)) : ::Array(Int32)
       stride = 1
       strides = ::Array(Int32).new(shape.size, 0)

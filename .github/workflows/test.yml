@@ -56,3 +56,6 @@ jobs:
           spec/narray/arena_spec.cr spec/narray/packed_bool_spec.cr
           spec/narray/numeric_extrema_spec.cr spec/narray/mulsum_spec.cr spec/narray/division_spec.cr
           spec/narray/math_spec.cr spec/narray/linalg_spec.cr
+      - name: Build and test the Metal backend
+        if: matrix.os == 'macos' && runner.arch == 'ARM64' && matrix.crystal == 'latest'
+        run: make metal-test

@@ -761,11 +761,7 @@ class NArray(T)
   end
 
   private def normalize_index(index : Int32, length : Int32) : Int32
-    normalized = index < 0 ? index + length : index
-    unless 0 <= normalized < length
-      raise IndexError.new("Index #{index} is out of bounds for dimension with size #{length}")
-    end
-    normalized
+    Layout.index(index, length)
   end
 
   private def selection(indices, keep_dims : Bool)
@@ -788,17 +784,7 @@ class NArray(T)
   end
 
   private def axis_selection(index : Range, length : Int32)
-    first = index.begin || 0
-    last = index.end || length
-    start = first < 0 ? first + length : first
-    stop = last < 0 ? last + length : last
-    inclusive = !index.end.nil? && !index.exclusive?
-    limit = inclusive ? length - 1 : length
-    unless 0 <= start <= length && 0 <= stop <= limit
-      raise IndexError.new("Range #{index} is out of bounds for dimension with size #{length}")
-    end
-    stop += 1 if inclusive
-    start...{start, stop}.max
+    Layout.range_selection(index, length)
   end
 
   private def axis_selection(indices : ::Array(Int32), length : Int32)
@@ -969,3 +955,10 @@ class NArray(T)
 end
 
 require "./narray/*"
+
+{% if flag?(:narray_metal) %}
+  {% unless flag?(:darwin) && flag?(:aarch64) %}
+    {{ raise "The NArray Metal backend requires macOS on Apple silicon" }}
+  {% end %}
+  require "./narray/metal/backend"
+{% end %}
