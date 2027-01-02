@@ -58,6 +58,40 @@ The floating-point extrema loop uses NEON `fminnm` and `fmaxnm`. LLVM
 generates vector `fmul` and `fadd` for the shared matrix tiles. Shapes with
 partial tiles, such as 33 output columns, use the general loop.
 
+## Metal
+
+On an Apple silicon Mac, build and benchmark with Accelerate as the CPU BLAS.
+Override the list to measure other square matrix sizes.
+
+```sh
+make metal-bench METAL_BENCH_SIZES='128 512 1024 2048 4096'
+```
+
+The benchmark checks the matrix outputs against Accelerate before timing.
+The matrix chain is `a.matmul(b).matmul(c)`. The Metal single and chain
+columns include allocation, input copies and conversion of the final result
+to a CPU NArray. The split chain also downloads and reuploads the
+intermediate. The resident chain starts with GPU inputs and includes the
+final readback. The table shows medians of five timed runs after two warm-ups.
+
+Apple M2, macOS 27.3.1, Crystal 1.22.3, release build. All times are in milliseconds.
+
+| Square size | CPU single | Metal single | CPU chain | Metal chain | Metal split chain | Metal resident chain |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 0.007 | 0.255 | 0.012 | 0.251 | 0.486 | 0.209 |
+| 512 | 0.194 | 0.669 | 0.392 | 0.888 | 1.328 | 0.710 |
+| 1024 | 1.583 | 2.726 | 3.462 | 3.481 | 4.937 | 2.978 |
+| 2048 | 13.858 | 10.741 | 28.010 | 17.422 | 21.368 | 14.118 |
+| 4096 | 120.627 | 71.386 | 258.627 | 126.152 | 142.022 | 109.686 |
+
+The reduction workload multiplies and adds scalars, squares the results and
+sums them. Both Metal paths read back the final scalar. Times are in milliseconds.
+
+| Elements | CPU | Metal with input copy | Metal with resident input |
+| ---: | ---: | ---: | ---: |
+| 1,048,576 | 2.356 | 1.276 | 0.948 |
+| 4,194,304 | 9.407 | 4.395 | 3.082 |
+
 ## Initial measurements
 
 The following speedups compare the SIMD changes through `9c3a45b` with
